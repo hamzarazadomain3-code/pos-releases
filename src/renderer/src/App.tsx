@@ -51,6 +51,7 @@ const Expenses = lazy(() => import('./pages/Expenses'));
 const Commissions = lazy(() => import('./pages/Commissions'));
 const CustomReports = lazy(() => import('./pages/CustomReports'));
 const FIFOStockReport = lazy(() => import('./pages/FIFOStockReport'));
+const StockLedger = lazy(() => import('./pages/StockLedger'));
 const LoginRecovery = lazy(() => import('./pages/LoginRecovery'));
 // One entry for label printing: Quick Labels (former Barcode Labels page) and the
 // Designer (former Label Studio) live behind a mode switch. See pages/Labels.tsx.
@@ -1417,6 +1418,7 @@ export default function App() {
           {page === 'commissions' && <Commissions />}
           {page === 'customReports' && <CustomReports />}
           {page === 'fifoStock' && <FIFOStockReport />}
+          {page === 'stockLedger' && <StockLedger />}
           {page === 'settings' && <Settings />}
           {page === 'users' && <Users />}
           {page === 'admin' && <AdminPanel onNavigate={(key) => navigate(key as NavPage)} />}

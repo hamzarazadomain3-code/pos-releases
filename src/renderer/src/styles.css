@@ -1355,6 +1355,117 @@ body.theme-dark ::-webkit-scrollbar-thumb:hover {
 
 .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 
+/* ── Stock Transaction ledger (Phase 6, M6.B) ───────────────────────────────
+   The 8 KPI cards + the type chips of the per-item stock ledger. The cards use
+   the theme tokens so they read correctly in the light AND the dark theme. */
+.ledger-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.ledger-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--muted);
+  border-radius: 8px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-sm);
+}
+
+.ledger-kpi-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.ledger-kpi-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.ledger-kpi-in { border-inline-start-color: var(--ok); }
+.ledger-kpi-in .ledger-kpi-value { color: var(--ok); }
+.ledger-kpi-out { border-inline-start-color: var(--danger); }
+.ledger-kpi-out .ledger-kpi-value { color: var(--danger); }
+.ledger-kpi-neutral { border-inline-start-color: var(--primary); }
+
+.ledger-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ledger-chip {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ledger-chip:hover { background: var(--bg); }
+.ledger-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.ledger-chip.is-active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.ledger-chip-in.is-active { background: var(--ok); border-color: var(--ok); }
+.ledger-chip-out.is-active { background: var(--danger); border-color: var(--danger); }
+.ledger-chip.is-clear { border-style: dashed; color: var(--muted); }
+
+/* ── The report toolkit bar (Phase 6, M6.B) ────────────────────────────────
+   The column picker + the paper + the export format that every report tab
+   carries. The panel is a small popover anchored under the Columns button. */
+.report-toolkit {
+  position: relative;
+}
+
+.report-toolkit-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 200px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-lg);
+}
+
+.report-toolkit-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.report-toolkit-check input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--primary);
+}
+
 .row-low { background: #fffbeb; }
 .row-expired { background: #fef2f2; }
 .row-expiring { background: #fefce8; }

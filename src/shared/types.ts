@@ -164,7 +164,60 @@ export interface StockMovement {
   product_name?: string | null;
 }
 
-export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'labelStudio';
+/** The Stock Transaction ledger (Phase 6, M6.B). */
+export type StockLedgerType =
+  | 'opening'
+  | 'purchase'
+  | 'purchase_return'
+  | 'sale'
+  | 'sale_return'
+  | 'adjustment_plus'
+  | 'adjustment_minus'
+  | 'current';
+
+export interface StockLedgerRow {
+  id: number;
+  date: string;
+  reason: string | null;
+  ref_type: string | null;
+  ref_id: number | null;
+  change_qty: number;
+  balance: number;
+  user_id: number | null;
+  branch_id: number | null;
+  user_name?: string | null;
+  branch_name?: string | null;
+}
+
+export interface StockLedgerKpis {
+  opening: number;
+  purchase: number;
+  purchase_return: number;
+  sale: number;
+  sale_return: number;
+  adjustment_plus: number;
+  adjustment_minus: number;
+  current: number;
+}
+
+export interface StockLedgerQuery {
+  productId: number;
+  from?: string | null;
+  to?: string | null;
+  types?: StockLedgerType[] | null;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface StockLedgerResult {
+  rows: StockLedgerRow[];
+  kpis: StockLedgerKpis;
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'labelStudio';
 
 export type UserRole = 'owner' | 'manager' | 'cashier';
 
@@ -1615,6 +1668,9 @@ export interface PosBridge {
     units: () => Promise<Unit[]>;
     generateBarcode: () => Promise<string>;
   };
+  stockLedger: {
+    get: (query: StockLedgerQuery) => Promise<StockLedgerResult>;
+  };
   sales: {
     create: (input: SaleInput) => Promise<SaleCreateResult>;
     get: (id: number) => Promise<(Sale & { items: SaleItem[]; payments: Payment[] }) | null>;
@@ -2416,6 +2472,8 @@ export interface CashDrawerBreakdown {
   amendment_cash: number;
   /** Cash paid to a SUPPLIER from this shift (the money that left the drawer). */
   supplier_cash_paid: number;
+  /** Cash that came INTO the drawer (a bulk collection round, a supplier refund). */
+  cash_collected_in: number;
   total_bills: number;
   average_bill: number;
 }

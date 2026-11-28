@@ -100,7 +100,7 @@ const MANAGER = [
   // Daily work
   'billing', 'quickSale', 'returns', 'udhaar', 'shifts',
   // Stock
-  'inventory', 'purchases', 'transfers', 'audits', 'fifoStock', 'labelStudio',
+  'inventory', 'purchases', 'transfers', 'audits', 'fifoStock', 'stockLedger', 'labelStudio',
   // Sales and marketing
   'quotations', 'promotions', 'commissions',
   // Money and reports
@@ -110,7 +110,7 @@ const MANAGER = [
 ];
 const OWNER = [
   'billing', 'quickSale', 'returns', 'udhaar', 'shifts',
-  'inventory', 'purchases', 'transfers', 'audits', 'fifoStock', 'labelStudio', 'branches',
+  'inventory', 'purchases', 'transfers', 'audits', 'fifoStock', 'stockLedger', 'labelStudio', 'branches',
   'quotations', 'promotions', 'commissions',
   'dashboard', 'reports', 'customReports', 'expenses',
   'invoiceAdmin', 'settings', 'users', 'admin',

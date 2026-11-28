@@ -40,6 +40,7 @@ export type SidebarIconId =
   | 'transfers'
   | 'audits'
   | 'fifoStock'
+  | 'stockLedger'
   | 'labelStudio'
   | 'branches'
   | 'quotations'
@@ -119,6 +120,13 @@ export const SIDEBAR_ICON_SHAPES: Record<SidebarIconId, IconShape[]> = {
     { tag: 'path', attrs: { d: 'M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z' } },
     { tag: 'polyline', attrs: { points: '3.27 6.96 12 12.01 20.73 6.96' } },
     { tag: 'line', attrs: { x1: 12, y1: 22.08, x2: 12, y2: 12 } },
+  ],
+  // A ledger book with an arrow in and an arrow out — the stock transactions.
+  stockLedger: [
+    { tag: 'rect', attrs: { x: 3, y: 3, width: 18, height: 18, rx: 2 } },
+    { tag: 'line', attrs: { x1: 3, y1: 9, x2: 21, y2: 9 } },
+    { tag: 'line', attrs: { x1: 3, y1: 15, x2: 21, y2: 15 } },
+    { tag: 'polyline', attrs: { points: '8 12 10 14 13 10' } },
   ],
   // A price tag — the label studio.
   labelStudio: [

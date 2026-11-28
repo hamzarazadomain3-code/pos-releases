@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { PosBridge, PrintSaleOptions, PrintPreviewLabels } from '../shared/types';
+import type { PosBridge, PrintSaleOptions, PrintPreviewLabels, StockLedgerQuery } from '../shared/types';
 
 const bridge: PosBridge = {
   app: {
@@ -39,6 +39,9 @@ const bridge: PosBridge = {
     createCategory: (name: string) => ipcRenderer.invoke('inventory:createCategory', name),
     units: () => ipcRenderer.invoke('inventory:units'),
     generateBarcode: () => Promise.resolve(generateEan13Local()),
+  },
+  stockLedger: {
+    get: (query: StockLedgerQuery) => ipcRenderer.invoke('stockLedger:get', query),
   },
   sales: {
     create: (input) => ipcRenderer.invoke('sales:create', input),

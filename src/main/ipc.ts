@@ -303,6 +303,7 @@ import { fifoEngine } from './services/fifoEngine';
 import { commissionsService } from './services/commissions';
 import { expensesService } from './services/expenses';
 import { customReportsService } from './services/customReports';
+import { stockLedgerService } from './services/stockLedger';
 
 /**
  * Item 0.2 — the ONE registration helper. Every business handler is wrapped so
@@ -335,6 +336,9 @@ export function registerIpcHandlers(): void {
   handle('inventory:categories', () => listCategories());
   handle('inventory:createCategory', (_e, name: string) => createCategory(name));
   handle('inventory:units', () => listUnits());
+
+  // ── Stock Transaction ledger (Phase 6, M6.B) ──
+  handle('stockLedger:get', (_e, query) => stockLedgerService.get(query));
 
   handle('sales:create', (_e, input) => createSale(input));
   handle('sales:get', (_e, id: number) => getSale(id));
@@ -925,6 +929,7 @@ export function registerIpcHandlers(): void {
     paySupplier(supplierId, amount, mode, note)
   );
   handle('purchases:priceHistory', (_e, productId: number) => purchasePriceHistory(productId));
+
   // ── the Purchase Order screen: the LIVE inventory master data ──
   handle('purchases:productRow', (_e, productId: number) => purchaseProductRow(productId));
   handle('purchases:lowStockProducts', (_e, limit?: number) => listLowStockPurchaseProducts(limit));

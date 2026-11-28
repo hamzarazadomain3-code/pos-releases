@@ -50,6 +50,7 @@ import { useKeyboardScope } from '../hooks/useKeyboardScope';
 import { downloadBytes } from '../utils/download';
 import { fileBytesFromResult } from '../../../shared/binaryTransfer';
 import { BillAmendModal } from '../components/BillAmendModal';
+import ReportToolkitBar, { useReportToolkit } from '../components/ReportToolkitBar';
 import type { NavPage } from '@shared/types';
 
 export interface ReportsProps {
@@ -80,6 +81,9 @@ const PIE_COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff7c7c', '#8dd1e1', '#a4d
 
 export default function Reports({ onNavigate }: ReportsProps = {}) {
   const [tab, setTab] = useState<Tab>('sales');
+  // The Billten report toolkit (Phase 6, M6.B): the column picker, the paper
+  // and the export format. The pick is per user and lives in localStorage.
+  const toolkit = useReportToolkit();
   const [from, setFrom] = useState(daysAgo(30));
   const [to, setTo] = useState(today());
   const [closingDate, setClosingDate] = useState(today());
@@ -380,6 +384,7 @@ export default function Reports({ onNavigate }: ReportsProps = {}) {
           <button className="btn btn-sm" onClick={loadTab}>
             Refresh
          </button>
+         <ReportToolkitBar tab={tab} toolkit={toolkit} />
        </div>
      </div>
 
@@ -501,10 +506,13 @@ export default function Reports({ onNavigate }: ReportsProps = {}) {
              <table className="data-table">
                <thead>
                  <tr>
-                   <th>Invoice</th>
-                   <th>Date</th>
-                   <th>Customer</th>
-                   <th className="num">Total</th>
+                   {/* The Billten column picker (M6.B) decides which of these
+                       columns are shown. A column the tab does not define is
+                       always shown, so a new column can never vanish. */}
+                   {toolkit.shows('sales', 'invoice_no') && <th>Invoice</th>}
+                   {toolkit.shows('sales', 'date') && <th>Date</th>}
+                   {toolkit.shows('sales', 'customer') && <th>Customer</th>}
+                   {toolkit.shows('sales', 'total') && <th className="num">Total</th>}
                    <th>Status</th>
                    {canAmendBills && <th aria-label="Actions" />}
                  </tr>
@@ -512,10 +520,10 @@ export default function Reports({ onNavigate }: ReportsProps = {}) {
                <tbody>
                  {recentBills.map((s, i) => (
                    <tr key={s.id} {...billsList.getRowProps(i)}>
-                     <td>{s.invoice_no}</td>
-                     <td>{s.created_at ? formatDateAdmin(s.created_at) : '—'}</td>
-                     <td>{s.customer_name ?? 'Walk-in'}</td>
-                     <td className="num">{fmt(s.total_amount)}</td>
+                     {toolkit.shows('sales', 'invoice_no') && <td>{s.invoice_no}</td>}
+                     {toolkit.shows('sales', 'date') && <td>{s.created_at ? formatDateAdmin(s.created_at) : '—'}</td>}
+                     {toolkit.shows('sales', 'customer') && <td>{s.customer_name ?? 'Walk-in'}</td>}
+                     {toolkit.shows('sales', 'total') && <td className="num">{fmt(s.total_amount)}</td>}
                      <td>{s.status}</td>
                      {canAmendBills && (
                        <td>
@@ -537,7 +545,17 @@ export default function Reports({ onNavigate }: ReportsProps = {}) {
                  ))}
                  {recentBills.length === 0 && (
                    <tr>
-                     <td colSpan={canAmendBills ? 6 : 5} className="muted center">
+                     <td
+                       colSpan={
+                         1 +
+                         (toolkit.shows('sales', 'invoice_no') ? 1 : 0) +
+                         (toolkit.shows('sales', 'date') ? 1 : 0) +
+                         (toolkit.shows('sales', 'customer') ? 1 : 0) +
+                         (toolkit.shows('sales', 'total') ? 1 : 0) +
+                         (canAmendBills ? 1 : 0)
+                       }
+                       className="muted center"
+                     >
                        No bills in this period.
                      </td>
                    </tr>
