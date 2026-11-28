@@ -181,11 +181,42 @@ export function shiftTotals(shiftId: number): { cash_sales: number; cash_refunds
   const cashRefundsN = Number(cashRefunds?.t ?? 0) + Number(plainCashRefunds?.t ?? 0);
   const amendmentCash = shiftAmendmentCash(shiftId);
   const supplierCash = shiftSupplierCash(shiftId);
+  // The money that came IN to the shop during this shift:
+  //   - a bulk collection from the customers (`ref_type = 'payment_in'`),
+  //   - a refund the shop received back from a supplier
+  //     (`ref_type = 'purchase_return'`).
+  // The money that went OUT (a cash payment to a supplier) is already counted
+  // by `shiftSupplierCash` above, so it is NOT added again here.
+  const cashCollectedIn = shiftCashCollectedIn(shiftId);
   return {
     cash_sales: cashSalesN,
     cash_refunds: cashRefundsN,
-    expected: shift.start_cash + cashSalesN - cashRefundsN + amendmentCash - supplierCash,
+    expected: shift.start_cash + cashSalesN - cashRefundsN + amendmentCash - supplierCash + cashCollectedIn,
   };
+}
+
+/**
+ * The CASH that came INTO the shop during this shift.
+ *
+ * Phase 6, M6.C — a bulk collection round (the collector brings the money
+ * back) and a supplier's refund both join the drawer. The rows live in the ONE
+ * payments table with their `ref_type` and the shift they belong to.
+ */
+function shiftCashCollectedIn(shiftId: number): number {
+  const db = getDb();
+  try {
+    const row = db
+      .prepare(
+        `SELECT COALESCE(SUM(amount), 0) AS t FROM payments
+          WHERE shift_id = ? AND LOWER(mode) = 'cash'
+            AND ref_type IN ('payment_in', 'purchase_return')`
+      )
+      .get(shiftId) as { t: number };
+    const total = Number(row?.t ?? 0);
+    return Number.isFinite(total) ? total : 0;
+  } catch {
+    return 0;
+  }
 }
 
 export function closeShift(id: number, countedCash: number, notes?: string): ShiftRow {

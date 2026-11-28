@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Product, PurchaseItem, PurchaseOrder, PurchasePriceRow, Supplier, SupplierTransaction } from '../../../shared/types';
+import type { Product, PurchaseItem, PurchaseOrder, PurchasePriceRow, Supplier, SupplierTransaction, PurchaseReturnDetail, ReturnablePurchaseLine } from '../../../shared/types';
 import { DateRangePicker, SearchInput, FilterBar, FilterRow } from '../components/filters';
 import { formatDateTimeAdmin } from '../utils/dateUtils';
 import { previewLabels } from '../utils/previewLabels';
@@ -13,8 +13,9 @@ import PurchaseImportWizard from '../components/PurchaseImportWizard';
 import { downloadBytes } from '../utils/download';
 import { fileBytesFromResult } from '../../../shared/binaryTransfer';
 import { lineMoney } from '../../../shared/purchaseCalc';
+import { PurchaseReturnModal } from '../components/PurchaseReturnModal';
 
-type Tab = 'suppliers' | 'orders';
+type Tab = 'suppliers' | 'orders' | 'returns';
 
 export default function Purchases() {
   // Phase 3, item 15 — the Purchases screen is bilingual (en + ur).
@@ -57,6 +58,23 @@ export default function Purchases() {
   const [priceProd, setPriceProd] = useState<{ id: number; name: string } | null>(null);
   const [err, setErr] = useState('');
 
+  // ── Phase 6, M6.C: the purchase returns ──
+  /** The purchase lines that still have stock behind them to give back. */
+  const [returnLines, setReturnLines] = useState<ReturnablePurchaseLine[]>([]);
+  /** The returns that were already made. */
+  const [returns, setReturns] = useState<PurchaseReturnDetail[]>([]);
+  /** The line the owner is returning right now. */
+  const [returnLine, setReturnLine] = useState<ReturnablePurchaseLine | null>(null);
+
+  const loadReturns = useCallback(async () => {
+    try {
+      setReturnLines(await window.api.purchaseReturns.lines(null, supplierId || null));
+      setReturns(await window.api.purchaseReturns.list(supplierId || undefined));
+    } catch (e) {
+      setErr(String(e));
+    }
+  }, [supplierId]);
+
   const load = useCallback(async () => {
     try {
       setSuppliers(await window.api.purchases.suppliers());
@@ -70,6 +88,13 @@ export default function Purchases() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // The Returns tab reads the returnable lines + the returns themselves.
+  useEffect(() => {
+    if (tab === 'returns') {
+      loadReturns().catch(() => undefined);
+    }
+  }, [tab, loadReturns]);
 
   const addSupplier = async () => {
     if (!sName.trim()) return setErr(t('purchases.page.nameRequired'));
@@ -355,6 +380,13 @@ export default function Purchases() {
           </button>
           <button className={`tab-btn ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
             {t('purchases.page.tabOrders')}
+          </button>
+          <button
+            className={`tab-btn ${tab === 'returns' ? 'active' : ''}`}
+            onClick={() => setTab('returns')}
+            data-guide-id="purchases.tabReturns"
+          >
+            Returns
           </button>
         </div>
       </div>
@@ -973,6 +1005,134 @@ export default function Purchases() {
           </table>
           </div>
         </div>
+      )}
+
+      {/* ── The purchase returns (Phase 6, M6.C) ─────────────────────────── */}
+      {tab === 'returns' && (
+        <>
+          <div className="card" style={{ marginBottom: 12 }}>
+            <div className="card-head">
+              <h2>Returnable purchase lines</h2>
+              <span className="muted">
+                {returnLines.length} line(s) can still be given back
+              </span>
+            </div>
+            <div className="table-wrap">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Supplier</th>
+                    <th>PO</th>
+                    <th>Received</th>
+                    <th>Returned</th>
+                    <th>Returnable</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {returnLines.map((l) => (
+                    <tr key={l.purchase_item_id}>
+                      <td>{l.product_name ?? `#${l.product_id}`}</td>
+                      <td>{l.supplier_name}</td>
+                      <td>{l.po_reference_no || `#${l.purchase_order_id}`}</td>
+                      <td>{l.received_qty}</td>
+                      <td>{l.returned_qty}</td>
+                      <td>
+                        <strong>{l.returnable_qty}</strong>
+                      </td>
+                      <td>
+                        <button
+                          className="btn btn-sm"
+                          data-guide-id="purchases.returnLine"
+                          onClick={() => setReturnLine(l)}
+                        >
+                          Return
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!returnLines.length && (
+                    <tr>
+                      <td colSpan={7} className="muted center">
+                        Nothing can be returned — every received line has already been given back.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-head">
+              <h2>Returns made</h2>
+              <span className="muted">{returns.length} return(s)</span>
+            </div>
+            <div className="table-wrap">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>Invoice</th>
+                    <th>Supplier</th>
+                    <th>Returned at</th>
+                    <th>Reason</th>
+                    <th>Total</th>
+                    <th>Refund</th>
+                    <th>Lines</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {returns.map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.invoice_no ?? `#${r.id}`}</td>
+                      <td>{r.supplier_name ?? '—'}</td>
+                      <td>{String(r.returned_at).slice(0, 19).replace('T', ' ')}</td>
+                      <td>{r.reason ?? '—'}</td>
+                      <td>{r.total.toFixed(2)}</td>
+                      <td>
+                        {r.refund_amount > 0
+                          ? `${r.refund_amount.toFixed(2)} (${r.refund_mode ?? 'Cash'})`
+                          : '—'}
+                      </td>
+                      <td>
+                        {r.items
+                          .map((it) => `${it.product_name ?? it.product_id} x${it.qty}`)
+                          .join(', ')}
+                      </td>
+                    </tr>
+                  ))}
+                  {!returns.length && (
+                    <tr>
+                      <td colSpan={7} className="muted center">
+                        No return has been made yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {returnLine && (
+        <PurchaseReturnModal
+          line={returnLine}
+          onClose={() => setReturnLine(null)}
+          onSaved={(result) => {
+            setReturnLine(null);
+            loadReturns().catch(() => undefined);
+            load().catch(() => undefined);
+            // The owner sees what happened, in words (the page's own convention
+            // for a good news line is the ✓ prefix).
+            setErr(
+              `✓ Return ${result.invoice_no ?? ''} created — ${result.total.toFixed(2)} to ${
+                result.supplier_name ?? 'the supplier'
+              }.`
+            );
+          }}
+        />
       )}
     </div>
   );

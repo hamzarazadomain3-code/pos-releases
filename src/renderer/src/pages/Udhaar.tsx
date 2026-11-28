@@ -6,6 +6,7 @@ import { UdhaarEntryModal } from '../components/UdhaarEntryModal';
 import { UdhaarCustomerModal } from '../components/UdhaarCustomerModal';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { ReceivePaymentModal } from '../components/ReceivePaymentModal';
+import { BulkCollectModal } from '../components/BulkCollectModal';
 import { BillAmendModal } from '../components/BillAmendModal';
 import { formatMoney, getCurrencySymbol } from '../utils/currency';
 import { formatCustomerDiscount, hasCustomerDiscount } from '@shared/customerDiscount';
@@ -41,6 +42,8 @@ export default function Udhaar({ onNavigate }: UdhaarProps) {
   const [ledgerCustomerId, setLedgerCustomerId] = useState<number | null>(null);
   const [entryCustomer, setEntryCustomer] = useState<Customer | null>(null);
   const [receiveCustomer, setReceiveCustomer] = useState<Customer | null>(null);
+  /** The bulk collection round (Phase 6, M6.C). */
+  const [bulkOpen, setBulkOpen] = useState(false);
   /** The bill opened from a customer-profile ledger row. */
   const [amendTarget, setAmendTarget] = useState<{ id: number; invoiceNo: string } | null>(null);
   const [role, setRole] = useState<string | null>(null);
@@ -274,6 +277,13 @@ export default function Udhaar({ onNavigate }: UdhaarProps) {
             </div>
             <button className="btn btn-sm" onClick={exportCustomers}>
               Export Excel
+            </button>
+            <button
+              className="btn btn-sm"
+              data-guide-id="udhaar.bulkCollect"
+              onClick={() => setBulkOpen(true)}
+            >
+              Bulk Collect
             </button>
             <button className="btn btn-primary" data-guide-id="udhaar.new" onClick={() => setCustomerModal({ customer: null })}>
               + Add Customer
@@ -519,6 +529,20 @@ export default function Udhaar({ onNavigate }: UdhaarProps) {
           customerId={ledgerCustomerId}
           onClose={() => setLedgerCustomerId(null)}
           onChanged={load}
+        />
+      )}
+
+      {/* The bulk collection round (Phase 6, M6.C). */}
+      {bulkOpen && (
+        <BulkCollectModal
+          onClose={() => setBulkOpen(false)}
+          onSaved={(result) => {
+            setBulkOpen(false);
+            load().catch(() => undefined);
+            flash(
+              `Collected ${result.total_amount.toFixed(2)} from ${result.customer_count} customer(s) — "${result.name}".`
+            );
+          }}
         />
       )}
 

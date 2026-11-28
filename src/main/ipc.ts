@@ -304,6 +304,9 @@ import { commissionsService } from './services/commissions';
 import { expensesService } from './services/expenses';
 import { customReportsService } from './services/customReports';
 import { stockLedgerService } from './services/stockLedger';
+import { purchaseReturnsService } from './services/purchaseReturns';
+import { paymentOutService } from './services/paymentOut';
+import { paymentInService } from './services/paymentIn';
 
 /**
  * Item 0.2 — the ONE registration helper. Every business handler is wrapped so
@@ -906,8 +909,7 @@ export function registerIpcHandlers(): void {
   handle('excel:importProducts', () => importProductsFromExcel(BrowserWindow.getFocusedWindow()));
   handle('excel:importProductsFromData', (_e, data: unknown) => importProductsFromBuffer(data));
 
-  handle('purchases:suppliers', () => listSuppliers());
-  handle('purchases:createSupplier', (_e, name: string, phone?: string, address?: string) =>
+  handle('purchases:suppliers', () => listSuppliers());  handle('purchases:createSupplier', (_e, name: string, phone?: string, address?: string) =>
     createSupplier(name, phone, address)
   );
   handle('purchases:orders', (_e, status?: string) => listPurchaseOrders(status));
@@ -929,6 +931,37 @@ export function registerIpcHandlers(): void {
     paySupplier(supplierId, amount, mode, note)
   );
   handle('purchases:priceHistory', (_e, productId: number) => purchasePriceHistory(productId));
+
+  // ── Purchase Return + Payment Out + bulk Payment In (Phase 6, M6.C) ──
+  handle('purchaseReturns:create', (_e, input) => purchaseReturnsService.create(input));
+  handle('purchaseReturns:list', (_e, supplierId?: number) => purchaseReturnsService.list(supplierId));
+  handle('purchaseReturns:get', (_e, id: number) => purchaseReturnsService.get(id));
+  handle('purchaseReturns:lines', (_e, purchaseOrderId?: number | null, supplierId?: number | null) =>
+    purchaseReturnsService.returnableLines(purchaseOrderId ?? null, supplierId ?? null)
+  );
+  handle('purchaseReturns:returnableQty', (_e, purchaseItemId: number) =>
+    purchaseReturnsService.returnableQty(purchaseItemId)
+  );
+
+  // The payment OUT (paying a supplier what the shop owes).
+  handle('payments:out', (_e, input) => paymentOutService.pay(input));
+  handle('payments:outList', (_e, supplierId?: number) => paymentOutService.list(supplierId));
+  handle('payments:outModes', () => paymentOutService.modes);
+
+  // The bulk payment IN (collecting from a whole AREA of customers).
+  handle('payments:areas', () => paymentInService.listAreas());
+  handle('payments:areaCreate', (_e, name: string) => paymentInService.createArea(name));
+  handle('payments:areaRename', (_e, id: number, name: string) => paymentInService.renameArea(id, name));
+  handle('payments:areaDelete', (_e, id: number) => paymentInService.deleteArea(id));
+  handle('payments:customerArea', (_e, customerId: number, areaId: number | null) =>
+    paymentInService.setCustomerArea(customerId, areaId)
+  );
+  handle('payments:areaCustomers', (_e, areaId?: number | null) =>
+    paymentInService.listAreaCustomers(areaId ?? null)
+  );
+  handle('payments:bulkIn', (_e, input) => paymentInService.collect(input));
+  handle('payments:batches', (_e, limit?: number) => paymentInService.listPaymentBatches(limit));
+  handle('payments:batchItems', (_e, batchId: number) => paymentInService.listBatchItems(batchId));
 
   // ── the Purchase Order screen: the LIVE inventory master data ──
   handle('purchases:productRow', (_e, productId: number) => purchaseProductRow(productId));

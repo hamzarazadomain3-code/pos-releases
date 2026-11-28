@@ -3,6 +3,8 @@ import { getProduct, recordMovement, addToBatch as createBatchOrAdd } from './in
 import { logActivity } from './activity';
 import { currentShift } from './shifts';
 import { can, getSessionUserId } from './auth';
+import { requirePurchasePermission } from './purchasePermission';
+import { recordPaymentOut } from './paymentOut';
 import {
   baseQty,
   computeTotals,
@@ -79,14 +81,17 @@ export function isOpenPurchaseStatus(status: string | null | undefined): boolean
  * money moves — in the service — and it reads the SAME role map the menu
  * reads (`src/shared/roles.ts`).
  */
-export function requirePurchasePermission(action = 'manage purchases'): void {
-  if (!can('manager')) {
-    throw new Error(`You do not have permission to ${action}.`);
-  }
-}
+/**
+ * The purchase permission, checked in the SERVICE.
+ *
+ * The rule itself lives in `purchasePermission.ts` so the purchase services can
+ * share it without importing each other; it is re-exported here because the
+ * rest of the app (and the existing tests) import it from this module.
+ */
+export { requirePurchasePermission } from './purchasePermission';
 
 /** The branch the till is on right now (null when the shop has no branches). */
-function currentBranchId(): number | null {
+export function currentBranchId(): number | null {
   try {
     const row = getDb()
       .prepare("SELECT value FROM settings WHERE key = 'current_branch_id'")
@@ -642,28 +647,18 @@ export function supplierLedger(supplierId: number): SupplierTransaction[] {
     .all(supplierId) as unknown as SupplierTransaction[];
 }
 
+/**
+ * Pay a supplier.
+ *
+ * Phase 6, M6.C — this now calls the ONE payment-out service, so the drawer
+ * hears about the money. The old version wrote the supplier ledger row without
+ * the shift id, so a cash payment-out never came off the drawer's expected
+ * cash and the shift closed with the wrong number.
+ */
 export function paySupplier(supplierId: number, amount: number, mode: string, note?: string): Supplier {
-  // Phase 3, item 5 — the permission is checked in the SERVICE.
-  requirePurchasePermission('pay a supplier');
+  recordPaymentOut({ supplier_id: supplierId, amount, mode, note: note ?? null });
   const db = getDb();
-  const sup = db.prepare('SELECT * FROM suppliers WHERE id = ?').get(supplierId) as unknown as Supplier | undefined;
-  if (!sup) throw new Error('Supplier not found');
-  if (amount <= 0) throw new Error('Payment amount must be positive');
-  if (amount > sup.balance) throw new Error(`Amount exceeds outstanding balance (${sup.balance})`);
-
-  db.exec('BEGIN');
-  try {
-    db.prepare(
-      'INSERT INTO supplier_transactions (supplier_id, amount, type, purchase_order_id) VALUES (?, ?, ?, NULL)'
-    ).run(supplierId, -amount, `payment:${mode}` + (note ? `:${note}` : ''));
-    db.prepare('UPDATE suppliers SET balance = balance - ? WHERE id = ?').run(amount, supplierId);
-    db.exec('COMMIT');
-    logActivity('supplier_payment', 'supplier', supplierId, `amount=${amount} | mode=${mode}`);
-    return db.prepare('SELECT * FROM suppliers WHERE id = ?').get(supplierId) as unknown as Supplier;
-  } catch (e) {
-    db.exec('ROLLBACK');
-    throw e;
-  }
+  return db.prepare('SELECT * FROM suppliers WHERE id = ?').get(supplierId) as unknown as Supplier;
 }
 
 export function purchasePriceHistory(productId: number): { id: number; unit_cost: number; created_at?: string; product_name?: string | null }[] {

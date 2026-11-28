@@ -217,6 +217,171 @@ export interface StockLedgerResult {
   pageSize: number;
 }
 
+/* ── Purchase Return + Payment Out + bulk Payment In (Phase 6, M6.C) ─────── */
+
+export interface PurchaseReturnLineInput {
+  /** the purchase line the goods came from (the item id) */
+  purchase_item_id?: number;
+  product_id?: number;
+  /** the quantity in the LINE's unit (the purchase unit) */
+  qty: number;
+}
+
+export interface CreatePurchaseReturnInput {
+  purchase_order_id?: number | null;
+  supplier_id: number;
+  lines: PurchaseReturnLineInput[];
+  reason?: string;
+  refund_mode?: string | null;
+  refund_amount?: number;
+  invoice_no?: string | null;
+}
+
+export interface PurchaseReturnItemRow {
+  id: number;
+  purchase_return_id: number;
+  purchase_item_id: number | null;
+  product_id: number;
+  qty: number;
+  unit_price: number;
+  cost_price: number;
+  line_total: number;
+  product_name?: string | null;
+}
+
+export interface PurchaseReturnRow {
+  id: number;
+  purchase_order_id: number | null;
+  supplier_id: number;
+  invoice_no: string | null;
+  total: number;
+  reason: string | null;
+  refund_mode: string | null;
+  refund_amount: number;
+  returned_at: string;
+  user_id: number | null;
+  branch_id: number | null;
+  created_at: string;
+}
+
+export interface PurchaseReturnDetail extends PurchaseReturnRow {
+  items: PurchaseReturnItemRow[];
+  supplier_name?: string | null;
+}
+
+/** A purchase line that still has stock behind it to return. */
+export interface ReturnablePurchaseLine {
+  purchase_item_id: number;
+  product_id: number;
+  ordered_qty: number;
+  unit_cost: number;
+  unit_multiplier: number | null;
+  unit_name: string | null;
+  received_qty: number;
+  product_name: string | null;
+  stock_qty: number;
+  purchase_order_id: number;
+  po_reference_no: string | null;
+  supplier_id: number;
+  supplier_name: string;
+  returned_qty: number;
+  returnable_qty: number;
+}
+
+export interface PaymentOutInput {
+  supplier_id: number;
+  amount: number;
+  mode: string;
+  note?: string | null;
+  purchase_order_id?: number | null;
+  reference?: string | null;
+}
+
+export interface PaymentOutRow {
+  id: number;
+  supplier_id: number;
+  supplier_name?: string | null;
+  amount: number;
+  mode: string;
+  reference: string | null;
+  purchase_order_id: number | null;
+  shift_id: number | null;
+  created_at: string;
+}
+
+/** The AREA master a bulk collection groups by. */
+export interface AreaRow {
+  id: number;
+  name: string;
+  customer_count: number;
+  total_outstanding: number;
+}
+
+export interface AreaCustomerRow {
+  customer_id: number;
+  name: string;
+  phone: string | null;
+  balance: number;
+  area_id: number | null;
+  area_name: string | null;
+}
+
+export interface BulkCollectItem {
+  customer_id: number;
+  customer_name: string;
+  amount: number;
+  balance_before: number;
+  balance_after: number;
+}
+
+export interface BulkCollectInput {
+  area_id?: number | null;
+  customer_ids?: number[] | null;
+  mode: string;
+  amount: number | 'full';
+  name?: string | null;
+  note?: string | null;
+}
+
+export interface BulkCollectResult {
+  batch_id: number;
+  name: string;
+  area_id: number | null;
+  area_name: string | null;
+  mode: string;
+  total_amount: number;
+  customer_count: number;
+  shift_id: number | null;
+  items: BulkCollectItem[];
+}
+
+export interface PaymentBatchRow {
+  id: number;
+  name: string;
+  kind: string;
+  mode: string;
+  area_id: number | null;
+  area_name: string | null;
+  total_amount: number;
+  customer_count: number;
+  shift_id: number | null;
+  created_at: string;
+}
+
+export interface PaymentBatchItemRow {
+  id: number;
+  batch_id: number;
+  customer_id: number;
+  customer_name: string | null;
+  phone: string | null;
+  amount: number;
+  mode: string | null;
+  note: string | null;
+  customer_transaction_id: number | null;
+  payment_id: number | null;
+  created_at: string;
+}
+
 export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'labelStudio';
 
 export type UserRole = 'owner' | 'manager' | 'cashier';
@@ -1670,6 +1835,27 @@ export interface PosBridge {
   };
   stockLedger: {
     get: (query: StockLedgerQuery) => Promise<StockLedgerResult>;
+  };
+  purchaseReturns: {
+    create: (input: CreatePurchaseReturnInput) => Promise<PurchaseReturnDetail>;
+    list: (supplierId?: number) => Promise<PurchaseReturnDetail[]>;
+    get: (id: number) => Promise<PurchaseReturnDetail | null>;
+    lines: (purchaseOrderId?: number | null, supplierId?: number | null) => Promise<ReturnablePurchaseLine[]>;
+    returnableQty: (purchaseItemId: number) => Promise<number>;
+  };
+  payments: {
+    out: (input: PaymentOutInput) => Promise<PaymentOutRow>;
+    outList: (supplierId?: number) => Promise<PaymentOutRow[]>;
+    outModes: () => Promise<string[]>;
+    areas: () => Promise<AreaRow[]>;
+    areaCreate: (name: string) => Promise<AreaRow>;
+    areaRename: (id: number, name: string) => Promise<AreaRow>;
+    areaDelete: (id: number) => Promise<boolean>;
+    customerArea: (customerId: number, areaId: number | null) => Promise<boolean>;
+    areaCustomers: (areaId?: number | null) => Promise<AreaCustomerRow[]>;
+    bulkIn: (input: BulkCollectInput) => Promise<BulkCollectResult>;
+    batches: (limit?: number) => Promise<PaymentBatchRow[]>;
+    batchItems: (batchId: number) => Promise<PaymentBatchItemRow[]>;
   };
   sales: {
     create: (input: SaleInput) => Promise<SaleCreateResult>;

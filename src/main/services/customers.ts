@@ -11,6 +11,7 @@
 import { getDb } from '../db';
 import { logActivity } from './activity';
 import { can, currentUser } from './auth';
+import { linkCustomerByAreaName } from './areas';
 import type { Customer, CustomerInput, CustomerDuplicates } from '../../shared/types';
 
 function num(v: unknown, fallback = 0): number {
@@ -195,6 +196,10 @@ export function saveCustomer(
            VALUES (?, ?, 'opening_balance', COALESCE(?, CURRENT_TIMESTAMP))`
         ).run(newId, norm.openingBalance, norm.openingAsOf);
       }
+      // Phase 6, M6.C — the customer's own area NAME links them to the area
+      // master, so a bulk collection round sees them without the owner having
+      // to pick the area a second time.
+      linkCustomerByAreaName(newId, norm.text.area);
       db.exec('COMMIT');
       logActivity('customer_created', 'customer', newId, `opening_balance=${norm.openingBalance}`);
       return { ok: true, customer: getCustomer(newId) ?? undefined };
@@ -262,6 +267,11 @@ export function saveCustomer(
     } else if (oldTx && norm.openingAsOf) {
       db.prepare('UPDATE customer_transactions SET created_at = ? WHERE id = ?').run(norm.openingAsOf, oldTx.id);
     }
+
+    // Phase 6, M6.C — the customer's own area NAME links them to the area
+    // master (the same rule as on create, so renaming the area on the profile
+    // moves the customer with it).
+    linkCustomerByAreaName(id, norm.text.area);
 
     db.exec('COMMIT');
     logActivity('customer_updated', 'customer', id, `name=${norm.name}`);

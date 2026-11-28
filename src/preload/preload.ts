@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { PosBridge, PrintSaleOptions, PrintPreviewLabels, StockLedgerQuery } from '../shared/types';
+import type { PosBridge, PrintSaleOptions, PrintPreviewLabels } from '../shared/types';
 
 const bridge: PosBridge = {
   app: {
@@ -41,7 +41,7 @@ const bridge: PosBridge = {
     generateBarcode: () => Promise.resolve(generateEan13Local()),
   },
   stockLedger: {
-    get: (query: StockLedgerQuery) => ipcRenderer.invoke('stockLedger:get', query),
+    get: (query: unknown) => ipcRenderer.invoke('stockLedger:get', query),
   },
   sales: {
     create: (input) => ipcRenderer.invoke('sales:create', input),
@@ -320,6 +320,33 @@ const bridge: PosBridge = {
       ipcRenderer.invoke('purchases:previewOrder', id, paper, labels),
     shareOrder: (id: number) => ipcRenderer.invoke('purchases:shareOrder', id),
     saveOrderText: (id: number) => ipcRenderer.invoke('purchases:saveOrderText', id),
+  },
+  // ── Purchase Return + Payment Out + bulk Payment In (Phase 6, M6.C) ──
+  purchaseReturns: {
+    create: (input) => ipcRenderer.invoke('purchaseReturns:create', input),
+    list: (supplierId?: number) => ipcRenderer.invoke('purchaseReturns:list', supplierId),
+    get: (id: number) => ipcRenderer.invoke('purchaseReturns:get', id),
+    lines: (purchaseOrderId?: number | null, supplierId?: number | null) =>
+      ipcRenderer.invoke('purchaseReturns:lines', purchaseOrderId, supplierId),
+    returnableQty: (purchaseItemId: number) =>
+      ipcRenderer.invoke('purchaseReturns:returnableQty', purchaseItemId),
+  },
+  payments: {
+    // the payment OUT (paying a supplier what the shop owes)
+    out: (input) => ipcRenderer.invoke('payments:out', input),
+    outList: (supplierId?: number) => ipcRenderer.invoke('payments:outList', supplierId),
+    outModes: () => ipcRenderer.invoke('payments:outModes'),
+    // the bulk payment IN (collecting from a whole AREA of customers)
+    areas: () => ipcRenderer.invoke('payments:areas'),
+    areaCreate: (name: string) => ipcRenderer.invoke('payments:areaCreate', name),
+    areaRename: (id: number, name: string) => ipcRenderer.invoke('payments:areaRename', id, name),
+    areaDelete: (id: number) => ipcRenderer.invoke('payments:areaDelete', id),
+    customerArea: (customerId: number, areaId: number | null) =>
+      ipcRenderer.invoke('payments:customerArea', customerId, areaId),
+    areaCustomers: (areaId?: number | null) => ipcRenderer.invoke('payments:areaCustomers', areaId),
+    bulkIn: (input) => ipcRenderer.invoke('payments:bulkIn', input),
+    batches: (limit?: number) => ipcRenderer.invoke('payments:batches', limit),
+    batchItems: (batchId: number) => ipcRenderer.invoke('payments:batchItems', batchId),
   },
   returns: {
     create: (input) => ipcRenderer.invoke('returns:create', input),

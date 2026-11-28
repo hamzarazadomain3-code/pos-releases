@@ -38,6 +38,12 @@ export interface CashDrawerBreakdown {
    * `shiftTotals().expected`.
    */
   supplier_cash_paid: number;
+  /**
+   * The cash that came INTO the drawer during this shift (Phase 6, M6.C): a
+   * bulk collection round from the customers and a refund the shop received
+   * back from a supplier.
+   */
+  cash_collected_in: number;
   total_bills: number;
   average_bill: number;
 }
@@ -222,6 +228,17 @@ export function getBreakdown(shiftId: number): CashDrawerBreakdown {
     )
     .get(shiftId) as { t: number };
 
+  // The cash that came INTO the shop during this shift (Phase 6, M6.C): a bulk
+  // collection round and a supplier's refund. The rows live in the ONE payments
+  // table with their `ref_type` and the shift they belong to.
+  const cashCollectedIn = db
+    .prepare(
+      `SELECT COALESCE(SUM(amount), 0) AS t FROM payments
+        WHERE shift_id = ? AND LOWER(mode) = 'cash'
+          AND ref_type IN ('payment_in', 'purchase_return')`
+    )
+    .get(shiftId) as { t: number };
+
   return {
     cash_sales: Number(cashSales?.t ?? 0),
     card_sales: Number(cardSales?.t ?? 0),
@@ -232,6 +249,7 @@ export function getBreakdown(shiftId: number): CashDrawerBreakdown {
     refunds: totalRefunds,
     amendment_cash: Number(amendmentCash?.t ?? 0),
     supplier_cash_paid: Math.abs(Number(supplierCash?.t ?? 0)),
+    cash_collected_in: Number(cashCollectedIn?.t ?? 0),
     total_bills: Number(totalBills?.t ?? 0),
     average_bill: totalBills?.t > 0 ? Number(totalSales?.t ?? 0) / Number(totalBills.t) : 0,
   };
