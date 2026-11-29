@@ -514,10 +514,8 @@ function renderTotals(ctx: RenderContext): string {
   const rows: string[] = [`<tr><td>${metaLabels.subtotal}</td><td class="r">${ctx.money(sale.subtotal)}</td></tr>`];
 
   const disc = Number(sale.discount_amount || 0);
-  if (design.table.columns.some((c) => c.key === 'disc' && c.enabled) && disc !== 0) {
-    rows.push(`<tr><td>${metaLabels.discount}</td><td class="r">${disc > 0 ? '-' + ctx.money(disc) : ctx.money(disc)}</td></tr>`);
-  }
-  if (ctx.shop.showTaxOnReceipt !== false && sale.tax_amount > 0) {
+  rows.push(`<tr><td>${metaLabels.discount}</td><td class="r">${disc > 0 ? '-' + ctx.money(disc) : ctx.money(disc)}</td></tr>`);
+  if (ctx.shop.showTaxOnReceipt !== false) {
     rows.push(`<tr><td>${metaLabels.tax}</td><td class="r">${ctx.money(sale.tax_amount)}</td></tr>`);
   }
   if (sale.service_charge > 0) rows.push(`<tr><td>${metaLabels.serviceCharge}</td><td class="r">${ctx.money(sale.service_charge)}</td></tr>`);
@@ -533,9 +531,9 @@ function renderPayment(ctx: RenderContext): string {
   const balance = Math.max(0, sale.total_amount - paid);
   const rows: string[] = [];
 
-  if (paid !== 0) rows.push(`<tr><td class="pm">${metaLabels.paid}</td><td class="r">${ctx.money(paid)}</td></tr>`);
+  rows.push(`<tr><td class="pm">${metaLabels.paid}</td><td class="r">${ctx.money(paid)}</td></tr>`);
   if (change > 0) rows.push(`<tr><td class="pm">${metaLabels.change}</td><td class="r">${ctx.money(change)}</td></tr>`);
-  if (balance > 0) rows.push(`<tr><td class="pm">${metaLabels.balance}</td><td class="r">${ctx.money(balance)}</td></tr>`);
+  rows.push(`<tr><td class="pm">${metaLabels.balance}</td><td class="r">${ctx.money(balance)}</td></tr>`);
   if (sale.returned_amount > 0) rows.push(`<tr><td class="pm">${metaLabels.return}</td><td class="r">${ctx.money(sale.returned_amount)}</td></tr>`);
   if (ctx.shop.receiptShowPaymentMethod !== false) {
     for (const p of sale.payments) {
@@ -783,9 +781,8 @@ body {
   font-family: Arial, Tahoma, 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', sans-serif;
   color: #000; line-height: 1.3;
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
-  -webkit-text-stroke: ${ctx.sheet ? '0' : '0.15pt'} #000;
 }
-.logo { max-width: 60mm; max-height: ${ctx.shop.logoMaxHeightPx || 64}px; display: block; margin: 0 auto 1mm; object-fit: contain;${ctx.shop.logoGrayscale !== false ? ' filter: grayscale(100%) contrast(140%); image-rendering: pixelated;' : ''} }
+.logo { max-width: 60mm; max-height: ${ctx.shop.logoMaxHeightPx || 64}px; display: block; margin: 0 auto 1mm; object-fit: contain; }
 .shop-name { font-size: ${sz(22)}px; font-weight: 800; text-align: center; line-height: 1.15; margin: 0 0 0.6mm; overflow-wrap: anywhere; }
 .shop-line { text-align: center; font-size: ${sz(14)}px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .hdr-line { text-align: center; font-size: ${sz(14)}px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; margin-top: 0.3mm; }
@@ -797,10 +794,10 @@ body {
 table.meta { width: 100%; table-layout: fixed; border-collapse: collapse; }
 table.meta td { vertical-align: top; padding: 0; }
 td.meta-left { width: 42%; padding-right: 2mm; }
-td.meta-right { width: 58%; text-align: right; }
+td.meta-right { width: 58%; text-align: right; overflow-wrap: anywhere; word-break: break-all; }
 .mrow { font-size: ${body}px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .mrow .mlbl { font-weight: 800; }
-.inv-no { font-size: ${body}px; font-weight: 800; white-space: nowrap; text-align: right; }
+.inv-no { font-size: ${body}px; font-weight: 800; white-space: nowrap; text-align: right; overflow-wrap: anywhere; word-break: break-all; max-width: 100%; }
 .meta-dt { white-space: nowrap; font-size: ${ctx.narrow ? sz(11) : body}px; }
 .items-summary { font-size: ${body}px; font-weight: 700; text-align: right; margin-top: 0.5mm; }
 table.items { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0.8mm 0; font-variant-numeric: tabular-nums; }
@@ -989,10 +986,15 @@ export function renderDocument(
     : '';
   const stamp = ctx.duplicate ? '<div class="blk"><div class="duplicate-banner">DUPLICATE COPY</div></div>\n' : '';
   const debug = renderDebugFooter(ctx, options.templateId || 'built-in');
+  // Mandatory brand line — ALWAYS rendered for receipts, no setting/toggle/role
+  // may hide it. Sanitizes any hostile CSS by using a dedicated class.
+  const brandLine = ctx.documentType === 'receipt'
+    ? '<div class="blk"><div class="foot-sw" style="margin-top:1.5mm;font-size:10px;letter-spacing:.2px;overflow-wrap:anywhere;text-align:center;">Powered by <b>Rokar POS</b></div></div>\n'
+    : '';
 
   return `<!doctype html>
 <html><head><meta charset="utf-8" /><title>${docType}</title><style>${buildCss(ctx)}</style></head>
-<body>${amendmentStamp}${stamp}${body}${debug}</body></html>`;
+<body>${amendmentStamp}${stamp}${body}${brandLine}${debug}</body></html>`;
 }
 
 /** Money formatter without currency symbol (for table cells) */

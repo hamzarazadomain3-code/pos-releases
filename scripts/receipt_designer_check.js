@@ -142,7 +142,7 @@ async function run() {
     const html = designer.buildDesignedReceipt(noDisc, 'thermal80', designedDefault);
     const text = norm(await printService.readJobText(job(html, 'thermal80')));
     checkTrue('DISC column hidden when no line has a discount', !/>DISC</.test(html));
-    checkTrue('no DISCOUNT totals row either', !/DISCOUNT/.test(text));
+    checkTrue('DISCOUNT totals row now always shows', /DISCOUNT/.test(text));
   }
 
   // ── 4. Feature toggles ────────────────────────────────────────────────────

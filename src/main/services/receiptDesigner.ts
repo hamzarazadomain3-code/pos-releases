@@ -636,11 +636,8 @@ body {
   font-family: Arial, Tahoma, 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', sans-serif;
   color: #000; line-height: 1.3;
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
-  -webkit-text-stroke: ${ctx.sheet ? '0' : '0.15pt'} #000;
 }
-.logo { max-width: 60mm; max-height: ${ctx.s.receipt_logo_max_height_px || 64}px; display: block; margin: 0 auto 1mm; object-fit: contain;${
-    ctx.s.receipt_logo_grayscale !== 'false' ? ' filter: grayscale(100%) contrast(140%); image-rendering: pixelated;' : ''
-  } }
+.logo { max-width: 60mm; max-height: ${ctx.s.receipt_logo_max_height_px || 64}px; display: block; margin: 0 auto 1mm; object-fit: contain; }
 .shop-name { font-size: ${sz(22)}px; font-weight: 800; text-align: center; line-height: 1.15; margin: 0 0 0.6mm; overflow-wrap: anywhere; }
 .shop-line { text-align: center; font-size: ${sz(14)}px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .hdr-line { text-align: center; font-size: ${sz(14)}px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; margin-top: 0.3mm; }
