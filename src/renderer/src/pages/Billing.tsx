@@ -51,6 +51,7 @@ import type {
   HeldBill,
   NavPage,
   Product,
+  ProductGroupRow,
   ResolvedPromotion,
   Sale,
   SaleDetail,
@@ -520,6 +521,13 @@ export default function Billing({
    * hint toast); a cart with lines goes straight to the confirmation popup.
    */
   const openReturnFlow = useCallback(() => {
+    if (items.some((i) => i.bundle_group_id)) {
+      // Phase 6, M6.D — a bundle is expanded into its components when the bill
+      // is saved, so a return must be started from the past invoice (the real
+      // component lines), never from a bundle line in the cart.
+      setNotice('A bundle cannot be returned from the cart — open the original bill and return its items.');
+      return;
+    }
     if (items.length === 0) {
       setReturnFind('');
       setReturnFindResults([]);
@@ -711,6 +719,7 @@ const handleOpenCashDrawer = async () => {
              cost_price: p.cost_price,
              line_discount: 0,
              tax_rate: p.tax_rate,
+             tax_inclusive: !!p.tax_inclusive,
              expired,
              shelf_location: p.shelf_location,
              stock_qty: p.stock_qty,
@@ -752,6 +761,7 @@ const handleOpenCashDrawer = async () => {
            cost_price: p.cost_price,
            line_discount: 0,
            tax_rate: p.tax_rate,
+           tax_inclusive: !!p.tax_inclusive,
            expired,
            shelf_location: p.shelf_location,
            stock_qty: p.stock_qty,
@@ -766,6 +776,36 @@ const handleOpenCashDrawer = async () => {
        });
      },
      [jumpToQtyEnabled]);
+
+  const addBundle = useCallback((group: ProductGroupRow, taxRate: number, qty = 1) => {
+    setItems((prev) => {
+      const foundIdx = prev.findIndex((i) => i.bundle_group_id === group.id);
+      if (foundIdx >= 0) {
+        return prev.map((i, idx) => (idx === foundIdx ? { ...i, qty: i.qty + qty } : i));
+      }
+      return [
+        ...prev,
+        {
+          product_id: 0,
+          bundle_group_id: group.id,
+          bundle_name: group.name,
+          name: group.name,
+          qty,
+          price: group.sale_price,
+          retail_price: group.sale_price,
+          wholesale_price: null,
+          cost_price: 0,
+          line_discount: 0,
+          tax_rate: taxRate,
+          expired: false,
+          shelf_location: null,
+          stock_qty: group.available,
+          units: [],
+          selected_unit_level: 0,
+        },
+      ];
+    });
+  }, []);
 
 const openQtyDialog = useCallback((p: Product) => {
     setQtyDialogValue(String(pendingQtyRef.current));
@@ -884,6 +924,16 @@ const openQtyDialog = useCallback((p: Product) => {
           console.log(`[Scanner] Normal barcode: "${barcode}" (length=${barcode.length}) attempt ${attempt}/${MAX_RETRIES}`);
           const p = await window.api.inventory.getByBarcode(barcode);
           if (!p) {
+            // Phase 6, M6.D — a bundle has its own barcode: one scan, several
+            // products. The bundle is ONE line in the cart and the service
+            // expands it when the bill is saved.
+            const bundle = await window.api.productDimensions.groupByBarcode(barcode).catch(() => null);
+            if (bundle) {
+              const bundleTax = await window.api.productDimensions.groupTaxRate(bundle.id).catch(() => 0);
+              addBundle(bundle, Number(bundleTax) || 0, 1);
+              setScannerLastSeen(Date.now());
+              return;
+            }
             if (attempt < MAX_RETRIES) {
               console.warn(`[Scanner] Barcode "${barcode}" not found, retrying in ${RETRY_DELAY}ms...`);
               await new Promise((r) => setTimeout(r, RETRY_DELAY));
@@ -915,7 +965,7 @@ const openQtyDialog = useCallback((p: Product) => {
       }
       setNotice(lastError instanceof Error ? lastError.message : String(lastError ?? 'Scan failed'));
     },
-    [addProduct]
+    [addProduct, addBundle]
   );
 
   const doHold = useCallback((customLabel?: string) => {
@@ -1177,7 +1227,7 @@ useEffect(() => {
           const sel = units[i.selected_unit_level] || units[0];
           const mult = sel?.quantity_in_base_units || 1;
           const raw = Math.round((i.qty / mult) * 1e9) / 1e9;
-          return { product_id: i.product_id, qty: i.qty, price: i.price, line_discount: i.line_discount, tax_rate: i.tax_rate, box_qty: i.box_qty, unit_name: sel?.name ?? null, display_qty: Math.round(raw * 1e6) / 1e6 };
+          return { product_id: i.product_id, qty: i.qty, price: i.price, line_discount: i.line_discount, tax_rate: i.tax_rate, tax_inclusive: i.tax_inclusive, bundle_group_id: i.bundle_group_id ?? null, box_qty: i.box_qty, unit_name: sel?.name ?? null, display_qty: Math.round(raw * 1e6) / 1e6 };
         }),
         customer_id: customerId ? Number(customerId) : null,
         bill_discount: Number(billDiscount) || 0, discount_type: discountType,
@@ -2210,6 +2260,8 @@ function openPay() {
               price: i.price,
               line_discount: i.line_discount,
               tax_rate: i.tax_rate,
+              tax_inclusive: i.tax_inclusive,
+              bundle_group_id: i.bundle_group_id ?? null,
               box_qty: i.box_qty,
               unit_name: sel?.name ?? null,
               display_qty: dq,
@@ -2275,6 +2327,8 @@ function openPay() {
           price: i.price,
           line_discount: i.line_discount,
           tax_rate: i.tax_rate,
+          tax_inclusive: i.tax_inclusive,
+          bundle_group_id: i.bundle_group_id ?? null,
           units: i.units,
           selected_unit_level: i.selected_unit_level,
           scale_plu: i.scale_plu,

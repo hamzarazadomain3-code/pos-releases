@@ -93,6 +93,16 @@ export interface Product {
   reorder_qty?: number | null;
   /** The supplier the shop buys this product from (migration 024). */
   last_supplier_id?: number | null;
+  /** Phase 6, M6.D — the company (the brand) the product belongs to. */
+  company_id?: number | null;
+  company_name?: string | null;
+  /** Phase 6, M6.D — the shelf inside the category. */
+  sub_category_id?: number | null;
+  sub_category_name?: string | null;
+  /** Phase 6, M6.D — the tax group (it overrides the product's own tax rate). */
+  tax_group_id?: number | null;
+  /** Phase 6, M6.D — the tax is INCLUSIVE (already inside the price). */
+  tax_inclusive?: boolean;
   units?: ProductUnit[];
 }
 
@@ -120,6 +130,12 @@ export interface ProductInput {
   min_stock_level?: number;
   /** How much to order when the product is low. */
   reorder_qty?: number | null;
+  /** Phase 6, M6.D — the company (the brand) the product belongs to. */
+  company_id?: number | null;
+  /** Phase 6, M6.D — the shelf inside the category. */
+  sub_category_id?: number | null;
+  /** Phase 6, M6.D — the tax group (it overrides the product's own tax rate). */
+  tax_group_id?: number | null;
   units?: {
     level: 0 | 1 | 2;
     name: string;
@@ -601,6 +617,12 @@ export interface BillLineInput {
   price: number;
   line_discount: number;
   tax_rate: number;
+  /** Phase 6, M6.D — the tax is INCLUSIVE (already inside the price). */
+  tax_inclusive?: boolean;
+  /** Phase 6, M6.D — the bundle this line is (the service expands it). */
+  bundle_group_id?: number | null;
+  /** Phase 6, M6.D — how many bundles the line is worth. */
+  bundle_qty?: number | null;
   box_qty?: number;
   unit_name?: string | null;
   display_qty?: number | null;
@@ -1836,6 +1858,46 @@ export interface PosBridge {
   stockLedger: {
     get: (query: StockLedgerQuery) => Promise<StockLedgerResult>;
   };
+  productDimensions: {
+    masters: () => Promise<ProductMasters>;
+    companies: () => Promise<CompanyRow[]>;
+    createCompany: (name: string) => Promise<CompanyRow>;
+    renameCompany: (id: number, name: string) => Promise<CompanyRow>;
+    deleteCompany: (id: number) => Promise<boolean>;
+    subCategories: (categoryId?: number | null) => Promise<SubCategoryRow[]>;
+    createSubCategory: (categoryId: number | null, name: string) => Promise<SubCategoryRow>;
+    renameSubCategory: (id: number, name: string) => Promise<SubCategoryRow>;
+    deleteSubCategory: (id: number) => Promise<boolean>;
+    taxGroups: () => Promise<TaxGroupRow[]>;
+    createTaxGroup: (name: string, rates: TaxRate[]) => Promise<TaxGroupRow>;
+    updateTaxGroup: (id: number, name: string, rates: TaxRate[]) => Promise<TaxGroupRow>;
+    deleteTaxGroup: (id: number) => Promise<boolean>;
+    groups: () => Promise<ProductGroupRow[]>;
+    groupByBarcode: (barcode: string) => Promise<ProductGroupRow | null>;
+    createGroup: (input: {
+      name: string;
+      barcode?: string | null;
+      sale_price?: number | null;
+    }) => Promise<ProductGroupRow>;
+    updateGroup: (
+      id: number,
+      input: { name: string; barcode?: string | null; sale_price?: number | null }
+    ) => Promise<ProductGroupRow>;
+    deleteGroup: (id: number) => Promise<boolean>;
+    groupItems: (groupId: number) => Promise<ProductGroupItemRow[]>;
+    addGroupItem: (groupId: number, productId: number, qty: number) => Promise<ProductGroupItemRow>;
+    updateGroupItem: (id: number, qty: number) => Promise<ProductGroupItemRow>;
+    removeGroupItem: (id: number) => Promise<boolean>;
+    groupTaxRate: (groupId: number) => Promise<number>;
+    groupsForProduct: (productId: number) => Promise<(ProductGroupRow & { qty: number })[]>;
+    expandBundle: (
+      groupId: number,
+      qty: number,
+      price: number,
+      discount?: number,
+      tax?: number
+    ) => Promise<BundleExpansion>;
+  };
   purchaseReturns: {
     create: (input: CreatePurchaseReturnInput) => Promise<PurchaseReturnDetail>;
     list: (supplierId?: number) => Promise<PurchaseReturnDetail[]>;
@@ -3064,5 +3126,80 @@ export interface ReportScheduleRow {
   last_run: string | null;
   next_run: string | null;
   created_at: string;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   The deeper product data model (Phase 6, M6.D)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+export interface CompanyRow {
+  id: number;
+  name: string;
+  product_count: number;
+}
+
+export interface SubCategoryRow {
+  id: number;
+  category_id: number | null;
+  category_name: string | null;
+  name: string;
+  product_count: number;
+}
+
+export interface TaxRate {
+  rate_name: string;
+  rate: number;
+  inclusive: boolean;
+}
+
+export interface TaxGroupRow {
+  id: number;
+  name: string;
+  rates: TaxRate[];
+  product_count: number;
+}
+
+export interface ProductGroupItemRow {
+  id: number;
+  group_id: number;
+  product_id: number;
+  qty: number;
+  product_name: string | null;
+  cost_price: number;
+  stock_qty: number;
+}
+
+export interface ProductGroupRow {
+  id: number;
+  name: string;
+  barcode: string | null;
+  sale_price: number;
+  item_count: number;
+  /** How many bundles the shop can still sell (the scarcest component decides). */
+  available: number;
+}
+
+export interface BundleExpansionLine {
+  product_id: number;
+  product_name: string | null;
+  qty: number;
+  price: number;
+  line_discount: number;
+  tax_rate: number;
+}
+
+export interface BundleExpansion {
+  group_id: number;
+  group_name: string;
+  bundle_qty: number;
+  lines: BundleExpansionLine[];
+}
+
+/** The master data the Inventory screen's pickers need. */
+export interface ProductMasters {
+  companies: CompanyRow[];
+  sub_categories: SubCategoryRow[];
+  tax_groups: TaxGroupRow[];
+  groups: ProductGroupRow[];
 }
 

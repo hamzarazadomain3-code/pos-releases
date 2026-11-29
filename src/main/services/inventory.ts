@@ -5,6 +5,24 @@ import { getSessionUserId } from './auth';
 import { roundQty } from '../../shared/units';
 import { isExpiredOn } from '../../shared/expiry';
 import type { Category, Product, ProductInput, StockMovement, Unit } from '../../shared/types';
+import { effectiveTaxFor } from './productDimensions';
+
+/**
+ * Phase 6, M6.D — the product's EFFECTIVE tax.
+ *
+ * A product's own `tax_rate` stays the primary. A tax GROUP overrides it, but
+ * only when the group is set on the product. The group also says whether the
+ * tax is INCLUSIVE (already inside the price) or exclusive (added on top).
+ *
+ * The names of the new masters ride along too, so the screen never has to ask
+ * for them one by one.
+ */
+function decorateProduct(p: Product): Product {
+  const tax = effectiveTaxFor(p);
+  p.tax_rate = tax.tax_rate;
+  p.tax_inclusive = tax.tax_inclusive;
+  return p;
+}
 
 /**
  * The branch the till is on right now (null when the shop has no branches).
@@ -62,10 +80,13 @@ export function listProducts(
 ): Product[] {
   const db = getDb();
   let sql = `
-    SELECT p.*, c.name AS category_name, u.name AS unit_name, u.symbol AS unit_symbol
+    SELECT p.*, c.name AS category_name, u.name AS unit_name, u.symbol AS unit_symbol,
+           co.name AS company_name, sc.name AS sub_category_name
     FROM products p
     LEFT JOIN categories c ON c.id = p.category_id
     LEFT JOIN units u ON u.id = p.unit_id
+    LEFT JOIN companies co ON co.id = p.company_id
+    LEFT JOIN sub_categories sc ON sc.id = p.sub_category_id
     WHERE 1=1
   `;
   const params: (string | number | null)[] = [];
@@ -127,6 +148,7 @@ export function listProducts(
   }
   for (const p of products) {
     p.units = unitsByProduct.get(p.id) ?? [];
+    decorateProduct(p);
   }
   return products;
 }
@@ -136,10 +158,13 @@ export function getProduct(id: number): Product | null {
   const product = (
     db
       .prepare(
-        `SELECT p.*, c.name AS category_name, u.name AS unit_name, u.symbol AS unit_symbol
+        `SELECT p.*, c.name AS category_name, u.name AS unit_name, u.symbol AS unit_symbol,
+                co.name AS company_name, sc.name AS sub_category_name
          FROM products p
          LEFT JOIN categories c ON c.id = p.category_id
          LEFT JOIN units u ON u.id = p.unit_id
+         LEFT JOIN companies co ON co.id = p.company_id
+         LEFT JOIN sub_categories sc ON sc.id = p.sub_category_id
          WHERE p.id = ?`
       )
       .get(id) as unknown as Product | undefined
@@ -147,6 +172,7 @@ export function getProduct(id: number): Product | null {
 
   if (product) {
     product.units = getUnits(id);
+    decorateProduct(product);
   }
 
   return product;
@@ -157,10 +183,13 @@ export function getProductByBarcode(barcode: string): Product | null {
   const product = (
     db
       .prepare(
-        `SELECT p.*, c.name AS category_name, u.name AS unit_name, u.symbol AS unit_symbol
+        `SELECT p.*, c.name AS category_name, u.name AS unit_name, u.symbol AS unit_symbol,
+                co.name AS company_name, sc.name AS sub_category_name
          FROM products p
          LEFT JOIN categories c ON c.id = p.category_id
          LEFT JOIN units u ON u.id = p.unit_id
+         LEFT JOIN companies co ON co.id = p.company_id
+         LEFT JOIN sub_categories sc ON sc.id = p.sub_category_id
          WHERE p.barcode = ? AND p.active = 1
            AND COALESCE(p.is_test, 0) = 0`
       )
@@ -169,6 +198,7 @@ export function getProductByBarcode(barcode: string): Product | null {
 
   if (product) {
     product.units = getUnits(product.id);
+    decorateProduct(product);
   }
 
   return product;
@@ -184,8 +214,9 @@ export function createProduct(input: ProductInput): Product {
     .prepare(
       `INSERT INTO products
         (sku, barcode, name, category_id, unit_id, cost_price, sale_price, wholesale_price, shelf_location,
-         stock_qty, low_stock_threshold, tax_rate, expiry_date, image, net_weight, is_loose, mfg_date, batch_no, active, is_test, min_stock_level, reorder_qty)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`
+         stock_qty, low_stock_threshold, tax_rate, expiry_date, image, net_weight, is_loose, mfg_date, batch_no, active, is_test, min_stock_level, reorder_qty,
+         company_id, sub_category_id, tax_group_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       sku,
@@ -209,7 +240,11 @@ export function createProduct(input: ProductInput): Product {
       // The reorder level: the new column first, the legacy threshold as the
       // fallback, so a product without an explicit level still behaves.
       input.min_stock_level ?? input.low_stock_threshold ?? 0,
-      input.reorder_qty ?? null
+      input.reorder_qty ?? null,
+      // Phase 6, M6.D — the company, the shelf and the tax group.
+      input.company_id ?? null,
+      input.sub_category_id ?? null,
+      input.tax_group_id ?? null
     );
 
   const id = Number(info.lastInsertRowid);
@@ -262,6 +297,7 @@ export function updateProduct(id: number, input: ProductInput): Product {
        cost_price = ?, sale_price = ?, wholesale_price = ?, shelf_location = ?,
        low_stock_threshold = ?, tax_rate = ?, expiry_date = ?, image = ?,
        net_weight = ?, is_loose = ?, is_test = ?, mfg_date = ?, batch_no = ?, min_stock_level = ?, reorder_qty = ?,
+       company_id = ?, sub_category_id = ?, tax_group_id = ?,
        updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`
   ).run(
@@ -287,6 +323,11 @@ export function updateProduct(id: number, input: ProductInput): Product {
     // threshold so a product never ends up with two different levels.
     input.min_stock_level ?? existing.min_stock_level ?? input.low_stock_threshold ?? existing.low_stock_threshold ?? 0,
     input.reorder_qty !== undefined ? input.reorder_qty : existing.reorder_qty ?? null,
+    // Phase 6, M6.D — the company, the shelf and the tax group. `undefined`
+    // means "leave it alone"; `null` means "clear it".
+    input.company_id !== undefined ? input.company_id : existing.company_id ?? null,
+    input.sub_category_id !== undefined ? input.sub_category_id : existing.sub_category_id ?? null,
+    input.tax_group_id !== undefined ? input.tax_group_id : existing.tax_group_id ?? null,
     id
   );
 

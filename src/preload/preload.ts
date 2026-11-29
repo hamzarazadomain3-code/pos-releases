@@ -43,6 +43,44 @@ const bridge: PosBridge = {
   stockLedger: {
     get: (query: unknown) => ipcRenderer.invoke('stockLedger:get', query),
   },
+  productDimensions: {
+    masters: () => ipcRenderer.invoke('productDimensions:masters'),
+    companies: () => ipcRenderer.invoke('productDimensions:companies'),
+    createCompany: (name: string) => ipcRenderer.invoke('productDimensions:createCompany', name),
+    renameCompany: (id: number, name: string) =>
+      ipcRenderer.invoke('productDimensions:renameCompany', id, name),
+    deleteCompany: (id: number) => ipcRenderer.invoke('productDimensions:deleteCompany', id),
+    subCategories: (categoryId?: number | null) =>
+      ipcRenderer.invoke('productDimensions:subCategories', categoryId),
+    createSubCategory: (categoryId: number | null, name: string) =>
+      ipcRenderer.invoke('productDimensions:createSubCategory', categoryId, name),
+    renameSubCategory: (id: number, name: string) =>
+      ipcRenderer.invoke('productDimensions:renameSubCategory', id, name),
+    deleteSubCategory: (id: number) => ipcRenderer.invoke('productDimensions:deleteSubCategory', id),
+    taxGroups: () => ipcRenderer.invoke('productDimensions:taxGroups'),
+    createTaxGroup: (name: string, rates) =>
+      ipcRenderer.invoke('productDimensions:createTaxGroup', name, rates),
+    updateTaxGroup: (id: number, name: string, rates) =>
+      ipcRenderer.invoke('productDimensions:updateTaxGroup', id, name, rates),
+    deleteTaxGroup: (id: number) => ipcRenderer.invoke('productDimensions:deleteTaxGroup', id),
+    groups: () => ipcRenderer.invoke('productDimensions:groups'),
+    groupByBarcode: (barcode: string) =>
+      ipcRenderer.invoke('productDimensions:groupByBarcode', barcode),
+    createGroup: (input) => ipcRenderer.invoke('productDimensions:createGroup', input),
+    updateGroup: (id: number, input) => ipcRenderer.invoke('productDimensions:updateGroup', id, input),
+    deleteGroup: (id: number) => ipcRenderer.invoke('productDimensions:deleteGroup', id),
+    groupItems: (groupId: number) => ipcRenderer.invoke('productDimensions:groupItems', groupId),
+    addGroupItem: (groupId: number, productId: number, qty: number) =>
+      ipcRenderer.invoke('productDimensions:addGroupItem', groupId, productId, qty),
+    updateGroupItem: (id: number, qty: number) =>
+      ipcRenderer.invoke('productDimensions:updateGroupItem', id, qty),
+    removeGroupItem: (id: number) => ipcRenderer.invoke('productDimensions:removeGroupItem', id),
+    groupTaxRate: (groupId: number) => ipcRenderer.invoke('productDimensions:groupTaxRate', groupId),
+    groupsForProduct: (productId: number) =>
+      ipcRenderer.invoke('productDimensions:groupsForProduct', productId),
+    expandBundle: (groupId: number, qty: number, price: number, discount?: number, tax?: number) =>
+      ipcRenderer.invoke('productDimensions:expandBundle', groupId, qty, price, discount, tax),
+  },
   sales: {
     create: (input) => ipcRenderer.invoke('sales:create', input),
     get: (id: number) => ipcRenderer.invoke('sales:get', id),

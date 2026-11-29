@@ -23,6 +23,12 @@ export interface CartLine {
   cost_price: number;
   line_discount: number;
   tax_rate: number;
+  /** Phase 6, M6.D — the tax is INCLUSIVE (already inside the price). */
+  tax_inclusive?: boolean;
+  /** Phase 6, M6.D — the bundle this line is (the service expands it). */
+  bundle_group_id?: number | null;
+  /** Phase 6, M6.D — the bundle's name (the line shows it). */
+  bundle_name?: string | null;
   expired: boolean;
   shelf_location: string | null;
   stock_qty: number;
@@ -67,6 +73,9 @@ export function lineTotals(
 ) {
   let subtotal = 0;
   let tax = 0;
+  // The tax that is ADDED on top of the price (an exclusive tax). An
+  // INCLUSIVE tax is already inside the price, so it never joins the gross.
+  let exclusiveTax = 0;
   let promoSavings = 0;
   for (const it of items) {
     const promo = promos[it.product_id];
@@ -74,11 +83,18 @@ export function lineTotals(
     const basePrice = safeNum(it.price);
     const unit = promo ? safeNum(promo.effective_price, basePrice) : basePrice;
     const taxable = unit * qty - safeNum(it.line_discount);
+    const rate = safeNum(it.tax_rate);
     subtotal += taxable;
-    tax += (taxable * safeNum(it.tax_rate)) / 100;
+    if (it.tax_inclusive) {
+      // The tax is inside the price — it is extracted from it, not added.
+      tax += (taxable * rate) / (100 + rate);
+    } else {
+      exclusiveTax += (taxable * rate) / 100;
+      tax += (taxable * rate) / 100;
+    }
     if (promo) promoSavings += (basePrice - unit) * qty;
   }
-  const gross = safeNum(subtotal) + safeNum(tax);
+  const gross = safeNum(subtotal) + safeNum(exclusiveTax);
   const discount = discountType === 'percent'
     ? (gross * safeNum(billDiscount)) / 100
     : Math.min(safeNum(billDiscount), gross);
@@ -98,6 +114,9 @@ export function serializeCartLine(line: CartLine): CartLine {
     cost_price: safeNum(line.cost_price),
     line_discount: safeNum(line.line_discount),
     tax_rate: safeNum(line.tax_rate),
+    tax_inclusive: !!line.tax_inclusive,
+    bundle_group_id: line.bundle_group_id ?? null,
+    bundle_name: line.bundle_name ?? null,
     expired: !!line.expired,
     shelf_location: line.shelf_location ?? null,
     stock_qty: safeNum(line.stock_qty),
@@ -150,6 +169,9 @@ export function rehydrateCartLine(
     cost_price: s.cost_price != null ? safeNum(s.cost_price) : safeNum(product?.cost_price),
     line_discount: safeNum(s.line_discount),
     tax_rate: s.tax_rate != null ? safeNum(s.tax_rate) : safeNum(product?.tax_rate),
+    tax_inclusive: s.tax_inclusive ?? !!product?.tax_inclusive,
+    bundle_group_id: s.bundle_group_id ?? null,
+    bundle_name: s.bundle_name ?? null,
     expired: s.expired ?? isExpiredDate(product?.expiry_date ?? null),
     shelf_location: s.shelf_location ?? product?.shelf_location ?? null,
     stock_qty: s.stock_qty != null ? safeNum(s.stock_qty) : safeNum(product?.stock_qty),

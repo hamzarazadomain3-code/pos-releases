@@ -15,6 +15,12 @@ import { can, getSessionUserId } from './auth';
 import * as licensing from './licensing';
 import { currentShift } from './shifts';
 import { resolvePromotions } from './promotions';
+import {
+  bundleCost,
+  expandBundleLines,
+  getProductGroup,
+  resolveProductTaxRate,
+} from './productDimensions';
 import { recordSaleEvent, getBusinessDayStartHour, getShopTimezone } from './salesHistory';
 import { businessDayWhere } from '../../shared/salesHistory';
 import { summarizeHeldBill } from '../../shared/cartMath';
@@ -39,6 +45,12 @@ interface ComputedLine {
   price: number;
   line_discount: number;
   tax_rate: number;
+  /** Phase 6, M6.D — the tax is inside the price. */
+  tax_inclusive?: boolean;
+  /** Phase 6, M6.D — the bundle this line came from. */
+  bundle_group_id?: number | null;
+  /** Phase 6, M6.D — how many bundles the line is worth. */
+  bundle_qty?: number | null;
   line_taxable: number;
   line_tax: number;
   line_total: number;
@@ -62,8 +74,14 @@ export function nextInvoiceNo(): string {
 export function computeLines(items: BillLineInput[]): ComputedLine[] {
   return items.map((it) => {
     const line_taxable = Math.max(0, it.price * it.qty - it.line_discount);
-    const line_tax = (line_taxable * it.tax_rate) / 100;
-    const line_total = line_taxable + line_tax;
+    const rate = Number(it.tax_rate) || 0;
+    // Phase 6, M6.D — an INCLUSIVE tax is already inside the price (it is
+    // extracted from it), an EXCLUSIVE one is added on top. A line with no
+    // flag is exclusive, which is what every bill has always been.
+    const line_tax = it.tax_inclusive
+      ? (line_taxable * rate) / (100 + rate)
+      : (line_taxable * rate) / 100;
+    const line_total = it.tax_inclusive ? line_taxable : line_taxable + line_tax;
     return { ...it, line_taxable, line_tax, line_total };
   });
 }
@@ -109,8 +127,40 @@ export function createSale(input: SaleInput): SaleCreateResult {
     const promo = promoOf.get(it.product_id);
     return promo ? { ...it, price: promo.effective_price } : it;
   });
+
+  // ── Phase 6, M6.D — the price floor is checked on the BILL's own lines ──
+  // A bundle is ONE line on the bill and it is compared with ITS cost (the
+  // components' cost added up), never with one component's cost.
+  const billLines = computeLines(effectiveItems);
+  const belowCostLines = billLines.filter((l) => {
+    if (l.bundle_group_id) {
+      return l.price < bundleCost(Number(l.bundle_group_id));
+    }
+    const p = getProduct(l.product_id);
+    if (!p) return false;
+    return l.price < (p.cost_price ?? 0);
+  });
+
+  // ── Phase 6, M6.D — a bundle line expands into its component lines ───────
+  // This runs BEFORE anything else (the totals, the stock checks, the FIFO
+  // deduction and the receipt), so the whole sale only ever sees real
+  // products. The bundle's trace stays on every component line, so a report
+  // can still see the bundle header.
+  const expandedItems = expandBundleLines(effectiveItems);
+
+  // ── Phase 6, M6.D — a product's TAX GROUP overrides its own tax rate ────
+  // The group is only consulted when it is set. A bundle's components keep the
+  // bundle's rate: a bundle is ONE thing with ONE tax rate.
+  const taxAdjustedItems = expandedItems.map((it) => {
+    if (it.bundle_group_id) return it;
+    const p = getProduct(it.product_id);
+    if (!p || !p.tax_group_id) return it;
+    const rate = resolveProductTaxRate(p);
+    return rate === it.tax_rate ? it : { ...it, tax_rate: rate };
+  });
+
   const { lines, tax_amount, discount_amount, bill_discount_amount, total } = computeTotals(
-    effectiveItems,
+    taxAdjustedItems,
     input.bill_discount ?? 0,
     input.discount_type ?? 'amount'
   );
@@ -124,22 +174,18 @@ export function createSale(input: SaleInput): SaleCreateResult {
 
   // Price floor protection (prevent selling below cost unless overridden)
   const priceFloorEnabled = getSetting('price_floor_enabled') !== '0';
-  if (priceFloorEnabled && !input.price_floor_override) {
-    const belowCostItems = lines.filter((l) => {
-      const p = getProduct(l.product_id);
-      if (!p) return false;
-      const cost = p.cost_price ?? 0;
-      return l.price < cost;
-    });
-    if (belowCostItems.length > 0) {
-      const names = belowCostItems
-        .map((l) => {
-          const prod = getProduct(l.product_id);
-          return prod?.name ?? `#${l.product_id}`;
-        })
-        .join(', ');
-      throw new Error(`Below cost items: ${names}`);
-    }
+  if (priceFloorEnabled && !input.price_floor_override && belowCostLines.length > 0) {
+    const names = belowCostLines
+      .map((l) => {
+        // A bundle is named by the bundle, not by one of its components.
+        if (l.bundle_group_id) {
+          return getProductGroup(Number(l.bundle_group_id))?.name ?? `bundle #${l.bundle_group_id}`;
+        }
+        const prod = getProduct(l.product_id);
+        return prod?.name ?? `#${l.product_id}`;
+      })
+      .join(', ');
+    throw new Error(`Below cost items: ${names}`);
   }
 
   // Expired stock: hard block (item 0.9). Same-day expiry is still sellable;
@@ -189,6 +235,12 @@ export function createSale(input: SaleInput): SaleCreateResult {
 
   // Determine if any price was overridden (compared to standard retail/wholesale)
   const priceOverridden = input.items.some((it) => {
+    // Phase 6, M6.D — a bundle is compared with its OWN price.
+    if (it.bundle_group_id) {
+      const group = getProductGroup(Number(it.bundle_group_id));
+      if (!group) return false;
+      return it.price !== group.sale_price;
+    }
     const product = getProduct(it.product_id);
     if (!product) return false;
     const expected = input.price_mode === 'wholesale' && product.wholesale_price != null ? product.wholesale_price : product.sale_price;
@@ -294,8 +346,8 @@ export function createSale(input: SaleInput): SaleCreateResult {
     const saleId = Number(saleInfo.lastInsertRowid);
 
     const insItem = db.prepare(
-      `INSERT INTO sale_items (sale_id, product_id, qty, unit_price, discount, tax_rate, line_total, promo_id, promo_name, batch_id, box_qty, unit_name, display_qty)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO sale_items (sale_id, product_id, qty, unit_price, discount, tax_rate, line_total, promo_id, promo_name, batch_id, box_qty, unit_name, display_qty, bundle_group_id, bundle_qty, tax_inclusive)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     );
     // The sale item ids of every line, in the order the line was written.
     // They line up with the line's batch allocations (the shortfall row has no
@@ -309,6 +361,11 @@ export function createSale(input: SaleInput): SaleCreateResult {
       const boxQty = (l as any).box_qty ?? null;
       const unitName = (l as any).unit_name ?? null;
       const displayQty = (l as any).display_qty ?? null;
+      // Phase 6, M6.D — the bundle's trace, so a report can still see the
+      // bundle header even though the stock came off the components.
+      const bundleGroupId = l.bundle_group_id ?? null;
+      const bundleQty = l.bundle_qty ?? null;
+      const taxInclusive = l.tax_inclusive ? 1 : 0;
       const lineItemIds: number[] = [];
 
       // Phase 1: insert one sale_items row per batch allocation, plus an extra
@@ -338,7 +395,10 @@ export function createSale(input: SaleInput): SaleCreateResult {
           part.batchId,
           boxQty,
           unitName,
-          displayQty
+          displayQty,
+          bundleGroupId,
+          bundleQty,
+          taxInclusive
         );
         const saleItemId = Number(res.lastInsertRowid);
         lineItemIds.push(saleItemId);
@@ -361,7 +421,10 @@ export function createSale(input: SaleInput): SaleCreateResult {
             part.batchId,
             boxQty,
             unitName,
-            displayQty != null ? (allocQty / lineQtySafe) * displayQty : null
+            displayQty != null ? (allocQty / lineQtySafe) * displayQty : null,
+            bundleGroupId,
+            bundleQty,
+            taxInclusive
           );
           const saleItemId = Number(res.lastInsertRowid);
           lineItemIds.push(saleItemId);

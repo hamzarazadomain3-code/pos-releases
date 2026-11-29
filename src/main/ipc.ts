@@ -304,6 +304,7 @@ import { commissionsService } from './services/commissions';
 import { expensesService } from './services/expenses';
 import { customReportsService } from './services/customReports';
 import { stockLedgerService } from './services/stockLedger';
+import * as productDimensions from './services/productDimensions';
 import { purchaseReturnsService } from './services/purchaseReturns';
 import { paymentOutService } from './services/paymentOut';
 import { paymentInService } from './services/paymentIn';
@@ -342,6 +343,59 @@ export function registerIpcHandlers(): void {
 
   // ── Stock Transaction ledger (Phase 6, M6.B) ──
   handle('stockLedger:get', (_e, query) => stockLedgerService.get(query));
+
+  // ── The deeper product data model (Phase 6, M6.D) ──
+  handle('productDimensions:masters', () => productDimensions.listMasters());
+  handle('productDimensions:companies', () => productDimensions.listCompanies());
+  handle('productDimensions:createCompany', (_e, name: string) => productDimensions.createCompany(name));
+  handle('productDimensions:renameCompany', (_e, id: number, name: string) =>
+    productDimensions.renameCompany(id, name)
+  );
+  handle('productDimensions:deleteCompany', (_e, id: number) => productDimensions.deleteCompany(id));
+  handle('productDimensions:subCategories', (_e, categoryId?: number | null) =>
+    productDimensions.listSubCategories(categoryId)
+  );
+  handle('productDimensions:createSubCategory', (_e, categoryId: number | null, name: string) =>
+    productDimensions.createSubCategory(categoryId, name)
+  );
+  handle('productDimensions:renameSubCategory', (_e, id: number, name: string) =>
+    productDimensions.renameSubCategory(id, name)
+  );
+  handle('productDimensions:deleteSubCategory', (_e, id: number) =>
+    productDimensions.deleteSubCategory(id)
+  );
+  handle('productDimensions:taxGroups', () => productDimensions.listTaxGroups());
+  handle('productDimensions:createTaxGroup', (_e, name: string, rates) =>
+    productDimensions.createTaxGroup(name, rates)
+  );
+  handle('productDimensions:updateTaxGroup', (_e, id: number, name: string, rates) =>
+    productDimensions.updateTaxGroup(id, name, rates)
+  );
+  handle('productDimensions:deleteTaxGroup', (_e, id: number) => productDimensions.deleteTaxGroup(id));
+  handle('productDimensions:groups', () => productDimensions.listProductGroups());
+  handle('productDimensions:groupByBarcode', (_e, barcode: string) =>
+    productDimensions.getProductGroupByBarcode(barcode)
+  );
+  handle('productDimensions:createGroup', (_e, input) => productDimensions.createProductGroup(input));
+  handle('productDimensions:updateGroup', (_e, id: number, input) =>
+    productDimensions.updateProductGroup(id, input)
+  );
+  handle('productDimensions:deleteGroup', (_e, id: number) => productDimensions.deleteProductGroup(id));
+  handle('productDimensions:groupItems', (_e, groupId: number) => productDimensions.listGroupItems(groupId));
+  handle('productDimensions:addGroupItem', (_e, groupId: number, productId: number, qty: number) =>
+    productDimensions.addGroupItem(groupId, productId, qty)
+  );
+  handle('productDimensions:updateGroupItem', (_e, id: number, qty: number) =>
+    productDimensions.updateGroupItem(id, qty)
+  );
+  handle('productDimensions:removeGroupItem', (_e, id: number) => productDimensions.removeGroupItem(id));
+  handle('productDimensions:groupTaxRate', (_e, groupId: number) => productDimensions.groupTaxRate(groupId));
+  handle('productDimensions:groupsForProduct', (_e, productId: number) =>
+    productDimensions.listGroupsForProduct(productId)
+  );
+  handle('productDimensions:expandBundle', (_e, groupId: number, qty: number, price: number, discount?: number, tax?: number) =>
+    productDimensions.expandBundle(groupId, qty, price, discount, tax)
+  );
 
   handle('sales:create', (_e, input) => createSale(input));
   handle('sales:get', (_e, id: number) => getSale(id));

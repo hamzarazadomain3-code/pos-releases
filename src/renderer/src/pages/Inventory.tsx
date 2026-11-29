@@ -1,10 +1,11 @@
 ﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import bwipjs from 'bwip-js';
 import { formatDateTimeAdmin } from '../utils/dateUtils';
-import type { Category, ExpiringRow, LastPurchaseInfo, Product, ProductImportResult, ProductInput, StockMovement, Unit } from '../../../shared/types';
+import type { Category, ExpiringRow, LastPurchaseInfo, Product, ProductImportResult, ProductInput, ProductMasters, StockMovement, Unit } from '../../../shared/types';
 import { DateRangePicker, SearchInput, MultiSelectDropdown, FilterBar, FilterRow } from '../components/filters';
 import { useBarcodeScan } from '../hooks/useBarcodeScan';
 import { Modal } from '../components/Modal';
+import { ProductMastersModal } from '../components/ProductMastersModal';
 import { KeyboardInput } from '../components/KeyboardInput';
 import { ImageField } from '../components/ImageField';
 import { DateInput } from '../components/DateInput';
@@ -57,6 +58,11 @@ interface FormState {
   batch_no: string;
   image: string;
   units: ProductUnit[];
+  company_id: string;
+  sub_category_id: string;
+  tax_group_id: string;
+  group_id: string;
+  group_qty: string;
 }
 
 const EMPTY_FORM: FormState = {
@@ -84,6 +90,11 @@ const EMPTY_FORM: FormState = {
   units: [
     { level: 0, name: 'Piece', quantity_in_base_units: 1, barcode: '', price: '', is_base: true },
   ],
+  company_id: '',
+  sub_category_id: '',
+  tax_group_id: '',
+  group_id: '',
+  group_qty: '1',
 };
 
 function BarcodeCanvas({ text }: { text: string }) {
@@ -136,6 +147,14 @@ export default function Inventory() {
   const [expiryTo, setExpiryTo] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+
+  const [masters, setMasters] = useState<ProductMasters>({
+    companies: [],
+    sub_categories: [],
+    tax_groups: [],
+    groups: [],
+  });
+  const [mastersOpen, setMastersOpen] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -212,6 +231,18 @@ export default function Inventory() {
     load().catch((e) => setNotice(e.message));
   }, [load]);
 
+  const loadMasters = useCallback(async () => {
+    try {
+      setMasters(await window.api.productDimensions.masters());
+    } catch {
+      /* the masters are optional — the form still works without them */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMasters();
+  }, [loadMasters]);
+
   function openCreate(prefillBarcode = '') {
     setEditing(null);
     setLastPurchase(null);
@@ -230,6 +261,7 @@ export default function Inventory() {
       .catch(() => undefined);
     // Load product units
     const productUnits = await window.api.inventory.getUnits(p.id);
+    const groups = await window.api.productDimensions.groupsForProduct(p.id).catch(() => []);
     const units: ProductUnit[] = productUnits.map(u => ({
       id: u.id,
       level: u.level,
@@ -262,6 +294,11 @@ export default function Inventory() {
       batch_no: p.batch_no ?? '',
       image: p.image ?? '',
       units,
+      company_id: p.company_id != null ? String(p.company_id) : '',
+      sub_category_id: p.sub_category_id != null ? String(p.sub_category_id) : '',
+      tax_group_id: p.tax_group_id != null ? String(p.tax_group_id) : '',
+      group_id: groups.length ? String(groups[0].id) : '',
+      group_qty: groups.length ? String(groups[0].qty ?? 1) : '1',
     });
     setFormOpen(true);
   }
@@ -341,15 +378,34 @@ export default function Inventory() {
         batch_no: form.batch_no.trim() || null,
         image: form.image || null,
         units: unitsPayload,
+        company_id: form.company_id ? Number(form.company_id) : null,
+        sub_category_id: form.sub_category_id ? Number(form.sub_category_id) : null,
+        tax_group_id: form.tax_group_id ? Number(form.tax_group_id) : null,
       };
+      let savedId = editing?.id ?? null;
       if (editing) {
         await window.api.inventory.update(editing.id, input);
       } else {
         input.stock_qty = form.stock_qty ? Number(form.stock_qty) : 0;
-        await window.api.inventory.create(input);
+        const made = await window.api.inventory.create(input);
+        savedId = made?.id ?? null;
+      }
+      // The product's GROUP (the bundle it belongs to). The link table is the
+      // truth, so the product may be in more than one group.
+      if (savedId && form.group_id) {
+        try {
+          await window.api.productDimensions.addGroupItem(
+            Number(form.group_id),
+            savedId,
+            Number(form.group_qty) || 1
+          );
+        } catch {
+          /* the bundle already holds this product — the service updates it */
+        }
       }
       setFormOpen(false);
       await load();
+      await loadMasters();
     } catch (e) {
       setNotice(e instanceof Error ? e.message : String(e));
     } finally {
@@ -742,6 +798,9 @@ export default function Inventory() {
             <button className="btn btn-sm" onClick={openStockReceived}>
               Stock Received
             </button>
+            <button className="btn btn-sm" onClick={() => setMastersOpen(true)} data-guide-id="inventory.masters">
+              Master data
+            </button>
             <button className="btn btn-primary" data-guide-id="inventory.add" onClick={() => openCreate()}>
               + Add Product
             </button>
@@ -1006,6 +1065,92 @@ export default function Inventory() {
                   ))}
                 </select>
               </label>
+              <label className="field">
+                <span>Company</span>
+                <select
+                  value={form.company_id}
+                  onChange={(e) => setForm({ ...form, company_id: e.target.value })}
+                  data-guide-id="inventory.form.company"
+                >
+                  <option value="">— none —</option>
+                  {masters.companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Sub-Category</span>
+                <select
+                  value={form.sub_category_id}
+                  onChange={(e) => setForm({ ...form, sub_category_id: e.target.value })}
+                  data-guide-id="inventory.form.subCategory"
+                >
+                  <option value="">— none —</option>
+                  {masters.sub_categories
+                    .filter((s) => !form.category_id || String(s.category_id) === form.category_id)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Tax Group</span>
+                <select
+                  value={form.tax_group_id}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    const group = masters.tax_groups.find((g) => String(g.id) === id);
+                    setForm((f) => ({
+                      ...f,
+                      tax_group_id: id,
+                      // While the group is set, the group's first rate IS the
+                      // product's tax rate (the group overrides it).
+                      tax_rate:
+                        group && group.rates.length ? String(group.rates[0].rate) : f.tax_rate,
+                    }));
+                  }}
+                  data-guide-id="inventory.form.taxGroup"
+                >
+                  <option value="">— none —</option>
+                  {masters.tax_groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                      {g.rates.length
+                        ? ` (${g.rates.map((r) => `${r.rate_name} ${r.rate}%`).join(', ')})`
+                        : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Bundle / Group</span>
+                <select
+                  value={form.group_id}
+                  onChange={(e) => setForm({ ...form, group_id: e.target.value })}
+                  data-guide-id="inventory.form.group"
+                >
+                  <option value="">— none —</option>
+                  {masters.groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {form.group_id && (
+                <label className="field">
+                  <span>Qty in the bundle</span>
+                  <KeyboardInput
+                    type="number"
+                    value={form.group_qty}
+                    onChange={(e) => setForm({ ...form, group_qty: e.target.value })}
+                  />
+                </label>
+              )}
               {!form.category_id && (
                 <div className="field span-2">
                   <div className="inline-row">
@@ -1268,6 +1413,15 @@ export default function Inventory() {
               </button>
             </div>
         </Modal>
+      )}
+
+      {mastersOpen && (
+        <ProductMastersModal
+          onClose={() => setMastersOpen(false)}
+          onChanged={() => {
+            void loadMasters();
+          }}
+        />
       )}
 
       {stockModal && (
