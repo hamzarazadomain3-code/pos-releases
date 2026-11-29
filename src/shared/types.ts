@@ -1898,6 +1898,28 @@ export interface PosBridge {
       tax?: number
     ) => Promise<BundleExpansion>;
   };
+  warehouses: {
+    list: () => Promise<WarehouseRow[]>;
+    create: (name: string) => Promise<WarehouseRow>;
+    update: (id: number, name: string) => Promise<WarehouseRow>;
+    delete: (id: number) => Promise<boolean>;
+    setDefault: (id: number) => Promise<boolean>;
+    stock: (productId: number) => Promise<WarehouseStockRow[]>;
+    adjustStock: (productId: number, warehouseId: number, changeQty: number, reason: string) => Promise<WarehouseStockRow>;
+    transfers: (from?: number, to?: number, status?: string) => Promise<WarehouseTransferRow[]>;
+    createTransfer: (input: { from_warehouse_id: number; to_warehouse_id: number; note?: string | null; items: { product_id: number; qty: number }[] }) => Promise<WarehouseTransferRow>;
+    receiveTransfer: (id: number) => Promise<WarehouseTransferRow>;
+    cancelTransfer: (id: number) => Promise<boolean>;
+  };
+  serials: {
+    list: (productId?: number, warehouseId?: number, status?: string) => Promise<SerialNumberRow[]>;
+    add: (serial: string, productId: number, warehouseId: number) => Promise<SerialNumberRow>;
+    addBatch: (serials: string[], productId: number, warehouseId: number) => Promise<number>;
+    remove: (serial: string, productId: number) => Promise<boolean>;
+    assignToSale: (serials: string[], productId: number, saleItemId: number) => Promise<number>;
+    releaseFromSale: (saleItemId: number) => Promise<number>;
+    availableCount: (productId: number, warehouseId?: number) => Promise<number>;
+  };
   purchaseReturns: {
     create: (input: CreatePurchaseReturnInput) => Promise<PurchaseReturnDetail>;
     list: (supplierId?: number) => Promise<PurchaseReturnDetail[]>;
@@ -3201,5 +3223,55 @@ export interface ProductMasters {
   sub_categories: SubCategoryRow[];
   tax_groups: TaxGroupRow[];
   groups: ProductGroupRow[];
+}
+
+/** Phase 6, M6.E — the warehouse master. */
+export interface WarehouseRow {
+  id: number;
+  name: string;
+  is_default: number;
+}
+
+/** Phase 6, M6.E — per-warehouse stock snapshot. */
+export interface WarehouseStockRow {
+  product_id: number;
+  warehouse_id: number;
+  qty: number;
+  warehouse_name?: string | null;
+}
+
+/** Phase 6, M6.E — a warehouse transfer. */
+export interface WarehouseTransferRow {
+  id: number;
+  from_warehouse_id: number;
+  to_warehouse_id: number;
+  from_warehouse_name?: string | null;
+  to_warehouse_name?: string | null;
+  note: string | null;
+  created_at: string;
+  user_id: number | null;
+  status: string;
+  item_count: number;
+}
+
+/** Phase 6, M6.E — an item in a warehouse transfer. */
+export interface WarehouseTransferItemRow {
+  id: number;
+  transfer_id: number;
+  product_id: number;
+  product_name?: string | null;
+  qty: number;
+}
+
+/** Phase 6, M6.E — a serial number (IMEI) row. */
+export interface SerialNumberRow {
+  serial: string;
+  product_id: number;
+  warehouse_id: number;
+  product_name?: string | null;
+  warehouse_name?: string | null;
+  status: 'available' | 'sold' | 'returned' | 'damaged';
+  sale_item_id?: number | null;
+  created_at: string;
 }
 

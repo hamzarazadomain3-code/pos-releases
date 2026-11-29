@@ -81,6 +81,37 @@ const bridge: PosBridge = {
     expandBundle: (groupId: number, qty: number, price: number, discount?: number, tax?: number) =>
       ipcRenderer.invoke('productDimensions:expandBundle', groupId, qty, price, discount, tax),
   },
+  warehouses: {
+    list: () => ipcRenderer.invoke('warehouses:list'),
+    create: (name: string) => ipcRenderer.invoke('warehouses:create', name),
+    update: (id: number, name: string) => ipcRenderer.invoke('warehouses:update', id, name),
+    delete: (id: number) => ipcRenderer.invoke('warehouses:delete', id),
+    setDefault: (id: number) => ipcRenderer.invoke('warehouses:setDefault', id),
+    stock: (productId: number) => ipcRenderer.invoke('warehouses:stock', productId),
+    adjustStock: (productId: number, warehouseId: number, changeQty: number, reason: string) =>
+      ipcRenderer.invoke('warehouses:adjustStock', productId, warehouseId, changeQty, reason),
+    transfers: (from?: number, to?: number, status?: string) =>
+      ipcRenderer.invoke('warehouses:transfers', from, to, status),
+    createTransfer: (input) => ipcRenderer.invoke('warehouses:createTransfer', input),
+    receiveTransfer: (id: number) => ipcRenderer.invoke('warehouses:receiveTransfer', id),
+    cancelTransfer: (id: number) => ipcRenderer.invoke('warehouses:cancelTransfer', id),
+  },
+  serials: {
+    list: (productId?: number, warehouseId?: number, status?: string) =>
+      ipcRenderer.invoke('serials:list', productId, warehouseId, status),
+    add: (serial: string, productId: number, warehouseId: number) =>
+      ipcRenderer.invoke('serials:add', serial, productId, warehouseId),
+    addBatch: (serials: string[], productId: number, warehouseId: number) =>
+      ipcRenderer.invoke('serials:addBatch', serials, productId, warehouseId),
+    remove: (serial: string, productId: number) =>
+      ipcRenderer.invoke('serials:remove', serial, productId),
+    assignToSale: (serials: string[], productId: number, saleItemId: number) =>
+      ipcRenderer.invoke('serials:assignToSale', serials, productId, saleItemId),
+    releaseFromSale: (saleItemId: number) =>
+      ipcRenderer.invoke('serials:releaseFromSale', saleItemId),
+    availableCount: (productId: number, warehouseId?: number) =>
+      ipcRenderer.invoke('serials:availableCount', productId, warehouseId),
+  },
   sales: {
     create: (input) => ipcRenderer.invoke('sales:create', input),
     get: (id: number) => ipcRenderer.invoke('sales:get', id),

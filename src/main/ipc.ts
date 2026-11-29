@@ -305,6 +305,8 @@ import { expensesService } from './services/expenses';
 import { customReportsService } from './services/customReports';
 import { stockLedgerService } from './services/stockLedger';
 import * as productDimensions from './services/productDimensions';
+import * as warehouses from './services/warehouses';
+import * as serials from './services/serials';
 import { purchaseReturnsService } from './services/purchaseReturns';
 import { paymentOutService } from './services/paymentOut';
 import { paymentInService } from './services/paymentIn';
@@ -395,6 +397,46 @@ export function registerIpcHandlers(): void {
   );
   handle('productDimensions:expandBundle', (_e, groupId: number, qty: number, price: number, discount?: number, tax?: number) =>
     productDimensions.expandBundle(groupId, qty, price, discount, tax)
+  );
+
+  // ── Warehouses (Phase 6, M6.E) ──
+  handle('warehouses:list', () => warehouses.listWarehouses());
+  handle('warehouses:create', (_e, name: string) => warehouses.createWarehouse(name));
+  handle('warehouses:update', (_e, id: number, name: string) => warehouses.updateWarehouse(id, name));
+  handle('warehouses:delete', (_e, id: number) => warehouses.deleteWarehouse(id));
+  handle('warehouses:setDefault', (_e, id: number) => warehouses.setDefaultWarehouse(id));
+  handle('warehouses:stock', (_e, productId: number) => warehouses.getProductWarehouseStock(productId));
+  handle('warehouses:adjustStock', (_e, productId: number, warehouseId: number, changeQty: number, reason: string) =>
+    warehouses.adjustWarehouseStock(productId, warehouseId, changeQty, reason)
+  );
+  handle('warehouses:transfers', (_e, from?: number, to?: number, status?: string) =>
+    warehouses.listTransfers(from, to, status)
+  );
+  handle('warehouses:createTransfer', (_e, input) => warehouses.createTransfer(input));
+  handle('warehouses:receiveTransfer', (_e, id: number) => warehouses.receiveTransfer(id));
+  handle('warehouses:cancelTransfer', (_e, id: number) => warehouses.cancelTransfer(id));
+
+  // ── Serials / IMEI (Phase 6, M6.E) ──
+  handle('serials:list', (_e, productId?: number, warehouseId?: number, status?: string) =>
+    serials.listSerials(productId, warehouseId, status)
+  );
+  handle('serials:add', (_e, serial: string, productId: number, warehouseId: number) =>
+    serials.addSerial(serial, productId, warehouseId)
+  );
+  handle('serials:addBatch', (_e, serialList: string[], productId: number, warehouseId: number) =>
+    serials.addSerialsBatch(serialList, productId, warehouseId)
+  );
+  handle('serials:remove', (_e, serial: string, productId: number) =>
+    serials.removeSerial(serial, productId)
+  );
+  handle('serials:assignToSale', (_e, serialList: string[], productId: number, saleItemId: number) =>
+    serials.assignSerialsToSale(serialList, productId, saleItemId)
+  );
+  handle('serials:releaseFromSale', (_e, saleItemId: number) =>
+    serials.releaseSerialsFromSale(saleItemId)
+  );
+  handle('serials:availableCount', (_e, productId: number, warehouseId?: number) =>
+    serials.countAvailableSerials(productId, warehouseId)
   );
 
   handle('sales:create', (_e, input) => createSale(input));
