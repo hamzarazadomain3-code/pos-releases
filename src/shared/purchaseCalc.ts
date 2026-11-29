@@ -526,6 +526,61 @@ export function validatePo(input: PoValidationInput): PoValidation {
   };
 }
 
+export type QtyMethod = 'manual' | 'bySales' | 'byDuration' | 'byMinStock' | 'byMaxStock';
+
+/** History data for the "By Sales" / "By Duration" methods. */
+export interface QtyHistory {
+  /** Average daily sales (base units) over the lookback window. */
+  avgDailySales?: number;
+  /** Lead time in days (how long it takes to receive a new order). */
+  leadTimeDays?: number;
+  /** The duration window in days (how many days of stock to order for). */
+  durationDays?: number;
+}
+
+/**
+ * Suggest a quantity for a PO line based on the chosen method.
+ *
+ *   - manual     -> 0 (the buyer types it themselves)
+ *   - bySales    -> avgDailySales × leadTimeDays, clamped >= 0
+ *   - byDuration -> avgDailySales × durationDays, clamped >= 0
+ *   - byMinStock -> max(0, minStockLevel - stock_qty)
+ *   - byMaxStock -> max(0, maxStockLevel - stock_qty)
+ */
+export function suggestQuantity(
+  line: SuggestedQtyInput,
+  method: QtyMethod,
+  history?: QtyHistory
+): number {
+  const stock = safeNumber(line?.stock_qty, 0);
+  switch (method) {
+    case 'manual':
+      return 0;
+    case 'bySales': {
+      const avgDaily = safeNumber(history?.avgDailySales, 0);
+      const leadTime = Math.max(0, safeNumber(history?.leadTimeDays, 0));
+      return round4(Math.max(0, avgDaily * leadTime));
+    }
+    case 'byDuration': {
+      const avgDaily = safeNumber(history?.avgDailySales, 0);
+      const days = Math.max(0, safeNumber(history?.durationDays, 0));
+      return round4(Math.max(0, avgDaily * days));
+    }
+    case 'byMinStock': {
+      const min = minStockLevel(line);
+      if (min <= 0) return 0;
+      return round4(Math.max(0, min - stock));
+    }
+    case 'byMaxStock': {
+      const max = safeNumber(line?.max_stock_level, 0);
+      if (max <= 0) return 0;
+      return round4(Math.max(0, max - stock));
+    }
+    default:
+      return 0;
+  }
+}
+
 /** Merge two lines of the SAME product into one (the qty adds up). */
 export function mergeDuplicateLines<T extends { product_id: number; qty: number; unit_cost: number }>(
   lines: T[]

@@ -43,6 +43,7 @@
     "test:m6dUi": "npm run build && electron scripts/test_m6dUi.cjs",
     "test:warehouses": "npm run build:main && electron scripts/test_warehouses.cjs",
     "test:serials": "npm run build:main && electron scripts/test_serials.cjs",
+    "test:smartPo": "npm run build:main && node scripts/test_smartPo.cjs",
     "test:utf8": "node scripts/test_mojibake.cjs",
     "test:ipcError": "npm run build:main && node scripts/test_ipcError.cjs",
     "test:timezone": "npm run build:main && node scripts/test_timezoneAudit.cjs",
