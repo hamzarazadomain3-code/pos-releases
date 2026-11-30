@@ -260,33 +260,69 @@ async function run() {
             );
           }
 
-          // Item table headers. The DISC column is conditional — it only exists
-          // when a line carries a per-line discount.
+          // Item list header. Roll receipts use the reference flex rows:
+          //   `# ITEM` left, `QTY × RATE = AMOUNT` right (compact, no DISC/TAX in header).
+          //   Per-line DISC/TAX appear in the second (qty × rate) line, not the header.
           const anyLineDiscount = sale.items.some((it) => Number(it.discount || 0) > 0);
+          const anyLineTax = sale.items.some((it) => Number(it.tax_rate || 0) > 0);
+          const hasCompactHeader =
+            flat.includes('#') &&
+            /ITEM/i.test(flat) &&
+            /QTY/i.test(flat) &&
+            /RATE/i.test(flat) &&
+            /AMOUNT/i.test(flat);
           if (paper === 'thermal58') {
             checkTrue(
-              `${paper} ${sc.key}: 5-column header (ITEM QTY RATE AMOUNT)`,
-              flat.includes('ITEM') && flat.includes('QTY') && flat.includes('RATE') && flat.includes('AMOUNT'),
+              `${paper} ${sc.key}: compact flex header (# ITEM / QTY × RATE = AMOUNT)`,
+              hasCompactHeader,
               ''
             );
             checkTrue(
-              `${paper} ${sc.key}: DISC column is absent on 58mm`,
-              flat.includes('RATE AMOUNT') && !flat.includes('RATE DISC'),
-              flat.slice(flat.indexOf('RATE'), flat.indexOf('RATE') + 40) || ''
+              `${paper} ${sc.key}: DISC/TAX tokens are absent from header on 58mm`,
+              !/QTY\s+×\s+RATE\s+[−\s]+\s*DISC/i.test(flat) && !/QTY\s+×\s+RATE\s+\+\s*TAX/i.test(flat),
+              flat.slice(flat.indexOf('RATE'), flat.indexOf('RATE') + 60) || ''
             );
+            // Per-line disc/tax still present in sub-lines (not header)
+            if (anyLineDiscount) {
+              checkTrue(
+                `${paper} ${sc.key}: per-line DISC present in sub-line on 58mm`,
+                /×\s+[\d,]+\.\d{2}\s+−/.test(flat),
+                ''
+              );
+            }
+            if (anyLineTax) {
+              checkTrue(
+                `${paper} ${sc.key}: per-line TAX present in sub-line on 58mm`,
+                /×\s+[\d,]+\.\d{2}\s+\+\s*\d+%/.test(flat),
+                ''
+              );
+            }
           } else {
             checkTrue(
-              `${paper} ${sc.key}: fixed item header (# PARTICULARS QTY RATE [DISC] AMOUNT)`,
-              flat.includes('#') &&
-                flat.includes('PARTICULARS') &&
-                /QTY RATE (DISC )?AMOUNT/.test(flat),
+              `${paper} ${sc.key}: compact flex header (# ITEM / QTY × RATE = AMOUNT)`,
+              hasCompactHeader,
               ''
             );
             checkTrue(
-              `${paper} ${sc.key}: DISC column is ${anyLineDiscount ? 'present' : 'absent'}`,
-              anyLineDiscount === flat.includes('RATE DISC'),
+              `${paper} ${sc.key}: DISC/TAX tokens are absent from header on 80mm`,
+              !/QTY\s+×\s+RATE\s+[−\s]+\s*DISC/i.test(flat) && !/QTY\s+×\s+RATE\s+\+\s*TAX/i.test(flat),
               ''
             );
+            // Per-line disc/tax present in sub-lines
+            if (anyLineDiscount) {
+              checkTrue(
+                `${paper} ${sc.key}: per-line DISC present in sub-line on 80mm`,
+                /×\s+[\d,]+\.\d{2}\s+−/.test(flat),
+                ''
+              );
+            }
+            if (anyLineTax) {
+              checkTrue(
+                `${paper} ${sc.key}: per-line TAX present in sub-line on 80mm`,
+                /×\s+[\d,]+\.\d{2}\s+\+\s*\d+%/.test(flat),
+                ''
+              );
+            }
           }
         } finally {
           restore();

@@ -371,6 +371,15 @@ export const DEFAULT_META_LABELS = {
 
 export type MetaLabelKey = keyof typeof DEFAULT_META_LABELS;
 
+/**
+ * The ONE brand line every receipt carries as its very last line. It is rendered
+ * in code (after the editable footer), never from a setting, template field or
+ * footer HTML, so no toggle or hostile CSS can hide it. Used by the HTML
+ * renderer AND the plain-text WhatsApp/SMS receipt.
+ */
+export const RECEIPT_BRAND_NAME = 'Rokar POS';
+export const RECEIPT_BRAND_LINE = `Powered by ${RECEIPT_BRAND_NAME}`;
+
 export interface GlobalOptions {
   paperWidthMm?: number;
   marginMm?: number;

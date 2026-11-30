@@ -40,7 +40,7 @@ import {
   printReport,
   previewReport,
 } from './xzReports';
-import { normalizeReceiptDesign, type ReceiptPaper } from '../../shared/receiptDesign';
+import { normalizeReceiptDesign, RECEIPT_BRAND_LINE, type ReceiptPaper } from '../../shared/receiptDesign';
 import type { PrintSaleOptions, PrintPreviewLabels } from '../../shared/types';
 import { buildLabelBatchHtml, type LabelProduct } from './labelTemplates';
 import { getProduct } from './inventory';
@@ -415,14 +415,23 @@ export function buildReceiptText(saleId: number): string {
   }
   lines.push('----------------------------');
   lines.push(`Subtotal: ${fmt(sale.subtotal)}`);
-  if (sale.discount_amount > 0) lines.push(`Discount: -${fmt(sale.discount_amount)}`);
-  if (sale.tax_amount > 0) lines.push(`Tax: ${fmt(sale.tax_amount)}`);
+  // Always show Discount and Tax (0.00 included) so the text receipt carries the
+  // same calculation as the printed/PDF one.
+  lines.push(`Discount: ${sale.discount_amount > 0 ? '-' : ''}${fmt(sale.discount_amount || 0)}`);
+  lines.push(`Tax: ${fmt(sale.tax_amount || 0)}`);
   if (sale.service_charge && sale.service_charge > 0) lines.push(`Service Charge: ${fmt(sale.service_charge)}`);
   if (sale.freight && sale.freight > 0) lines.push(`Freight/Delivery: ${fmt(sale.freight)}`);
   lines.push(`TOTAL: ${fmt(sale.total_amount)}`);
-  for (const p of sale.payments) lines.push(`  ${p.mode}: ${fmt(p.amount)}`);
+  for (const p of sale.payments) lines.push(`  Paid (${p.mode}): ${fmt(p.amount)}`);
+  const paidTotal = sale.payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const balance = Math.max(0, Number(sale.total_amount || 0) - paidTotal);
+  lines.push(`  Balance: ${fmt(balance)}`);
   lines.push('----------------------------');
-  if (s.receipt_footer) lines.push(s.receipt_footer);
+  const footer = s.receipt_footer_text || s.receipt_footer;
+  if (footer) lines.push(footer);
+  // Mandatory brand line — the same constant the HTML renderer uses, so no
+  // setting or template can drop it from the WhatsApp/SMS receipt either.
+  lines.push(RECEIPT_BRAND_LINE);
   return lines.join('\n');
 }
 

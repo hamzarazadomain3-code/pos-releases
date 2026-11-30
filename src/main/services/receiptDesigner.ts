@@ -652,7 +652,7 @@ td.meta-left { width: 42%; padding-right: 2mm; }
 td.meta-right { width: 58%; text-align: right; }
 .mrow { font-size: ${body}px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .mrow .mlbl { font-weight: 800; }
-.inv-no { font-size: ${body}px; font-weight: 800; white-space: nowrap; text-align: right; }
+.inv-no { font-size: ${body}px; font-weight: 800; text-align: right; overflow-wrap: anywhere; word-break: break-all; max-width: 100%; }
 .meta-dt { white-space: nowrap; font-size: ${ctx.narrow ? sz(11) : body}px; }
 .items-summary { font-size: ${body}px; font-weight: 700; text-align: right; margin-top: 0.5mm; }
 table.items { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0.8mm 0; font-variant-numeric: tabular-nums; }

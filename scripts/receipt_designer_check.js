@@ -84,9 +84,10 @@ async function run() {
   {
     const html = designer.buildDesignedReceipt(sample, 'thermal80', designedDefault);
     const text = norm(await printService.readJobText(job(html, 'thermal80')));
-    checkTrue('items header present', /PARTICULARS/.test(text), text.slice(0, 80));
-    checkTrue('has QTY / RATE / AMOUNT', /QTY/.test(text) && /RATE/.test(text) && /AMOUNT/.test(text));
-    checkTrue('items header has a DISC column', />disc</i.test(html));
+    checkTrue('compact items header present', /ITEM/i.test(text) && /QTY/i.test(text) && /RATE/i.test(text) && /AMOUNT/i.test(text), text.slice(0, 80));
+    checkTrue('DISC/TAX tokens are absent from header', !/QTY\s+×\s+RATE\s+[−\s]+\s*DISC/i.test(text) && !/QTY\s+×\s+RATE\s+\+\s*TAX/i.test(text), '');
+    // Per-line disc/tax in sub-lines
+    checkTrue('per-line DISC present in sub-line', /×\s+[\d,]+\.\d{2}\s+−/.test(text), '');
     checkTrue('line discount amount shown', /Biscuits/.test(text));
     checkTrue('long item name present (wraps, not dropped)', /Premium Bakery Rusk/.test(text));
     checkTrue('unit under name (Kilogram)', /Kilogram/.test(text));
@@ -126,7 +127,7 @@ async function run() {
   {
     const html = designer.buildDesignedReceipt(sample, 'thermal58', { ...designedDefault, paper: 'thermal58' });
     const text = norm(await printService.readJobText(job(html, 'thermal58')));
-    checkTrue('58mm items header drops the DISC column', !/>DISC</.test(html));
+    checkTrue('58mm compact header (no DISC/TAX)', /ITEM/i.test(text) && /QTY/i.test(text) && /RATE/i.test(text) && /AMOUNT/i.test(text) && !/QTY\s+×\s+RATE\s+[−\s]+\s*DISC/i.test(text) && !/QTY\s+×\s+RATE\s+\+\s*TAX/i.test(text), '');
     checkTrue('58mm keeps the DISCOUNT totals row (merged)', /DISCOUNT/.test(text));
     checkTrue('58mm second column spelled ITEM', /ITEM/.test(text));
     checkTrue('58mm still has a totals block', /SUB TOTAL/.test(text) && /NET TOTAL/.test(text));
@@ -136,13 +137,13 @@ async function run() {
       audit.offenders.map((o) => `${o.tag}.${o.cls} "${o.text}" +${o.overflowRight}px`).join(', '));
   }
 
-  // ── 3. DISC column is conditional ─────────────────────────────────────────
-  console.log('Conditional DISC');
+  // ── 3. Per-line DISC/TAX conditional ─────────────────────────────────────────
+  console.log('Conditional per-line DISC/TAX');
   {
     const html = designer.buildDesignedReceipt(noDisc, 'thermal80', designedDefault);
     const text = norm(await printService.readJobText(job(html, 'thermal80')));
-    checkTrue('DISC column hidden when no line has a discount', !/>DISC</.test(html));
-    checkTrue('DISCOUNT totals row now always shows', /DISCOUNT/.test(text));
+    checkTrue('per-line DISC hidden when no line has a discount', !/×\s+[\d,]+\.\d{2}\s+−/.test(text));
+    checkTrue('DISCOUNT totals row always shows', /DISCOUNT/.test(text));
   }
 
   // ── 4. Feature toggles ────────────────────────────────────────────────────
@@ -203,8 +204,9 @@ async function run() {
   console.log('Money formatting');
   {
     const html = designer.buildDesignedReceipt(sample, 'thermal80', designedDefault);
-    const itemsTable = (html.match(/<table class="items"[\s\S]*?<\/table>/) || [''])[0];
-    checkTrue('item cells carry no currency prefix', !/\bRs\b/.test(itemsTable));
+    const itemSubs = html.match(/<div class="row item-sub">[\s\S]*?<\/div>/g) || [];
+    checkTrue('flex item rows rendered', itemSubs.length === 3, `${itemSubs.length}`);
+    checkTrue('item cells carry no currency prefix', itemSubs.length > 0 && itemSubs.every((s) => !/\bRs\b/.test(s)));
     checkTrue('no doubled currency prefix anywhere', !/Rs\s+Rs/.test(html));
     const netRow = (html.match(/<tr class="net">[\s\S]*?<\/tr>/) || [''])[0];
     checkTrue('NET TOTAL prints the currency exactly once', (netRow.match(/\bRs\b/g) || []).length === 1, netRow.replace(/<[^>]+>/g, ' ').trim());

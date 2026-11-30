@@ -588,6 +588,7 @@ async function run() {
       // The DISC column is now conditional: it only appears when at least one
       // line carries a discount. Compute the expectation from the sale itself.
       const anyLineDiscount = sale.items.some((it) => Number(it.discount || 0) > 0);
+      const anyLineTax = sale.items.some((it) => Number(it.tax_rate || 0) > 0);
       for (const paper of ['thermal58', 'thermal80']) {
         const restore = setPrintSetting('receipt_paper', paper);
         try {
@@ -597,24 +598,20 @@ async function run() {
           checkTrue(`receipt ${paper}: product name is printed`, name ? flat.includes(name) : true, name);
           checkTrue(`receipt ${paper}: line total is printed`, hasMoney(flat, item.line_total), money(item.line_total));
           checkTrue(`receipt ${paper}: NET TOTAL is printed`, flat.includes('NET TOTAL'), '');
-          // Header sequence proves the fixed column grid (and that DISC is
-          // present/absent on purpose — bare includes('DISC') would false-match
-          // the "DISCOUNT" totals row).
+          // Compact flex header: `# ITEM / QTY × RATE = AMOUNT` — no DISC/TAX in header.
+          // Per-line DISC/TAX appear in the second (qty × rate) line.
+          const hasCompactHeader =
+            flat.includes('#') && /ITEM/i.test(flat) && /QTY/i.test(flat) && /RATE/i.test(flat) && /AMOUNT/i.test(flat);
+          checkTrue(`receipt ${paper}: compact flex header is printed`, hasCompactHeader, '');
           if (paper === 'thermal58') {
-            checkTrue(
-              'receipt thermal58: 5-column item header (# ITEM QTY RATE AMOUNT) is printed',
-              flat.includes('#') && flat.includes('ITEM') && /QTY\s+RATE\s+AMOUNT/.test(flat),
-              ''
-            );
-            checkTrue('receipt thermal58: DISC column is absent', !/QTY\s+RATE\s+DISC/.test(flat), '');
-          } else {
-            const hasGrid = flat.includes('#') && flat.includes('PARTICULARS') && /QTY\s+RATE\s+(DISC\s+)?AMOUNT/.test(flat);
-            checkTrue('receipt thermal80: fixed item header is printed', hasGrid, '');
-            checkTrue(
-              `receipt thermal80: DISC column is ${anyLineDiscount ? 'present' : 'absent'}`,
-              anyLineDiscount === /QTY\s+RATE\s+DISC/.test(flat),
-              ''
-            );
+            checkTrue('receipt thermal58: DISC/TAX tokens are absent from header', !/QTY\s+×\s+RATE\s+[−\s]+\s*DISC/i.test(flat) && !/QTY\s+×\s+RATE\s+\+\s*TAX/i.test(flat), '');
+          }
+          // Per-line disc/tax present in sub-lines (not header)
+          if (anyLineDiscount) {
+            checkTrue(`receipt ${paper}: per-line DISC present in sub-line`, /×\s+[\d,]+\.\d{2}\s+−/.test(flat), '');
+          }
+          if (anyLineTax) {
+            checkTrue(`receipt ${paper}: per-line TAX present in sub-line`, /×\s+[\d,]+\.\d{2}\s+\+\s*\d+%/.test(flat), '');
           }
           checkTrue(
             `receipt ${paper}: Items/Qty summary is printed`,
@@ -630,8 +627,8 @@ async function run() {
           restore();
         }
       }
-      // Conditional DISC column, positive case: give a line a discount and prove
-      // the column appears (only meaningful when the seeded sale has none).
+      // Conditional per-line DISC/TAX in sub-line, positive case: give a line a
+      // discount/tax and prove the token appears in the second line (not header).
       if (!anyLineDiscount && sale.items.length) {
         const db = require('../dist/main/db.js').getDb();
         const first = sale.items[0];
@@ -640,8 +637,8 @@ async function run() {
         try {
           const flat = (await printService.readJobText(printing.buildReceiptJob(saleId, 'standard'))).replace(/\s+/g, ' ');
           checkTrue(
-            'receipt thermal80: DISC column appears when a line is discounted',
-            /QTY\s+RATE\s+DISC\s+AMOUNT/.test(flat),
+            'receipt thermal80: per-line DISC token appears in sub-line when a line is discounted',
+            /×\s+[\d,]+\.\d{2}\s+−/.test(flat),
             ''
           );
         } finally {

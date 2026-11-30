@@ -1181,6 +1181,8 @@ export interface LayoutAudit {
   clientWidth: number;
   /** Elements whose box escapes the printable width, worst first. */
   offenders: Array<{ tag: string; cls: string; text: string; overflowRight: number }>;
+  /** Leaf text boxes that share a visual row and overlap horizontally. */
+  overlaps: Array<{ a: string; b: string; overlapPx: number }>;
 }
 
 /**
@@ -1217,7 +1219,44 @@ export async function auditJobLayout(job: PrintJob): Promise<LayoutAudit> {
             });
           }
         }
-        return { sw: de.scrollWidth, cw: de.clientWidth, offenders: out.slice(0, 12) };
+        // Overlap audit: leaf text boxes on the same visual row must never
+        // intersect. Parent boxes are skipped (their child text is measured),
+        // so a flex/grid row is checked exactly where two texts could collide.
+        const leaves = [];
+        for (const el of document.body.querySelectorAll('*')) {
+          const txt = String(el.textContent || '').trim();
+          if (!txt) continue;
+          let hasTextChild = false;
+          for (const c of el.children) {
+            if (String(c.textContent || '').trim()) { hasTextChild = true; break; }
+          }
+          if (hasTextChild) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) continue;
+          leaves.push({
+            tag: el.tagName.toLowerCase(),
+            cls: String(el.className || '').slice(0, 30),
+            text: txt.replace(/\\s+/g, ' ').slice(0, 30),
+            l: r.left, rr: r.right, t: r.top, b: r.bottom
+          });
+        }
+        const overlapOut = [];
+        for (let i = 0; i < leaves.length; i++) {
+          for (let j = i + 1; j < leaves.length; j++) {
+            const A = leaves[i], B = leaves[j];
+            const v = Math.min(A.b, B.b) - Math.max(A.t, B.t);
+            const h = Math.min(A.rr, B.rr) - Math.max(A.l, B.l);
+            const minH = Math.min(A.b - A.t, B.b - B.t);
+            if (v > minH * 0.5 && h > 1) {
+              overlapOut.push({
+                a: A.tag + '.' + A.cls + ' "' + A.text + '"',
+                b: B.tag + '.' + B.cls + ' "' + B.text + '"',
+                overlapPx: Math.round(h)
+              });
+            }
+          }
+        }
+        return { sw: de.scrollWidth, cw: de.clientWidth, offenders: out.slice(0, 12), overlaps: overlapOut.slice(0, 12) };
       })()
     `, true);
     const offenders: LayoutAudit['offenders'] = (raw.offenders || [])
@@ -1234,6 +1273,7 @@ export async function auditJobLayout(job: PrintJob): Promise<LayoutAudit> {
       scrollWidth: raw.sw,
       clientWidth: raw.cw,
       offenders,
+      overlaps: (raw.overlaps || []) as LayoutAudit['overlaps'],
     };
   });
 }

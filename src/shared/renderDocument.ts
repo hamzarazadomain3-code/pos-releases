@@ -21,6 +21,7 @@ import {
   BLOCK_LABELS,
   DEFAULT_META_LABELS,
   DEFAULT_TABLE_COLUMN_LABELS,
+  RECEIPT_BRAND_NAME,
   type Block,
   type BlockType,
   type DocumentDesign,
@@ -295,7 +296,7 @@ function renderLogo(ctx: RenderContext, blk: Block): string {
   const st = blk.style || {};
   const threshold = Number.isFinite(st.threshold) ? Math.max(0, Math.min(100, Number(st.threshold))) : 50;
   const filter = st.grayscale
-    ? ` style="filter: grayscale(100%) contrast(${100 + threshold}%); image-rendering: pixelated;"`
+    ? ` style="filter: grayscale(100%) contrast(${100 + threshold}%);"`
     : '';
   return `<img class="logo" src="${esc(src)}" alt=""${filter} onerror="this.style.display='none'" />`;
 }
@@ -357,15 +358,11 @@ function renderMeta(ctx: RenderContext): string {
   const { sale, metaLabels } = ctx;
   const { date, time } = fmtDate(sale.created_at, ctx.dateFormat);
   const left =
-    `<div class="mrow"><span class="mlbl">${metaLabels.customerLabel}</span> ${esc(sale.customer_name || 'Walk-in')}</div>` +
-    `<div class="mrow"><span class="mlbl">${metaLabels.cashierLabel}</span> ${esc(sale.cashier)}</div>`;
-  // Invoice + date/time stay on the right; date and time share ONE line in the
-  // Settings date format (never wrap: a wrapped timestamp makes the 58mm roll
-  // grow a second line and mis-align with the invoice number).
-  const right =
-    `<div class="mrow inv-no"><span class="mlbl">${metaLabels.invoiceLabel}</span> ${esc(sale.invoice_no)}</div>` +
-    `<div class="mrow meta-dt"><span class="mlbl">${metaLabels.dateLabel}</span> ${esc(date)} ${esc(time)}</div>`;
-  return `<table class="meta"><tr><td class="meta-left">${left}</td><td class="meta-right">${right}</td></tr></table>`;
+    `<b>${metaLabels.customerLabel}</b><span>${esc(sale.customer_name || 'Walk-in')}</span>` +
+    `<b>${metaLabels.invoiceLabel}</b><span class="inv-no">${esc(sale.invoice_no)}</span>` +
+    `<b>${metaLabels.dateLabel}</b><span class="meta-dt">${esc(date)} ${esc(time)}</span>` +
+    (metaLabels.cashierLabel ? `<b>${metaLabels.cashierLabel}</b><span>${esc(sale.cashier)}</span>` : '');
+  return `<div class="meta">${left}</div>`;
 }
 
 /**
@@ -505,39 +502,127 @@ function renderItemsTable(ctx: RenderContext): string {
   return `<table class="items">${colgroup ? `<colgroup>${colgroup}</colgroup>` : ''}${headRow}<tbody>${rows}</tbody></table>${summary}`;
 }
 
+/**
+ * Thermal receipt item list — TWO lines per item, the reference layout:
+ *   1. `n. name` (wraps)
+ *   2. `qty unit × rate [− disc] [+ tax%]` left, line amount right
+ *
+ * A flex row (not a fixed table) is what makes a column collision impossible:
+ * the left cell shrinks and wraps (`min-width:0`), the right cell never wraps
+ * (`flex:none`). This is the ONLY fix for the "PARTICULARSTY" overprint and
+ * the merged `1 2,100.002,100.00` rate/amount values.
+ *
+ * Sheet documents (A4/A5 invoices, purchase orders) keep the table renderer —
+ * only roll receipts use this layout.
+ */
+function renderItemsFlex(ctx: RenderContext): string {
+  const { sale, design } = ctx;
+  const cols = design.table.columns.filter((c) => c.enabled).map((c) => c.key);
+  if (!cols.includes('name')) return '';
+
+  const showNo = cols.includes('no');
+  // Per-line tokens live in the second (qty × rate) line, never in the header:
+  // the reference header is the compact `ITEM / QTY × RATE = AMOUNT` and the
+  // long "PARTICULARS" word is what wrapped into "PARTIC / ULARS" on 80mm.
+  const showDisc = cols.includes('disc');
+  const showTax = cols.includes('tax');
+
+  const lbl = (k: TableColumnKey, dflt: string): string => ctx.columnLabels[k] || dflt;
+  const rawName = lbl('name', 'Item');
+  const nameLabel = rawName.trim().toUpperCase() === 'PARTICULARS' ? 'Item' : rawName;
+  const headLeft = `${showNo ? `${lbl('no', '#')} ` : ''}${nameLabel}`;
+  const headRight = `${lbl('qty', 'Qty')} × ${lbl('rate', 'Rate')} = ${lbl('amt', 'Amount')}`;
+
+  const head = design.table.showHeader
+    ? `<div class="row items-hd"><span>${esc(headLeft)}</span><span>${esc(headRight)}</span></div>`
+    : '';
+
+  const rows = sale.items
+    .map((it, i) => {
+      const useUnit = !!it.unit_name && it.unit_name.toLowerCase() !== 'piece';
+      const qty = it.unit_name && it.display_qty != null ? it.display_qty : it.qty;
+      const qtyText = `${qty}${useUnit ? ` ${it.unit_name}` : ''}`;
+      const disc = cols.includes('disc') && it.discount > 0 ? ` − ${ctx.money(it.discount)}` : '';
+      const tax = cols.includes('tax') && Number(it.tax_rate || 0) > 0 ? ` + ${it.tax_rate}%` : '';
+      const promo = it.promo_name ? `<div class="unit">${esc(it.promo_name)}</div>` : '';
+      return (
+        `<div class="item">` +
+        `<div class="item-name">${showNo ? `${i + 1}. ` : ''}${esc(it.product_name)}</div>` +
+        `<div class="row item-sub"><span>${esc(qtyText)} × ${ctx.money(it.unit_price)}${disc}${tax}</span>` +
+        `<span class="item-amt">${ctx.money(it.line_total)}</span></div>` +
+        promo +
+        `</div>`
+      );
+    })
+    .join('');
+
+  const count = sale.items.length;
+  const qty = sale.items.reduce(
+    (sum, it) => sum + (it.display_qty != null && it.unit_name ? it.display_qty : it.qty),
+    0
+  );
+  const summary =
+    ctx.shop.receiptShowItemsSummary === false
+      ? ''
+      : `<div class="row items-summary"><span>Items: ${count}, Qty: ${Number.isInteger(qty) ? qty : qty.toFixed(3)}</span></div>`;
+
+  return `<div class="items">${head}${rows}${summary}</div>`;
+}
+
 function numCls(t: string): string {
   return t.length > 7 ? ' lg' : '';
 }
 
+/** Same shrink rule for a plain money value (no currency symbol). */
+function numClsPlain(t: string): string {
+  return t.length > 10 ? ' lg' : '';
+}
+
 function renderTotals(ctx: RenderContext): string {
   const { sale, design, metaLabels } = ctx;
-  const rows: string[] = [`<tr><td>${metaLabels.subtotal}</td><td class="r">${ctx.money(sale.subtotal)}</td></tr>`];
+  const receipt = ctx.documentType === 'receipt';
+  const money = (n: number) => ctx.money(n);
+  const cell = (n: number) => `<td class="r${numClsPlain(money(n))}">${money(n)}</td>`;
+  const rows: string[] = [`<tr><td>${metaLabels.subtotal}</td>${cell(sale.subtotal)}</tr>`];
 
+  // A receipt always shows Discount and Tax (0.00 included) so the customer can
+  // see the whole calculation; sheet documents keep the old conditional rows.
   const disc = Number(sale.discount_amount || 0);
-  rows.push(`<tr><td>${metaLabels.discount}</td><td class="r">${disc > 0 ? '-' + ctx.money(disc) : ctx.money(disc)}</td></tr>`);
-  if (ctx.shop.showTaxOnReceipt !== false) {
-    rows.push(`<tr><td>${metaLabels.tax}</td><td class="r">${ctx.money(sale.tax_amount)}</td></tr>`);
+  const showDisc = receipt || (design.table.columns.some((c) => c.key === 'disc' && c.enabled) && disc !== 0);
+  if (showDisc) {
+    const t = disc > 0 ? '-' + money(disc) : money(disc);
+    rows.push(`<tr><td>${metaLabels.discount}</td><td class="r${numClsPlain(t)}">${t}</td></tr>`);
   }
-  if (sale.service_charge > 0) rows.push(`<tr><td>${metaLabels.serviceCharge}</td><td class="r">${ctx.money(sale.service_charge)}</td></tr>`);
-  if (sale.freight > 0) rows.push(`<tr><td>${metaLabels.freight}</td><td class="r">${ctx.money(sale.freight)}</td></tr>`);
+  if (ctx.shop.showTaxOnReceipt !== false && (receipt || sale.tax_amount > 0)) {
+    rows.push(`<tr><td>${metaLabels.tax}</td>${cell(sale.tax_amount)}</tr>`);
+  }
+  if (sale.service_charge > 0) rows.push(`<tr><td>${metaLabels.serviceCharge}</td>${cell(sale.service_charge)}</tr>`);
+  if (sale.freight > 0) rows.push(`<tr><td>${metaLabels.freight}</td>${cell(sale.freight)}</tr>`);
   rows.push(`<tr class="net"><td>${metaLabels.netTotal}</td><td class="r${numCls(moneyWithSymbol(ctx, sale.total_amount))}">${moneyWithSymbol(ctx, sale.total_amount)}</td></tr>`);
   return `<table class="totals">${rows.join('')}</table>`;
 }
 
 function renderPayment(ctx: RenderContext): string {
-  const { sale, design, metaLabels } = ctx;
+  const { sale, metaLabels } = ctx;
+  const receipt = ctx.documentType === 'receipt';
   const paid = sale.paid;
   const change = Math.max(0, paid - sale.total_amount);
   const balance = Math.max(0, sale.total_amount - paid);
   const rows: string[] = [];
+  const cell = (label: string, n: number) => {
+    const t = ctx.money(n);
+    return `<tr><td class="pm">${label}</td><td class="r${numClsPlain(t)}">${t}</td></tr>`;
+  };
 
-  rows.push(`<tr><td class="pm">${metaLabels.paid}</td><td class="r">${ctx.money(paid)}</td></tr>`);
-  if (change > 0) rows.push(`<tr><td class="pm">${metaLabels.change}</td><td class="r">${ctx.money(change)}</td></tr>`);
-  rows.push(`<tr><td class="pm">${metaLabels.balance}</td><td class="r">${ctx.money(balance)}</td></tr>`);
-  if (sale.returned_amount > 0) rows.push(`<tr><td class="pm">${metaLabels.return}</td><td class="r">${ctx.money(sale.returned_amount)}</td></tr>`);
+  // A receipt always shows Paid + Balance (0.00 included); other documents keep
+  // the old "only when non-zero" behaviour.
+  if (receipt || paid !== 0) rows.push(cell(metaLabels.paid, paid));
+  if (change > 0) rows.push(cell(metaLabels.change, change));
+  if (receipt || balance > 0) rows.push(cell(metaLabels.balance, balance));
+  if (sale.returned_amount > 0) rows.push(cell(metaLabels.return, sale.returned_amount));
   if (ctx.shop.receiptShowPaymentMethod !== false) {
     for (const p of sale.payments) {
-      rows.push(`<tr><td class="pm">${esc(String(p.mode).toUpperCase())}</td><td class="r">${ctx.money(p.amount)}</td></tr>`);
+      rows.push(cell(esc(String(p.mode).toUpperCase()), p.amount));
     }
   }
   return rows.length ? `<table class="pay">${rows.join('')}</table>` : '';
@@ -687,7 +772,9 @@ function renderBlock(ctx: RenderContext, blk: Block): string {
       inner = renderMeta(ctx);
       break;
     case 'items_table':
-      inner = renderItemsTable(ctx);
+      // Roll receipts use the reference 2-line flex list (no fixed columns to
+      // collide); sheet documents keep the table layout.
+      inner = ctx.documentType === 'receipt' && !ctx.sheet ? renderItemsFlex(ctx) : renderItemsTable(ctx);
       break;
     case 'totals':
       inner = renderTotals(ctx);
@@ -791,15 +878,27 @@ body {
 .line { border-top: 0.3mm dashed #000; margin: 1mm 0; }
 .div-solid { border-top: 0.4mm solid #000; margin: 1mm 0; }
 .div-double { border-top: 0.3mm solid #000; border-bottom: 0.3mm solid #000; height: 0.7mm; margin: 1mm 0; }
-table.meta { width: 100%; table-layout: fixed; border-collapse: collapse; }
-table.meta td { vertical-align: top; padding: 0; }
-td.meta-left { width: 42%; padding-right: 2mm; }
-td.meta-right { width: 58%; text-align: right; overflow-wrap: anywhere; word-break: break-all; }
+.meta { display: grid; grid-template-columns: auto 1fr; gap: 1px 3mm; }
+.meta b { font-weight: 700; font-size: ${body}px; }
+.meta span { text-align: right; overflow-wrap: anywhere; word-break: break-all; font-size: ${body}px; font-weight: 700; }
 .mrow { font-size: ${body}px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .mrow .mlbl { font-weight: 800; }
-.inv-no { font-size: ${body}px; font-weight: 800; white-space: nowrap; text-align: right; overflow-wrap: anywhere; word-break: break-all; max-width: 100%; }
-.meta-dt { white-space: nowrap; font-size: ${ctx.narrow ? sz(11) : body}px; }
+.inv-no { font-size: ${body}px; font-weight: 800; text-align: right; overflow-wrap: anywhere; word-break: break-all; max-width: 100%; }
+.meta-dt { font-size: ${ctx.narrow ? sz(11) : body}px; overflow-wrap: anywhere; word-break: break-all; }
 .items-summary { font-size: ${body}px; font-weight: 700; text-align: right; margin-top: 0.5mm; }
+/* Receipt item list — flex rows. The left side shrinks/wraps, the right side
+   never wraps, so a long name or a large amount can never collide. */
+.row { display: flex; justify-content: space-between; gap: 3mm; align-items: baseline; }
+.row > *:first-child { min-width: 0; overflow-wrap: anywhere; }
+.row > *:last-child { white-space: nowrap; text-align: right; flex: none; }
+.items { margin: 0.8mm 0; font-variant-numeric: tabular-nums; }
+.items-hd { font-size: ${sz(11)}px; font-weight: 800; text-transform: uppercase; border-top: 0.4mm solid #000; border-bottom: 0.3mm solid #000; padding: 0.4mm 0; margin-bottom: 0.4mm; }
+.item { padding: 0.6mm 0; }
+.item-name { font-size: ${Number(ctx.design.table.fontSizePx || base)}px; font-weight: ${ctx.design.table.boldItemNames ? 700 : 400}; line-height: 1.3; overflow-wrap: anywhere; word-break: break-word; }
+.item-sub { font-size: ${sz(11)}px; font-weight: 700; line-height: 1.35; }
+.item-amt { font-weight: 800; }
+.items-summary { justify-content: flex-end; }
+${ctx.design.table.rowSeparators ? '.item { border-bottom: 0.2mm dashed #000; }' : ''}
 table.items { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0.8mm 0; font-variant-numeric: tabular-nums; }
 table.items thead th { font-size: ${sz(12)}px; font-weight: 800; text-align: left; text-transform: uppercase; padding: 0.4mm 0.3mm; border-top: 0.4mm solid #000; border-bottom: 0.3mm solid #000; }
 table.items th.r, table.items td.r { text-align: right; }
@@ -818,8 +917,11 @@ table.pay td { font-size: ${body}px; font-weight: 700; padding: 0.25mm 0; }
 table.pay td.r { text-align: right; white-space: nowrap; font-weight: 800; padding-left: 2mm; }
 table.totals td { font-size: ${body}px; font-weight: 700; padding: 0.3mm 0; }
 table.totals td.r { text-align: right; white-space: nowrap; font-weight: 800; padding-left: 2mm; }
+/* A long label (UDHAAR/BALANCE) may break instead of pushing the amount off
+   the roll; the amount cell itself always stays on one line. */
+table.pay td:first-child, table.totals td:first-child { overflow-wrap: anywhere; }
 table.totals tr.net td { font-size: ${sz(17)}px; font-weight: 900; border-top: 0.5mm solid #000; padding-top: 0.6mm; }
-table.totals tr.net td.lg { font-size: ${sz(14)}px; }
+table.totals tr.net td.lg { font-size: ${sz(12)}px; }
 .two-col { width: 100%; border-collapse: collapse; font-size: ${body}px; font-weight: 700; }
 .two-col td.r { text-align: right; white-space: nowrap; padding-left: 2mm; }
 .blk-text, .foot-note { font-size: ${sz(11)}px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; text-align: center; }
@@ -989,7 +1091,7 @@ export function renderDocument(
   // Mandatory brand line — ALWAYS rendered for receipts, no setting/toggle/role
   // may hide it. Sanitizes any hostile CSS by using a dedicated class.
   const brandLine = ctx.documentType === 'receipt'
-    ? '<div class="blk"><div class="foot-sw" style="margin-top:1.5mm;font-size:10px;letter-spacing:.2px;overflow-wrap:anywhere;text-align:center;">Powered by <b>Rokar POS</b></div></div>\n'
+    ? `<div class="blk"><div class="foot-sw" style="margin-top:1.5mm;font-size:10px;letter-spacing:.2px;overflow-wrap:anywhere;text-align:center;">Powered by <b>${esc(RECEIPT_BRAND_NAME)}</b></div></div>\n`
     : '';
 
   return `<!doctype html>
