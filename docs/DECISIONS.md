@@ -603,3 +603,58 @@ The product's `product_units` rows are the shop's own packaging. **Decision:**
 round UP to the largest non-base unit with `quantity_in_base_units > 1`; when a
 product has no such unit, ceil to a whole base unit. The stock stays in base
 units, so the suggestion and the stock can never disagree.
+
+---
+
+# Phase C — Keyboard-First Billing + Shortcut Overlay
+
+## D51 - F7/F8/F9 kept as-is
+
+Existing `billing_repeat` (F7), `billing_express` (F8), `billing_hold` (F9) are
+tested and shipped. The roadmap proposed F7=quick-sale / F8=hold / F9=discount
+but moving them would break existing user muscle memory and the 93/93 keyboard
+suite. **Decision:** keep the shipped keys; add new actions on free combos.
+
+## D52 - `billing_quick_sale` = F10, `billing_discount` = Alt+D
+
+Both combos were free on Billing. They are admin-assignable (`dbBacked: true`)
+and seeded via migration 097. Owner can remap in Admin → Shortcut Keys.
+
+## D53 - `customer_search` gains F3 as second default
+
+Added via `altKeys: ['F3']` in the registry (no DB row needed). The registry
+now resolves `customer_search` to `['F6', 'F3']` when no admin binding exists.
+
+## D54 - Disable = empty binding
+
+An inactive admin row is carried to the renderer as `''`; `resolveCombos()`
+returns `[]` for an empty primary key, which also suppresses the action's
+`altKeys`. This is a true disable — the combo is dead, not just falling back
+to the registry default.
+
+## D55 - `resetShortcuts()` upserts
+
+`INSERT OR IGNORE` + `UPDATE` so a newer version's default actions appear on
+old installs without a full reset. An owner's custom binding is restored to the
+default, and a missing action row is created with its registry default.
+
+## D56 - Overlay scope fallback
+
+`KeyboardHelp` merges page-declared scope shortcuts with
+`actionsForScreen(screen)` registry rows (excluding `global`), deduplicated by
+action ID. This gives Billing (which registers no scope) a complete F1 list.
+
+## D57 - Urdu labels live on registry actions
+
+`ShortcutActionDef.labelUr` is the single source of truth; English remains the
+fallback. No parallel Urdu map needed.
+
+## D58 - F1 search is client-side only
+
+The overlay filters the already-rendered three sections in real time; no IPC,
+no server round-trip.
+
+## D59 - No branch/warehouse scoping for new Billing shortcuts
+
+They are shop-wide like the existing Billing keys. Per-branch scoping would
+need a branch-aware test and is a separate change.

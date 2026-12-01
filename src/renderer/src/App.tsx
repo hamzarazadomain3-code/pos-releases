@@ -6,7 +6,7 @@ import { initCurrency } from './utils/currency';
 import { initDateUtils, resetDateUtils } from './utils/dateUtils';
 import { KeyboardProvider } from './keyboard/KeyboardProvider';
 import { buildSidebar, canOpenRoute, landingPageFor, SIDEBAR_GROUPS, SIDEBAR_ITEMS, mobilePinnedFor } from '@shared/sidebarMenu';
-import { resolveCombo } from '@shared/shortcuts';
+import { resolveCombo, type ScreenId } from '@shared/shortcuts';
 import { layoutModeFor } from '@shared/layoutMode';
 import { shortcutHintLabel } from '@shared/sidebarKeyboardNav';
 import { brandDisplayName, brandSubtitle, brandInitials, PRODUCT_NAME } from '@shared/sidebarBrand';
@@ -744,7 +744,10 @@ export default function App() {
         if (!mounted) return;
         const map: Record<string, string> = {};
         for (const r of rows) {
-          if (r.is_active) map[r.action] = r.shortcut_key;
+          // An inactive row is carried as an EMPTY binding, not omitted:
+          // omitting it would fall back to the registry default and the
+          // owner's "Disable" would silently do nothing.
+          map[r.action] = r.is_active ? r.shortcut_key : '';
         }
         setShortcutMap(map);
       })
@@ -1151,6 +1154,7 @@ export default function App() {
       shortcutMap={shortcutMap}
       pages={activeNav.map((n) => ({ key: n.key, label: n.label }))}
       onNavigate={(key) => navigate(key as NavPage)}
+      screen={page === 'quickSale' ? 'quicksale' : (page as ScreenId)}
       enabled={!locked && !mustChangePw}
       escapeGestureEnabled={escapeGestureEnabled}
       escapeDoubleTapWindowMs={escapeDoubleTapWindowMs}

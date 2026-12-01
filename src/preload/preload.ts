@@ -510,6 +510,8 @@ const bridge: PosBridge = {
     shortcuts: {
       getAll: () => ipcRenderer.invoke('admin:shortcuts:getAll'),
       update: (action: string, key: string) => ipcRenderer.invoke('admin:shortcuts:update', action, key),
+      setActive: (action: string, isActive: boolean) =>
+        ipcRenderer.invoke('admin:shortcuts:setActive', action, isActive),
       add: (action: string, key: string) => ipcRenderer.invoke('admin:shortcuts:add', action, key),
       reset: () => ipcRenderer.invoke('admin:shortcuts:reset'),
     },

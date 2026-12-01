@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { eventCombo, normalizeStoredKey } from '../utils/shortcutKeys';
 import { keyboardScopes } from './scopeRegistry';
-import { BUILTIN_DEFAULTS } from './shortcuts';
+import { BUILTIN_DEFAULTS, type ScreenId } from './shortcuts';
 import { CommandPalette, type PalettePage } from '../components/CommandPalette';
 import { KeyboardHelp } from '../components/KeyboardHelp';
 import { runEscapeGesture, runPageRefresh, activePageRefresh } from './escapeRefresh';
@@ -12,6 +12,9 @@ export interface KeyboardProviderProps {
   /** Pages offered in the Ctrl+K palette (already role-filtered). */
   pages: PalettePage[];
   onNavigate: (key: string) => void;
+  /** The page on screen — lets F1 list that page's registry keys even when
+   *  the page has not registered a keyboard scope (Billing / Quick Sale). */
+  screen?: ScreenId;
   /**
    * An admin action fired on a screen that did not register a handler.
    * Optional — without it, unknown combinations are simply ignored.
@@ -47,6 +50,7 @@ export function KeyboardProvider({
   shortcutMap,
   pages,
   onNavigate,
+  screen,
   onAction,
   enabled = true,
   escapeGestureEnabled = true,
@@ -210,7 +214,7 @@ export function KeyboardProvider({
         />
       )}
       {enabled && helpOpen && (
-        <KeyboardHelp shortcutMap={shortcutMap} onClose={() => setHelpOpen(false)} />
+        <KeyboardHelp shortcutMap={shortcutMap} screen={screen} onClose={() => setHelpOpen(false)} />
       )}
     </>
   );

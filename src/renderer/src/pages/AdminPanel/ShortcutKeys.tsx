@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ShortcutRow } from '../../../../shared/types';
 
 export default function ShortcutKeys() {
+  const { t } = useTranslation();
   const [shortcuts, setShortcuts] = useState<ShortcutRow[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
@@ -79,6 +81,21 @@ export default function ShortcutKeys() {
     setBusy(false);
   };
 
+  const toggleActive = async (row: ShortcutRow) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const next = !row.is_active;
+      await window.api.admin.shortcuts.setActive(row.action, next);
+      await load();
+      setNotice(next ? t('shortcuts.enabledNotice') : t('shortcuts.disabledNotice'));
+      setTimeout(() => setNotice(null), 2000);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : String(e));
+    }
+    setBusy(false);
+  };
+
   return (
     <div className="admin-sub-page">
       <div className="admin-sub-header">
@@ -116,7 +133,14 @@ export default function ShortcutKeys() {
         {filtered.map((s) => (
           <div key={s.action} className="shortcut-row">
             <div className="shortcut-info">
-              <span className="shortcut-action">{s.description || s.action}</span>
+              <span className="shortcut-action">
+                {s.description || s.action}
+                {!s.is_active && (
+                  <span className="badge" style={{ marginLeft: 8, background: '#fee2e2', color: '#991b1b' }}>
+                    {t('shortcuts.disabled')}
+                  </span>
+                )}
+              </span>
               <span className="shortcut-key-label">{s.action}</span>
             </div>
             <div className="shortcut-controls">
@@ -136,9 +160,17 @@ export default function ShortcutKeys() {
                 </>
               ) : (
                 <>
-                  <kbd className="shortcut-display">{s.shortcut_key}</kbd>
+                  <kbd
+                    className="shortcut-display"
+                    style={!s.is_active ? { opacity: 0.45, textDecoration: 'line-through' } : undefined}
+                  >
+                    {s.shortcut_key}
+                  </kbd>
                   <button className="btn btn-sm" onClick={() => startEdit(s.action, s.shortcut_key)}>
                     Edit
+                  </button>
+                  <button className="btn btn-sm" disabled={busy} onClick={() => toggleActive(s)}>
+                    {s.is_active ? t('shortcuts.disable') : t('shortcuts.enable')}
                   </button>
                 </>
               )}

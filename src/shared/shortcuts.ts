@@ -40,13 +40,18 @@ export type ScreenId =
   | 'commissions'
   | 'customReports'
   | 'fifoStock'
-  | 'labelStudio';
+  | 'labelStudio'
+  | 'dashboard'
+  | 'stockLedger'
+  | 'reorder';
 
 export interface ShortcutActionDef {
   /** Action id (matches `admin.shortcuts.action` where one exists). */
   id: string;
   /** Human description, reused by the F1 help overlay. */
   label: string;
+  /** Optional Urdu label for the F1 overlay (English stays the fallback). */
+  labelUr?: string;
   /** Combo used when the admin shortcut table has no binding for this action. */
   defaultKey: string;
   /**
@@ -79,6 +84,10 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   { id: 'billing_express', label: 'Express checkout (cash)', defaultKey: 'F8', screens: ['billing'], dbBacked: false, hint: true, short: 'express' },
   { id: 'billing_hold', label: 'Hold current bill', defaultKey: 'F9', screens: ['billing'], dbBacked: false, hint: true, short: 'hold' },
   { id: 'billing_held', label: 'Open held bills list', defaultKey: 'F12', screens: ['billing'], dbBacked: false, hint: true, short: 'held' },
+  // Phase C — two additive, admin-assignable Billing keys. They sit on combos
+  // that were free on Billing (F10 / Alt+D), so no existing key moved.
+  { id: 'billing_quick_sale', label: 'Open the Quick Sale screen', labelUr: 'فوری فروخت اسکرین کھولیں', defaultKey: 'F10', screens: ['billing'] },
+  { id: 'billing_discount', label: 'Focus the bill discount', labelUr: 'بل کی رعایت پر جائیں', defaultKey: 'Alt+D', screens: ['billing'] },
 
   // ── Admin-editable app actions ────────────────────────────────────────────
   { id: 'new_sale', label: 'New sale / bill', defaultKey: 'F2', screens: ['billing'] },
@@ -88,7 +97,7 @@ export const SHORTCUT_ACTIONS: ShortcutActionDef[] = [
   { id: 'save_print', label: 'Save & print receipt', defaultKey: 'Ctrl+Shift+S', screens: ['billing'], hint: true, short: 'save+print' },
   { id: 'print', label: 'Print last sale', defaultKey: 'Ctrl+P', screens: ['billing', 'quotations'], hint: true, short: 'print' },
   { id: 'new_return', label: 'Return / Refund', defaultKey: 'Ctrl+Shift+F', screens: ['billing'], hint: true, short: 'return' },
-  { id: 'customer_search', label: 'Customer search', defaultKey: 'F6', screens: ['billing'], hint: true, short: 'customer' },
+  { id: 'customer_search', label: 'Customer search', labelUr: 'گاہک تلاش کریں', defaultKey: 'F6', altKeys: ['F3'], screens: ['billing'], hint: true, short: 'customer' },
   { id: 'bill_focus', label: 'Pause — edit the current bill', defaultKey: 'Pause', altKeys: ['F4'], screens: ['billing'], hint: true, short: 'pause' },
   { id: 'search', label: 'Focus search', defaultKey: 'Ctrl+F', screens: ['inventory', 'billing', 'udhaar', 'returns', 'barcode', 'labelStudio', 'purchases', 'expenses', 'transfers', 'promotions', 'commissions', 'branches', 'users', 'customReports', 'quotations', 'audits', 'invoiceAdmin', 'fifoStock', 'reports'] },
   { id: 'duplicate_sale', label: 'Repeat last sale', defaultKey: 'Shift+F2', screens: ['billing'] },
@@ -161,6 +170,9 @@ export function resolveCombos(id: string, shortcutMap: Record<string, string> = 
   const def = ACTION_BY_ID[id];
   if (!def) return [];
   const primary = shortcutMap[id] ?? def.defaultKey;
+  // An explicit empty binding is the admin's DISABLE. It must suppress the
+  // extra defaults too, otherwise disabling bill_focus would still fire on F4.
+  if (!primary) return [];
   return [primary, ...(def.altKeys ?? [])];
 }
 

@@ -46,6 +46,44 @@ export function updateShortcut(action: string, newKey: string): ShortcutRow {
   return db.prepare('SELECT * FROM shortcuts WHERE action = ?').get(action) as unknown as ShortcutRow;
 }
 
+/**
+ * Turn an admin shortcut on or off without deleting its binding.
+ *
+ * A disabled row is carried to the renderer as an EMPTY binding, which
+ * `resolveCombos()` treats as "no combo"—including the action's alt keys.
+ */
+export function setShortcutActive(action: string, isActive: boolean): ShortcutRow {
+  if (!can('owner')) throw new Error('Only the owner can change shortcuts');
+  const db = getDb();
+  const row = db
+    .prepare('SELECT * FROM shortcuts WHERE action = ?')
+    .get(action) as unknown as ShortcutRow | undefined;
+  if (!row) throw new Error(`Shortcut "${action}" not found`);
+
+  if (isActive) {
+    // Re-enabling must not create a duplicate active binding.
+    const dup = db
+      .prepare(
+        'SELECT id FROM shortcuts WHERE shortcut_key = ? AND action != ? AND is_active = 1',
+      )
+      .get(row.shortcut_key, action) as { id: number } | undefined;
+    if (dup) {
+      throw new Error(`Shortcut "${row.shortcut_key}" is already assigned to another action`);
+    }
+  }
+
+  db.prepare(
+    'UPDATE shortcuts SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE action = ?',
+  ).run(isActive ? 1 : 0, action);
+  logActivity(
+    isActive ? 'shortcut_enabled' : 'shortcut_disabled',
+    'shortcut',
+    null,
+    `action=${action}`,
+  );
+  return db.prepare('SELECT * FROM shortcuts WHERE action = ?').get(action) as unknown as ShortcutRow;
+}
+
 export function createShortcut(action: string, shortcutKey: string): ShortcutRow {
   if (!can('owner')) throw new Error('Only the owner can add shortcuts');
   const db = getDb();
@@ -71,7 +109,13 @@ export function resetShortcuts(): void {
   // F1 help and this seed can never drift apart.
   const defaults: [string, string][] = Object.entries(DEFAULT_SHORTCUTS);
   const stmt = db.prepare('UPDATE shortcuts SET shortcut_key = ?, updated_at = CURRENT_TIMESTAMP WHERE action = ?');
+  const insert = db.prepare(
+    'INSERT OR IGNORE INTO shortcuts (action, shortcut_key, is_active, updated_at) VALUES (?, ?, 1, CURRENT_TIMESTAMP)',
+  );
   for (const [action, key] of defaults) {
+    // A reset must also restore an action added by a newer version: an old
+    // database has no row for it, and UPDATE alone would silently skip it.
+    insert.run(action, key);
     stmt.run(key, action);
   }
   logActivity('shortcuts_reset', 'shortcut', null, 'All shortcuts reset to defaults');

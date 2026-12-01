@@ -1,76 +1,155 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal } from './Modal';
 import { useActiveScope } from '../keyboard/useActiveScope';
-import { GLOBAL_SHORTCUTS, resolveActionKey } from '../keyboard/shortcuts';
+import {
+  GLOBAL_SHORTCUTS,
+  actionsForScreen,
+  resolveActionKey,
+  type ScreenId,
+} from '../keyboard/shortcuts';
 
 interface Row {
+  id?: string;
   keys: string;
   label: string;
 }
 
-/** Keys that work on every list/table, shown as a fixed reference block. */
-const NAVIGATION_ROWS: Row[] = [
-  { keys: '↑ / ↓', label: 'Move the highlight' },
-  { keys: 'Home / End', label: 'First / last item' },
-  { keys: 'PgUp / PgDn', label: 'Jump a page' },
-  { keys: 'Enter', label: 'Open / select the highlighted item' },
-  { keys: 'Delete', label: 'Delete (asks first)' },
-  { keys: 'Type letters', label: 'Jump to the search box and filter' },
-];
-
 export function KeyboardHelp({
   shortcutMap,
+  screen,
   onClose,
 }: {
   shortcutMap: Record<string, string>;
+  screen?: ScreenId;
   onClose: () => void;
 }) {
+  const { t, i18n } = useTranslation();
   const scope = useActiveScope();
+  const [search, setSearch] = useState('');
+  const isUrdu = i18n.language === 'ur';
+
+  // The navigation block is the same on every screen, so it is translated
+  // once here instead of by each page.
+  const navigationRows = useMemo<Row[]>(
+    () => [
+      { keys: '↑ / ↓', label: t('keyboard.navMove') },
+      { keys: 'Home / End', label: t('keyboard.navFirstLast') },
+      { keys: 'PgUp / PgDn', label: t('keyboard.navPage') },
+      { keys: 'Enter', label: t('keyboard.navOpen') },
+      { keys: 'Delete', label: t('keyboard.navDelete') },
+      { keys: t('keyboard.navTypeKey'), label: t('keyboard.navType') },
+    ],
+    [t],
+  );
 
   const screenRows = useMemo<Row[]>(() => {
-    const seen = new Set<string>();
     const rows: Row[] = [];
+    const seen = new Set<string>();
+
+    // 1) What the page itself declared (possibly already translated).
     for (const s of scope?.shortcuts ?? []) {
       const keys = s.action ? resolveActionKey(s.action, shortcutMap) : s.keys ?? '';
-      const dedupe = `${keys}|${s.label}`;
-      if (!keys || seen.has(dedupe)) continue;
+      if (!keys) continue;
+      const dedupe = s.action ? `action:${s.action}` : `${keys}|${s.label}`;
+      if (seen.has(dedupe)) continue;
       seen.add(dedupe);
-      rows.push({ keys, label: s.label });
+      rows.push({ id: s.action, keys, label: s.label });
+    }
+
+    // 2) The shared registry for this screen. This is what gives Billing
+    //    (which deliberately registers no scope) a complete F1 list.
+    if (screen) {
+      for (const a of actionsForScreen(screen)) {
+        if (a.global || a.screens.includes('global')) continue;
+        if (seen.has(`action:${a.id}`)) continue;
+        const keys = resolveActionKey(a.id, shortcutMap);
+        if (!keys) continue;
+        seen.add(`action:${a.id}`);
+        rows.push({
+          id: a.id,
+          keys,
+          label: isUrdu && a.labelUr ? a.labelUr : a.label,
+        });
+      }
     }
     return rows;
-  }, [scope, shortcutMap]);
+  }, [scope, shortcutMap, screen, isUrdu]);
 
   const globalRows = useMemo<Row[]>(
     () =>
       GLOBAL_SHORTCUTS.map((g) => ({
+        id: g.id,
         keys: resolveActionKey(g.id, shortcutMap),
-        label: g.label,
-      })),
-    [shortcutMap],
+        label: isUrdu && g.labelUr ? g.labelUr : g.label,
+      })).filter((r) => r.keys),
+    [shortcutMap, isUrdu],
   );
 
+  const query = search.trim().toLowerCase();
+  const matches = (rows: Row[]) =>
+    query
+      ? rows.filter(
+          (r) =>
+            r.keys.toLowerCase().includes(query) || r.label.toLowerCase().includes(query),
+        )
+      : rows;
+
+  const shownScreen = matches(screenRows);
+  const shownGlobal = matches(globalRows);
+  const shownNav = matches(navigationRows);
+  const anyShown = shownScreen.length + shownGlobal.length + shownNav.length > 0;
+
   return (
-    <Modal onClose={onClose} title="Keyboard Shortcuts" className="kb-help" label="Keyboard help">
+    <Modal
+      onClose={onClose}
+      title={t('keyboard.title')}
+      className="kb-help"
+      label={t('keyboard.ariaLabel')}
+    >
       <div className="modal-content">
-        {scope?.label && (
+        <input
+          className="search-input kb-help-search"
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('keyboard.searchPlaceholder')}
+          aria-label={t('keyboard.searchPlaceholder')}
+          autoFocus
+          style={{ width: '100%', marginBottom: 12 }}
+        />
+
+        {shownScreen.length > 0 && (
           <>
-            <div className="kb-help-heading">{scope.label}</div>
-            {screenRows.length > 0 ? (
-              <ShortcutList rows={screenRows} />
-            ) : (
-              <p className="muted small">No page-specific keys here — the navigation keys below still work.</p>
-            )}
+            <div className="kb-help-heading">
+              {scope?.label || t('keyboard.thisScreen')}
+            </div>
+            <ShortcutList rows={shownScreen} />
           </>
         )}
 
-        <div className="kb-help-heading">Everywhere</div>
-        <ShortcutList rows={globalRows} />
+        {!query && screenRows.length === 0 && (
+          <p className="muted small">{t('keyboard.noPageKeys')}</p>
+        )}
 
-        <div className="kb-help-heading">Navigation</div>
-        <ShortcutList rows={NAVIGATION_ROWS} />
+        {shownGlobal.length > 0 && (
+          <>
+            <div className="kb-help-heading">{t('keyboard.everywhere')}</div>
+            <ShortcutList rows={shownGlobal} />
+          </>
+        )}
+
+        {shownNav.length > 0 && (
+          <>
+            <div className="kb-help-heading">{t('keyboard.navigation')}</div>
+            <ShortcutList rows={shownNav} />
+          </>
+        )}
+
+        {!anyShown && <p className="muted small">{t('keyboard.noResults')}</p>}
 
         <p className="muted small" style={{ marginTop: 12 }}>
-          Press <kbd>F1</kbd> any time to see the keys for the screen you are on.
+          {t('keyboard.hint')}
         </p>
       </div>
     </Modal>
@@ -80,8 +159,8 @@ export function KeyboardHelp({
 function ShortcutList({ rows }: { rows: Row[] }) {
   return (
     <div className="kb-help-list">
-      {rows.map((r) => (
-        <div className="kb-help-row" key={`${r.keys}-${r.label}`}>
+      {rows.map((r, i) => (
+        <div className="kb-help-row" key={`${r.id ?? r.keys}-${r.label}-${i}`}>
           <kbd className="kb-help-key">{r.keys}</kbd>
           <span>{r.label}</span>
         </div>

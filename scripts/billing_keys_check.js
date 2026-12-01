@@ -340,6 +340,13 @@ async function run() {
   await waitUntil('window.__k.comboOpen()', 'the customer combobox to open');
   check('F6 opens the customer combobox', true);
 
+  // Phase C: F3 is a second default for the same action.
+  await js('window.__k.press("Escape")');
+  await sleep(200);
+  await js('window.__k.press("F3")');
+  await waitUntil('window.__k.comboOpen()', 'the F3 customer combobox to open');
+  check('F3 opens the customer combobox too', true);
+
   await js('window.__k.typeCombo("ali")');
   await sleep(400);
   const rows = await js('window.__k.comboRows()');
@@ -383,6 +390,18 @@ async function run() {
   await js('window.__k.press("Enter")');
   await waitUntil('window.__k.cartLines() > 0', 'the product to land in the cart');
   check('the product is in the cart', (await js('window.__k.cartLines()')) >= 1);
+
+  // Phase C: Alt+D puts the caret in the active discount box.
+  await js('window.__k.press("Alt+D")');
+  await sleep(250);
+  const discountFocus = await js(
+    'document.activeElement ? document.activeElement.getAttribute("data-summary-idx") : null',
+  );
+  check(
+    'Alt+D focuses the active discount box',
+    discountFocus === '0' || discountFocus === '1',
+    String(discountFocus),
+  );
 
   // ── Pause / F4: the bill-edit mode ────────────────────────────────────────
   section('Pause / F4 bill editing');
@@ -444,6 +463,15 @@ async function run() {
   await js('window.__k.press("Escape")');
   await waitUntil("!document.querySelector('.modal')", 'the history dialog to close', 8000);
   check('Escape closes the history dialog', !(await js('document.querySelector(".modal")')));
+
+  // Phase C: F10 jumps to the Quick Sale grid.
+  await js('window.__k.press("F10")');
+  await waitUntil(
+    "Array.from(document.querySelectorAll('h3')).some((h) => /^Categories$/.test((h.textContent || '').trim()))",
+    'the Quick Sale screen',
+    15000,
+  );
+  check('F10 opens the Quick Sale screen', true);
 }
 
 app.whenReady().then(async () => {

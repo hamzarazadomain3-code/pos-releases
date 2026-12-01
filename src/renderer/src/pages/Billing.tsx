@@ -1609,6 +1609,17 @@ useEffect(() => {
           // Pause / F4 — edit the current bill from the keyboard.
           startBillEdit();
           break;
+        case 'billing_quick_sale':
+          // F10 — jump to the touch-friendly Quick Sale grid.
+          onNavigate?.('quickSale');
+          break;
+        case 'billing_discount': {
+          // Alt+D — put the caret in whichever discount box is active.
+          const field = summaryFieldsRef.current[discountType === 'amount' ? 1 : 0];
+          field?.focus();
+          if (field instanceof HTMLInputElement) field.select();
+          break;
+        }
         default:
           setNotice(`Shortcut "${desc || action}" is not available on the billing screen`);
       }
@@ -1768,7 +1779,13 @@ useEffect(() => {
       //    actions are always candidates, so a shop whose admin table has not
       //    been seeded yet still gets F6 and Pause.
       const candidateActions = Array.from(
-        new Set([...Object.keys(shortcutMap), 'customer_search', 'bill_focus']),
+        new Set([
+          ...Object.keys(shortcutMap),
+          'customer_search',
+          'bill_focus',
+          'billing_quick_sale',
+          'billing_discount',
+        ]),
       );
       const action = candidateActions.find(
         (a) =>
@@ -1959,7 +1976,7 @@ useEffect(() => {
     return () => {
       window.removeEventListener('keydown', handler);
     };
-  }, [scanAdd, newBill, doHold, shortcutMap, repeatLastSale, expressCheckout, items, payTotal, shift, payOpen, success, heldModal, expiredConfirm, belowCostConfirm, showShortcutsModal, splitModalOpen, cashDrawerOpen, busy, receiptTemplate, completeSale, openHeld, onNavigate, onLogout, voidTarget, priceEditUnlockOpen, shortcutModalOpen, openShiftModal, closeShiftModal, custModal, searchOpen, quotationMode, openPay, completeQuotation, browseProducts, browseIndex, openQtyDialog, handlePrintInvoice, openReturnFlow, returnConfirmOpen, returnFindOpen, history, handleBillEditKey, billEditMode, customerSearchSignal]);
+  }, [scanAdd, newBill, doHold, shortcutMap, repeatLastSale, expressCheckout, items, payTotal, shift, payOpen, success, heldModal, expiredConfirm, belowCostConfirm, showShortcutsModal, splitModalOpen, cashDrawerOpen, busy, receiptTemplate, completeSale, openHeld, onNavigate, onLogout, voidTarget, priceEditUnlockOpen, shortcutModalOpen, openShiftModal, closeShiftModal, custModal, searchOpen, quotationMode, openPay, completeQuotation, browseProducts, browseIndex, openQtyDialog, handlePrintInvoice, openReturnFlow, returnConfirmOpen, returnFindOpen, history, handleBillEditKey, billEditMode, customerSearchSignal, discountType]);
 
   // Apply round-off
   const applyRoundOff = useCallback(() => {

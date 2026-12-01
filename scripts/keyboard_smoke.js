@@ -390,6 +390,18 @@ async function run() {
   await waitUntil('window.__kb.helpOpen()', 'keyboard help to open');
   check('F1 opens the keyboard help overlay', true);
 
+  const allHelpRows = await js("document.querySelectorAll('.modal.kb-help .kb-help-row').length");
+  const filtered = await js(
+    "(() => { const el = document.querySelector('.kb-help-search'); if (!el) return -1; const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(el, 'F2'); el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()"
+  );
+  await sleep(250);
+  const shownHelpRows = await js("document.querySelectorAll('.modal.kb-help .kb-help-row').length");
+  check(
+    'the help search filters the key list',
+    filtered === true && shownHelpRows > 0 && shownHelpRows < allHelpRows,
+    `${allHelpRows} -> ${shownHelpRows}`,
+  );
+
   await js("window.__kb.press('Escape')");
   await waitUntil('!window.__kb.helpOpen()', 'keyboard help to close');
   check('Escape closes the keyboard help overlay', true);

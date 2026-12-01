@@ -2418,6 +2418,7 @@ export interface PosBridge {
     shortcuts: {
       getAll: () => Promise<ShortcutRow[]>;
       update: (action: string, key: string) => Promise<ShortcutRow>;
+      setActive: (action: string, isActive: boolean) => Promise<ShortcutRow>;
       add: (action: string, key: string) => Promise<ShortcutRow>;
       reset: () => Promise<boolean>;
     };

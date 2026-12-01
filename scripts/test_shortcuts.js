@@ -124,7 +124,7 @@ check('customer_search appears in the Billing footer hint', hintRows('billing').
   hintRows('billing').map((h) => h.id).join(','));
 check('customer_search is reassignable (an admin binding wins)',
   resolveCombo('customer_search', { customer_search: 'Ctrl+Alt+C' }) === 'Ctrl+Alt+C' &&
-  resolveCombos('customer_search', { customer_search: 'Ctrl+Alt+C' }).join() === 'Ctrl+Alt+C');
+  resolveCombos('customer_search', { customer_search: 'Ctrl+Alt+C' }).join() === 'Ctrl+Alt+C,F3');
 
 check('bill_focus defaults to Pause with F4 as the second default',
   defaultCombo('bill_focus') === 'Pause' && defaultCombos('bill_focus').join() === 'Pause,F4',
@@ -148,6 +148,55 @@ check('the new actions do not collide with an existing combo',
 check('the new actions are NOT globals (they can be rebound)',
   SHORTCUT_ACTIONS.find((a) => a.id === 'customer_search')?.global !== true &&
   SHORTCUT_ACTIONS.find((a) => a.id === 'bill_focus')?.global !== true);
+
+// ── Phase C: additive Billing keys + the disable semantics ──────────────────
+check('customer_search answers to F3 as a second default',
+  resolveCombos('customer_search', {}).join() === 'F6,F3',
+  resolveCombos('customer_search', {}).join());
+check('F3 is used by exactly one action',
+  SHORTCUT_ACTIONS.filter((a) =>
+    [a.defaultKey, ...(a.altKeys ?? [])].map(norm).includes(norm('F3'))).length === 1);
+check('billing_quick_sale defaults to F10 and is admin-assignable',
+  defaultCombo('billing_quick_sale') === 'F10' && DEFAULT_SHORTCUTS.billing_quick_sale === 'F10');
+check('billing_discount defaults to Alt+D and is admin-assignable',
+  defaultCombo('billing_discount') === 'Alt+D' && DEFAULT_SHORTCUTS.billing_discount === 'Alt+D');
+check('the two new Billing keys are scoped to Billing',
+  isActionAllowedOn('billing_quick_sale', 'billing') === true &&
+  isActionAllowedOn('billing_discount', 'billing') === true &&
+  isActionAllowedOn('billing_quick_sale', 'inventory') === false &&
+  isActionAllowedOn('billing_discount', 'inventory') === false);
+check('an empty admin binding DISABLES an action',
+  resolveCombo('billing_discount', { billing_discount: '' }) === '' &&
+  resolveCombos('billing_discount', { billing_discount: '' }).length === 0);
+check('disabling an action also suppresses its alt keys',
+  resolveCombos('customer_search', { customer_search: '' }).length === 0);
+check('a normal binding still brings the alt keys back',
+  resolveCombos('customer_search', { customer_search: 'Ctrl+Alt+C' }).join() === 'Ctrl+Alt+C,F3');
+check('an unknown action resolves to no combos',
+  resolveCombos('does_not_exist', {}).length === 0);
+
+// ── The F1 overlay chrome is bilingual ──────────────────────────────────────
+const get = (obj, dotted) => dotted.split('.').reduce((o, k) => (o ? o[k] : undefined), obj);
+const enJson = require('../src/renderer/src/i18n/en.json');
+const urJson = require('../src/renderer/src/i18n/ur.json');
+const overlayKeys = [
+  'keyboard.title', 'keyboard.ariaLabel', 'keyboard.searchPlaceholder',
+  'keyboard.thisScreen', 'keyboard.everywhere', 'keyboard.navigation',
+  'keyboard.noPageKeys', 'keyboard.noResults', 'keyboard.hint',
+  'keyboard.navMove', 'keyboard.navFirstLast', 'keyboard.navPage',
+  'keyboard.navOpen', 'keyboard.navDelete', 'keyboard.navTypeKey', 'keyboard.navType',
+  'shortcuts.enable', 'shortcuts.disable', 'shortcuts.disabled',
+  'shortcuts.enabledNotice', 'shortcuts.disabledNotice',
+];
+check('the F1 chrome exists in English',
+  overlayKeys.every((k) => typeof get(enJson, k) === 'string' && get(enJson, k).length > 0));
+check('the F1 chrome exists in Urdu',
+  overlayKeys.every((k) => typeof get(urJson, k) === 'string' && get(urJson, k).length > 0));
+
+// The new action labels must carry Urdu too (English remains the fallback).
+check('the new action labels are bilingual',
+  ['billing_quick_sale', 'billing_discount', 'customer_search'].every((id) =>
+    SHORTCUT_ACTIONS.find((a) => a.id === id)?.labelUr));
 
 console.log(`\n${failures === 0 ? 'ALL PASSED' : 'FAILURES'}: ${checks - failures}/${checks} checks passed`);
 process.exit(failures === 0 ? 0 : 1);

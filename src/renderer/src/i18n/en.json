@@ -344,6 +344,31 @@
       "ok": "OK"
     }
   },
+  "keyboard": {
+    "title": "Keyboard Shortcuts",
+    "ariaLabel": "Keyboard help",
+    "searchPlaceholder": "Search shortcuts...",
+    "thisScreen": "This screen",
+    "everywhere": "Everywhere",
+    "navigation": "Navigation",
+    "noPageKeys": "No page-specific keys here — the navigation keys below still work.",
+    "noResults": "No shortcut matches your search.",
+    "hint": "Press F1 any time to see the keys for the screen you are on.",
+    "navMove": "Move the highlight",
+    "navFirstLast": "First / last item",
+    "navPage": "Jump a page",
+    "navOpen": "Open / select the highlighted item",
+    "navDelete": "Delete (asks first)",
+    "navTypeKey": "Type letters",
+    "navType": "Jump to the search box and filter"
+  },
+  "shortcuts": {
+    "enable": "Enable",
+    "disable": "Disable",
+    "disabled": "Disabled",
+    "enabledNotice": "Shortcut enabled",
+    "disabledNotice": "Shortcut disabled"
+  },
   "navigation": {
     "dashboard": "Dashboard",
     "billing": "Billing",

@@ -275,6 +275,7 @@ import {
 import {
   getAllShortcuts,
   updateShortcut,
+  setShortcutActive,
   resetShortcuts,
   createShortcut,
   getAllFeatures,
@@ -1196,6 +1197,9 @@ export function registerIpcHandlers(): void {
   // ── Admin: Shortcuts ──
   handle('admin:shortcuts:getAll', () => getAllShortcuts());
   handle('admin:shortcuts:update', (_e, action: string, key: string) => updateShortcut(action, key));
+  handle('admin:shortcuts:setActive', (_e, action: string, isActive: boolean) =>
+    setShortcutActive(action, isActive),
+  );
   handle('admin:shortcuts:add', (_e, action: string, key: string) => createShortcut(action, key));
   handle('admin:shortcuts:reset', () => { resetShortcuts(); return true; });
 
