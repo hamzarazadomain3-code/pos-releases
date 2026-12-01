@@ -1,6 +1,6 @@
 {
   "name": "pos-app",
-  "version": "2.34.1",
+  "version": "2.34.2",
   "description": "Local Billing & Inventory POS System",
   "main": "dist/main/main.js",
   "author": "Rokar POS",
@@ -94,7 +94,7 @@
     "gen:key": "node scripts/gen-support-key.js",
     "build:main": "npm run gen:key && tsc -p tsconfig.main.json",
     "build:renderer": "vite build",
-    "build": "npm run build:main && npm run build:renderer",
+    "build": "npm run check:secrets && npm run build:main && npm run build:renderer && npm run check:secrets:packaged",
     "package": "npm run build && npm run prepare:puppeteer && electron-builder",
     "package:dir": "npm run build && npm run prepare:puppeteer && electron-builder --dir",
     "prepare:puppeteer": "node scripts/prepare-puppeteer.js",
@@ -143,7 +143,10 @@
     "test:assistantA11y": "npm run build && electron scripts/test_assistant_a11y.cjs",
     "test:assistantUI": "npm run build && electron scripts/test_assistant_ui.cjs",
     "test:assistantNvidia": "npm run build:main && electron scripts/test_assistant_nvidia.cjs",
-    "test:assistantVoice": "npm run build:main && electron scripts/test_assistant_voice.cjs"
+    "test:assistantVoice": "npm run build:main && electron scripts/test_assistant_voice.cjs",
+    "check:secrets": "node scripts/check-no-secrets.js --mode source",
+    "check:secrets:packaged": "node scripts/check-no-secrets.js --mode packaged",
+    "test:noSecrets": "node scripts/test_noSecrets.cjs"
   },
   "dependencies": {
     "bwip-js": "^4.11.2",
@@ -198,7 +201,30 @@
     "files": [
       "dist/**/*",
       "package.json",
-      "scripts/smoke.js"
+      "scripts/smoke.js",
+      "!**/.env",
+      "!**/.env.*",
+      "!**/*.pem",
+      "!**/*.key",
+      "!**/*.pfx",
+      "!**/*.p12",
+      "!**/key.txt",
+      "!**/cred*.txt",
+      "!**/token*.txt",
+      "!**/eb_token.txt",
+      "!**/*.db",
+      "!**/*.db-wal",
+      "!**/*.db-shm",
+      "!**/*.db-journal",
+      "!**/*.sqlite",
+      "!**/*.sqlite3",
+      "!**/*.log",
+      "!**/*.err",
+      "!**/build-output.txt",
+      "!**/err.txt",
+      "!**/eb-err.txt",
+      "!**/.wwebjs_auth/**",
+      "!**/.wwebjs_cache/**"
     ],
     "extraResources": [
       {
