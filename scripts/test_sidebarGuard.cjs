@@ -154,8 +154,8 @@ check('an unknown role is refused every route', true);
 // ── The guard covers every route the menu knows ────────────────────────────
 section('The guard covers every route in the menu');
 const menuRoutes = sidebarRoutes();
-// 24 menu items; the 25th NavPage route ('barcode') is deliberately not in the menu.
-check('the menu holds 24 items', menuRoutes.length === 24, String(menuRoutes.length));
+// 25 menu items; the 26th NavPage route ('barcode') is deliberately not in the menu.
+check('the menu holds 25 items', menuRoutes.length === 25, String(menuRoutes.length));
 check(
   'the guard knows every menu route',
   menuRoutes.every((r) => canOpenRoute('owner', r, { multi_branch: true }) === true)

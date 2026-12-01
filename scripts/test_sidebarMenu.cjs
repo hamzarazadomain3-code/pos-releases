@@ -89,7 +89,7 @@ check('the menu holds every route except the listed ones', notInMenu.length === 
 section('Each role gets exactly the expected items');
 
 const DAILY = ['billing', 'quickSale', 'returns', 'udhaar', 'shifts'];
-const STOCK = ['inventory', 'purchases', 'transfers', 'audits', 'fifoStock', 'labelStudio', 'branches'];
+const STOCK = ['inventory', 'purchases', 'reorder', 'transfers', 'audits', 'fifoStock', 'labelStudio', 'branches'];
 const SALES = ['quotations', 'promotions', 'commissions'];
 const MONEY = ['dashboard', 'reports', 'customReports', 'expenses'];
 const SETUP = ['invoiceAdmin', 'settings', 'users', 'admin'];
@@ -100,7 +100,7 @@ const MANAGER = [
   // Daily work
   'billing', 'quickSale', 'returns', 'udhaar', 'shifts',
   // Stock
-  'inventory', 'purchases', 'transfers', 'audits', 'fifoStock', 'stockLedger', 'labelStudio',
+  'inventory', 'purchases', 'reorder', 'transfers', 'audits', 'fifoStock', 'stockLedger', 'labelStudio',
   // Sales and marketing
   'quotations', 'promotions', 'commissions',
   // Money and reports
@@ -110,7 +110,7 @@ const MANAGER = [
 ];
 const OWNER = [
   'billing', 'quickSale', 'returns', 'udhaar', 'shifts',
-  'inventory', 'purchases', 'transfers', 'audits', 'fifoStock', 'stockLedger', 'labelStudio', 'branches',
+  'inventory', 'purchases', 'reorder', 'transfers', 'audits', 'fifoStock', 'stockLedger', 'labelStudio', 'branches',
   'quotations', 'promotions', 'commissions',
   'dashboard', 'reports', 'customReports', 'expenses',
   'invoiceAdmin', 'settings', 'users', 'admin',

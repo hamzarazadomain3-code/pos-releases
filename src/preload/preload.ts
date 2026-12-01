@@ -390,6 +390,14 @@ const bridge: PosBridge = {
     shareOrder: (id: number) => ipcRenderer.invoke('purchases:shareOrder', id),
     saveOrderText: (id: number) => ipcRenderer.invoke('purchases:saveOrderText', id),
   },
+  // ── Phase B: Smart Reorder (purchase suggestions) ──
+  reorder: {
+    list: (opts?) => ipcRenderer.invoke('reorder:list', opts),
+    count: () => ipcRenderer.invoke('reorder:count'),
+    settings: () => ipcRenderer.invoke('reorder:settings'),
+    setSettings: (patch) => ipcRenderer.invoke('reorder:setSettings', patch),
+    createOrders: (items, opts?) => ipcRenderer.invoke('reorder:createOrders', items, opts),
+  },
   // ── Purchase Return + Payment Out + bulk Payment In (Phase 6, M6.C) ──
   purchaseReturns: {
     create: (input) => ipcRenderer.invoke('purchaseReturns:create', input),

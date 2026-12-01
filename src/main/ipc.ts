@@ -219,6 +219,13 @@ import {
   supplierLedger,
 } from './services/purchases';
 import {
+  countReorderSuggestions,
+  createReorderPurchaseOrders,
+  getReorderSettings,
+  listReorderSuggestions,
+  setReorderSettings,
+} from './services/reorder';
+import {
   buildPurchaseOrderHtml,
   importPurchaseOrders,
   lastUndoableImport,
@@ -1093,6 +1100,13 @@ export function registerIpcHandlers(): void {
   );
   handle('purchases:shareOrder', (_e, id: number) => buildPurchaseOrderHtml(id));
   handle('purchases:saveOrderText', (_e, id: number) => savePurchaseOrderText(id));
+
+  // Phase B — Smart Reorder (purchase suggestions)
+  handle('reorder:list', (_e, opts) => listReorderSuggestions(opts));
+  handle('reorder:count', () => countReorderSuggestions());
+  handle('reorder:settings', () => getReorderSettings());
+  handle('reorder:setSettings', (_e, patch) => setReorderSettings(patch));
+  handle('reorder:createOrders', (_e, items, opts) => createReorderPurchaseOrders(items, opts));
 
   handle('returns:create', (_e, input) => createReturn(input));
   handle('returns:createBill', (_e, input) => createReturnBill(input));

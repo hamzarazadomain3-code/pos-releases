@@ -1,4 +1,5 @@
 ﻿import type { ReceiptDesign, ReceiptLibrary } from './receiptDesign';
+import type { ReorderReason } from './reorderMath';
 import type { SidebarBadge } from './sidebarBadges';
 import type {
   BillAmendItemLine,
@@ -398,7 +399,7 @@ export interface PaymentBatchItemRow {
   created_at: string;
 }
 
-export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'labelStudio';
+export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'reorder' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'labelStudio';
 
 export type UserRole = 'owner' | 'manager' | 'cashier';
 
@@ -1373,6 +1374,72 @@ export interface LastPurchaseInfo {
   last_received_at: string | null;
 }
 
+// ============ Phase B: Smart Reorder (purchase suggestions) ============
+
+export interface ReorderSettings {
+  /** How many days of sales history the average is taken over. */
+  window_days: number;
+  /** Extra days of demand kept on top of the lead time. */
+  safety_days: number;
+  /** How many days the new order should cover once it arrives. */
+  cover_days: number;
+  /** Fallback lead time for products/suppliers that do not define one. */
+  default_lead_days: number;
+}
+
+export interface ReorderSuggestion {
+  product_id: number;
+  name: string;
+  sku: string | null;
+  barcode: string | null;
+  category_id: number | null;
+  category_name: string | null;
+  supplier_id: number | null;
+  supplier_name: string | null;
+  stock_qty: number;
+  on_order_qty: number;
+  avg_daily_sales: number;
+  days_left: number | null;
+  reorder_point: number;
+  target_stock: number;
+  suggested_qty: number;
+  min_stock_level: number;
+  reorder_qty: number | null;
+  last_cost: number;
+  sale_price: number;
+  lead_time_days: number;
+  expiring_qty: number;
+  reason: ReorderReason;
+  needs_reorder: boolean;
+  below_min_stock: boolean;
+}
+
+export interface ReorderListOptions {
+  /** Test/advanced override; the screen reads the settings. */
+  windowDays?: number;
+  supplierId?: number;
+  search?: string;
+  onlyBelow?: boolean;
+  limit?: number;
+}
+
+export interface ReorderCreateResult {
+  created: {
+    supplier_id: number;
+    supplier_name: string;
+    po_id: number;
+    /** The stored PO total. A draft stores 0 by the existing purchase rule. */
+    total: number;
+    item_count: number;
+  }[];
+  skipped: {
+    product_id: number;
+    name: string;
+    reason: 'not_found' | 'inactive' | 'no_supplier' | 'invalid_qty';
+  }[];
+  failed: { supplier_id: number; supplier_name: string; message: string }[];
+}
+
 // ============ Phase 3: Purchase import (Excel / CSV) ============
 
 export interface PurchaseImportRow {
@@ -2219,6 +2286,17 @@ export interface PosBridge {
     previewOrder: (id: number, paper?: 'a4' | 'a5' | 'thermal80' | 'thermal58', labels?: PrintPreviewLabels) => Promise<{ ok: boolean; message: string }>;
     shareOrder: (id: number) => Promise<string>;
     saveOrderText: (id: number) => Promise<boolean>;
+  };
+  /** Phase B — Smart Reorder (purchase suggestions). */
+  reorder: {
+    list: (opts?: ReorderListOptions) => Promise<ReorderSuggestion[]>;
+    count: () => Promise<number>;
+    settings: () => Promise<ReorderSettings>;
+    setSettings: (patch: Partial<ReorderSettings>) => Promise<ReorderSettings>;
+    createOrders: (
+      items: { product_id: number; qty: number }[],
+      opts?: { status?: 'draft' | 'ordered' }
+    ) => Promise<ReorderCreateResult>;
   };
   returns: {
     create: (

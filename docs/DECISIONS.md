@@ -560,3 +560,46 @@ is stored as plain text and a value encrypted on the desktop reads as empty;
 shim's exports and then runs the **real** cloud build and insists the bundle
 is produced. A suite that does not build the thing you deploy cannot protect
 it.
+
+## D46 - reuse the existing product/supplier columns (Phase B)
+
+The Phase B sketch named `products.min_stock` / `products.preferred_supplier_id`.
+The live schema already has `products.min_stock_level`,
+`products.reorder_qty` and `products.last_supplier_id`, and the purchase service
+already reads them. **Decision:** reuse those three and add only
+`products.lead_time_days` + `suppliers.lead_time_days`. Two columns for one
+answer is how a shop ends up with a product that is "low" on one screen and
+"fine" on the next.
+
+## D47 - lead time resolution is product -> supplier -> shop default
+
+Both new columns default to **NULL**, not 7. A hard default in the column would
+freeze today's fallback and ignore the owner's `reorder_default_lead_days`
+setting. **Decision:** `listReorderSuggestions()` resolves a product's own lead
+time first, then its supplier's, then the setting. `0` is a real value ("same
+day") and is not treated as missing.
+
+## D48 - a reorder confirmation creates DRAFT purchase orders
+
+The suggestions are a proposal, not a commitment. **Decision:** the page creates
+one draft PO per supplier through the existing `createPurchaseOrder()`; the
+owner reviews it on Purchases before sending. Drafts store `total_amount = 0`
+until they are sent - that is the existing purchase rule, not a reorder bug.
+Duplicate product lines in the selection are merged before the PO is written.
+Products with no supplier are skipped with a `no_supplier` reason; they are not
+silently attached to an arbitrary supplier.
+
+## D49 - reorder suggestions are shop-wide in this phase
+
+Sales and open purchase orders are **not** filtered by branch/warehouse. The
+single-shop default is correct; a multi-branch shop would see another branch's
+open orders reduce its suggestions. **Decision:** ship shop-wide now and record
+the limitation in `docs/PHASE_B_REPORT.md`; per-branch scoping gets its own
+change with a branch-aware test, not a silent guess.
+
+## D50 - pack rounding uses the largest non-base purchase unit
+
+The product's `product_units` rows are the shop's own packaging. **Decision:**
+round UP to the largest non-base unit with `quantity_in_base_units > 1`; when a
+product has no such unit, ceil to a whole base unit. The stock stays in base
+units, so the suggestion and the stock can never disagree.

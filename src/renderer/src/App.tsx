@@ -36,6 +36,7 @@ const Udhaar = lazy(() => import('./pages/Udhaar'));
 const Reports = lazy(() => import('./pages/Reports'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Purchases = lazy(() => import('./pages/Purchases'));
+const Reorder = lazy(() => import('./pages/Reorder'));
 const Returns = lazy(() => import('./pages/Returns'));
 const Users = lazy(() => import('./pages/Users'));
 const Audits = lazy(() => import('./pages/Audits'));
@@ -1397,7 +1398,7 @@ export default function App() {
               onAssistantCommandDone={() => setAssistantBillCommand(null)}
             />
           )}
-          {page === 'dashboard' && <Dashboard />}
+          {page === 'dashboard' && <Dashboard onNavigate={(key) => navigate(key as NavPage)} />}
           {page === 'inventory' && <Inventory />}
           {page === 'branches' && <Branches />}
           {page === 'quickSale' && <QuickSaleGrid />}
@@ -1410,6 +1411,7 @@ export default function App() {
           {page === 'audits' && <Audits />}
           {page === 'promotions' && <Promotions />}
           {page === 'purchases' && <Purchases />}
+          {page === 'reorder' && <Reorder onNavigate={(key) => navigate(key as NavPage)} />}
           {page === 'udhaar' && <Udhaar onNavigate={(key) => navigate(key as NavPage)} />}
           {page === 'returns' && <Returns />}
           {page === 'shifts' && <Shifts />}

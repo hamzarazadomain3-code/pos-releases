@@ -69,6 +69,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
     items: [
       { id: 'inventory', route: 'inventory', i18nKey: 'navigation.inventory', iconId: 'inventory', minRole: 'manager', shortcutAction: 'new_product', badgeId: 'inventory', mobilePinned: { manager: 2, owner: 2 } },
       { id: 'purchases', route: 'purchases', i18nKey: 'navigation.purchases', iconId: 'purchases', minRole: 'manager' },
+      { id: 'reorder', route: 'reorder', i18nKey: 'navigation.reorder', iconId: 'reorder', minRole: 'manager' },
       { id: 'transfers', route: 'transfers', i18nKey: 'navigation.transfers', iconId: 'transfers', minRole: 'manager', feature: 'multi_branch' },
       { id: 'audits', route: 'audits', i18nKey: 'navigation.audits', iconId: 'audits', minRole: 'manager', badgeId: 'audits' },
       { id: 'fifoStock', route: 'fifoStock', i18nKey: 'navigation.fifoStock', iconId: 'fifoStock', minRole: 'manager' },

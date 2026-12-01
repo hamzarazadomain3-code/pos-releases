@@ -45,6 +45,8 @@
     "test:serials": "npm run build:main && electron scripts/test_serials.cjs",
     "test:saleSettingsDrawer": "npm run build:main && electron scripts/test_saleSettingsDrawer.cjs",
     "test:smartPo": "npm run build:main && node scripts/test_smartPo.cjs",
+    "test:reorderMath": "npm run build:main && node scripts/test_reorderMath.cjs",
+    "test:reorder": "npm run build:main && electron scripts/test_reorder.cjs",
     "test:utf8": "node scripts/test_mojibake.cjs",
     "test:ipcError": "npm run build:main && node scripts/test_ipcError.cjs",
     "test:timezone": "npm run build:main && node scripts/test_timezoneAudit.cjs",

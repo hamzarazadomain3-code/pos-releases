@@ -37,6 +37,7 @@ export type SidebarIconId =
   | 'shifts'
   | 'inventory'
   | 'purchases'
+  | 'reorder'
   | 'transfers'
   | 'audits'
   | 'fifoStock'
@@ -101,6 +102,12 @@ export const SIDEBAR_ICON_SHAPES: Record<SidebarIconId, IconShape[]> = {
     { tag: 'path', attrs: { d: 'M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z' } },
     { tag: 'line', attrs: { x1: 3, y1: 6, x2: 21, y2: 6 } },
     { tag: 'path', attrs: { d: 'M16 10a4 4 0 0 1-8 0' } },
+  ],
+  // A refresh cycle — the reorder suggestions.
+  reorder: [
+    { tag: 'polyline', attrs: { points: '23 4 23 10 17 10' } },
+    { tag: 'polyline', attrs: { points: '1 20 1 14 7 14' } },
+    { tag: 'path', attrs: { d: 'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15' } },
   ],
   // Two arrows, one each way — a transfer between places.
   transfers: [

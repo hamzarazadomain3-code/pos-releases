@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Bar,
   BarChart,
@@ -14,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { DailyStats, DailyTrendRowSimple, HourlyTrendRow, TopProductRow } from '../../../shared/types';
+import type { DailyStats, DailyTrendRowSimple, HourlyTrendRow, NavPage, TopProductRow } from '../../../shared/types';
 import {
   sumCashCollected,
   sumPayables,
@@ -176,7 +177,8 @@ const KPI_SHADOWS = {
   expiring: '0 4px 12px rgba(245, 158, 11, 0.25)',
 };
 
-export default function Dashboard() {
+export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage) => void }) {
+  const { t } = useTranslation();
   const [salesData, setSalesData] = useState<(HourlyTrendRow | DailyTrendRowSimple)[]>([]);
   const [topProducts, setTopProducts] = useState<TopProductRow[]>([]);
   const [dailyStats, setDailyStats] = useState<DailyStats>({
@@ -196,6 +198,7 @@ export default function Dashboard() {
   const [paymentOutAmount, setPaymentOutAmount] = useState(0);
   const [payableBalance, setPayableBalance] = useState(0);
   const [receivableBalance, setReceivableBalance] = useState(0);
+  const [reorderCount, setReorderCount] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [period, setPeriod] = useState<'today' | 'week' | 'month'>('today');
   const periodLabel = period === 'today' ? 'Today' : period === 'week' ? 'This Week' : 'This Month';
@@ -217,7 +220,7 @@ export default function Dashboard() {
       const trendPromise = selectedPeriod === 'today'
         ? window.api.reports.getDailySalesTrend(from, to)
         : window.api.reports.getDailySalesTrendDaily(from, to);
-      const [trendRaw, top, lowStock, inventory, parties, periodReturns, cashSales, suppliers, expiring, salesAnalysis, expenseSummary] = await Promise.all([
+      const [trendRaw, top, lowStock, inventory, parties, periodReturns, cashSales, suppliers, expiring, salesAnalysis, expenseSummary, reorderCountRaw] = await Promise.all([
         trendPromise,
         window.api.reports.getTopProducts(5, from, to),
         window.api.inventory.lowStock().catch(() => []),
@@ -229,6 +232,7 @@ export default function Dashboard() {
         window.api.reports.expiringSoon(30).catch(() => []),
         window.api.reports.getSalesAnalysis(from, to).catch(() => ({ summary: { total_sales: 0, bill_count: 0, avg_bill: 0 } })),
         window.api.expenses.summary(from, to).catch(() => ({ total: 0 })),
+        window.api.reorder?.count?.().catch(() => 0) ?? Promise.resolve(0),
       ]);
 
       const trend = trendRaw as (HourlyTrendRow | DailyTrendRowSimple)[];
@@ -263,6 +267,7 @@ export default function Dashboard() {
 
       setTodayExpenses(expenseSummary?.total ?? 0);
       setPaymentOutAmount(expenseSummary?.total ?? 0);
+      setReorderCount(Number(reorderCountRaw) || 0);
 
       setLoaded(true);
     } catch (e) {
@@ -326,6 +331,24 @@ export default function Dashboard() {
           </button>
         ))}
       </div>
+
+      {reorderCount > 0 && (
+        <div
+          className="notice"
+          role="button"
+          tabIndex={0}
+          style={{ cursor: 'pointer', borderLeft: '4px solid #f59e0b', marginBottom: 12 }}
+          onClick={() => onNavigate?.('reorder')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onNavigate?.('reorder');
+            }
+          }}
+        >
+          {t('reorder.dashboardBanner', { count: reorderCount })}
+        </div>
+      )}
 
       {/* Row 1: Sales & Revenue Metrics (Green) */}
       <div className="billten-kpi-grid-row1" data-guide-id="dashboard.today">
