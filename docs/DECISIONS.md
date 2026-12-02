@@ -1083,3 +1083,34 @@ Status becomes `terminated` so payroll history and attendance keep a name.
 
 ### D101 — Salary structures cannot be deleted while referenced
 Refuse delete if any employee has `salary_structure_id = id`.
+
+---
+
+## Phase G (Themes, Dark Mode, UI Polish) — 2026-12-02
+
+### D102 — Design tokens in `tokens.css`
+Single source of truth for all visual values (colors, spacing, radii, shadows, typography, sidebar, density, high-contrast, RTL, print). Components MUST use these variables.
+
+### D103 — Theme via `[data-theme="light|dark"]` on `<html>`
+Dark mode is a CSS override, not a React re-render. No flash, no re-mount.
+
+### D104 — Density via `[density="compact|comfortable"]` on `<html>`
+Multiplies the spacing scale (0.75 / 1). Global only; no per-component override yet.
+
+### D105 — High-contrast via `[data-high-contrast="true"]`
+Removes shadows, bumps borders to `currentColor`. Functional but palette could be refined.
+
+### D106 — RTL via `[dir="rtl"]`
+Logical properties used where needed; CSS handles direction.
+
+### D107 — Print media forces light theme
+Receipts/invoices never dark; `@media print` resets to light tokens.
+
+### D108 — Admin `theme` = default; user `localStorage` wins
+Owner sets shop default; each user can override. Persisted in `user_theme`.
+
+### D109 — Font size from admin `font_size`
+Applied to `document.documentElement.style.fontSize`.
+
+### D110 — Compatibility aliases for legacy variable names
+`--primary`, `--bg`, `--text`, `--muted`, `--border`, `--danger`, `--warn`, `--ok`, `--shadow-*`, `--gradient-*`, `--sidebar-w` map to new tokens so existing `styles.css` works without rewrite.

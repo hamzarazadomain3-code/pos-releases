@@ -1,8 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import './tokens.css';
 import './styles.css';
 import './i18n';
+import { ThemeProvider } from './context/ThemeContext';
 
 /**
  * Phase F (D99) — errors that no React boundary can see (event handlers,
@@ -30,6 +32,8 @@ window.addEventListener('unhandledrejection', (event) => {
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
-    <App />
+    <ThemeProvider>
+      <App />
+    </ThemeProvider>
   </React.StrictMode>
 );

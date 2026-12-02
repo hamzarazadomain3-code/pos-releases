@@ -862,20 +862,21 @@ export default function App() {
         const settings = await window.api.admin.settings.getAll();
         if (!mounted || !settings) return;
 
-        // Theme (dark/light)
-        const theme = settings.theme || 'light';
-        document.body.classList.remove('theme-dark', 'theme-light');
-        document.body.classList.add(`theme-${theme}`);
+        // Theme (dark/light) — admin setting is the DEFAULT; user choice in localStorage wins
+        const adminTheme = (settings.theme as 'light' | 'dark') || 'light';
+        const userTheme = localStorage.getItem('user_theme') as 'light' | 'dark' | null;
+        const effectiveTheme = userTheme ?? adminTheme;
+        document.documentElement.dataset.theme = effectiveTheme;
 
-        // Primary color
+        // Primary color from admin settings
         const primaryColor = settings.primary_color;
         if (primaryColor) {
-          document.documentElement.style.setProperty('--primary', primaryColor);
+          document.documentElement.style.setProperty('--color-primary', primaryColor);
           const darker = adjustColor(primaryColor, -20);
-          document.documentElement.style.setProperty('--primary-dark', darker);
+          document.documentElement.style.setProperty('--color-primary-hover', darker);
         }
 
-        // Font size
+        // Font size from admin settings
         const fontSize = settings.font_size || 'normal';
         const sizeMap: Record<string, string> = { small: '12px', normal: '14px', large: '16px' };
         document.documentElement.style.fontSize = sizeMap[fontSize] || '14px';
@@ -890,12 +891,7 @@ export default function App() {
         initCurrency().catch(() => undefined);
 
         // Wallpaper
-        // The supplied brand artwork is the app's DEFAULT wallpaper: it shows on
-        // every screen until the owner picks their own in Admin -> System
-        // Settings -> Background Wallpaper.
-        // Always reset body opacity (old bug set it to 0, making body invisible)
         document.body.style.opacity = '1';
-        // The wallpaper: the shop's own one, or the app's default artwork.
         applyWallpaper(settings);
       } catch {
         // Admin settings may not exist yet on first run
