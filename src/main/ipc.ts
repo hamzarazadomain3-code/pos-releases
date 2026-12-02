@@ -220,6 +220,21 @@ import {
   unlockRun as unlockPayrollRun,
 } from './services/payroll';
 import { previewPayslip, printPayslip } from './services/payslipPrinting';
+import {
+  convertCurrency,
+  createCurrency,
+  deleteCurrency,
+  getCurrencySettings,
+  getCurrencySymbol,
+  getBaseCurrency,
+  isMultiCurrencyEnabled,
+  listCurrencies,
+  listExchangeRates,
+  setBaseCurrency,
+  setExchangeRate,
+  updateCurrency,
+  updateCurrencySettings,
+} from './services/currency';
 import { logError } from './logger';
 import {
   buildVerificationUrl,
@@ -1177,6 +1192,65 @@ export function registerIpcHandlers(): void {
     requirePhaseHOwner();
     disposeCustomerDisplay();
     return true;
+  });
+
+  // ── Phase I — Multi-Currency (behind setting, OFF by default) ─────────────
+  // All owner-gated (only the owner manages currencies and rates).
+  const requireCurrencyOwner = (): void => {
+    if (!can('owner')) throw new Error('Only the owner can manage currencies and exchange rates');
+  };
+  handle('currency:list', () => {
+    requireCurrencyOwner();
+    return listCurrencies();
+  });
+  handle('currency:create', (_e, input) => {
+    requireCurrencyOwner();
+    return createCurrency(input);
+  });
+  handle('currency:update', (_e, code: string, input) => {
+    requireCurrencyOwner();
+    return updateCurrency(code, input);
+  });
+  handle('currency:delete', (_e, code: string) => {
+    requireCurrencyOwner();
+    return deleteCurrency(code);
+  });
+  handle('currency:setBase', (_e, code: string) => {
+    requireCurrencyOwner();
+    return setBaseCurrency(code);
+  });
+  handle('currency:rates', (_e, from?: string, to?: string, date?: string) => {
+    requireCurrencyOwner();
+    return listExchangeRates(from, to, date);
+  });
+  handle('currency:setRate', (_e, input) => {
+    requireCurrencyOwner();
+    return setExchangeRate(input);
+  });
+  handle('currency:convert', (_e, amount: number, from: string, to: string, date?: string) => {
+    requireCurrencyOwner();
+    const res = convertCurrency(amount, from, to, date);
+    if (!res) return { ok: false, message: 'No exchange rate found for the given currencies and date' };
+    return { ok: true, ...res };
+  });
+  handle('currency:settings', () => {
+    requireCurrencyOwner();
+    return getCurrencySettings();
+  });
+  handle('currency:updateSettings', (_e, input) => {
+    requireCurrencyOwner();
+    return updateCurrencySettings(input);
+  });
+  handle('currency:base', () => {
+    requireCurrencyOwner();
+    return { code: getBaseCurrency() };
+  });
+  handle('currency:symbol', (_e, code: string) => {
+    requireCurrencyOwner();
+    return { symbol: getCurrencySymbol(code) };
+  });
+  handle('currency:enabled', () => {
+    return { enabled: isMultiCurrencyEnabled() };
   });
 
   // ── Renderer crash logging (Phase F, D99) ───────────────────────────────

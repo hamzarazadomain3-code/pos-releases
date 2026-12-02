@@ -385,6 +385,23 @@ const bridge: PosBridge = {
     dispose: () => ipcRenderer.invoke('customer-display:dispose'),
   },
 
+  // Phase I — Multi-Currency (behind setting, OFF by default). Owner-gated in main.
+  currency: {
+    list: () => ipcRenderer.invoke('currency:list'),
+    create: (input) => ipcRenderer.invoke('currency:create', input),
+    update: (code: string, input) => ipcRenderer.invoke('currency:update', code, input),
+    delete: (code: string) => ipcRenderer.invoke('currency:delete', code),
+    setBase: (code: string) => ipcRenderer.invoke('currency:setBase', code),
+    rates: (from?: string, to?: string, date?: string) => ipcRenderer.invoke('currency:rates', from, to, date),
+    setRate: (input) => ipcRenderer.invoke('currency:setRate', input),
+    convert: (amount: number, from: string, to: string, date?: string) => ipcRenderer.invoke('currency:convert', amount, from, to, date),
+    settings: () => ipcRenderer.invoke('currency:settings'),
+    updateSettings: (input) => ipcRenderer.invoke('currency:updateSettings', input),
+    base: () => ipcRenderer.invoke('currency:base'),
+    symbol: (code: string) => ipcRenderer.invoke('currency:symbol', code),
+    enabled: () => ipcRenderer.invoke('currency:enabled'),
+  },
+
   /** Renderer crashes reach the rotating app log (Phase F, D99). */
   log: {
     rendererError: (message: string, stack?: string) =>

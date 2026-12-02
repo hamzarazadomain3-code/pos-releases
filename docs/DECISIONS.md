@@ -1142,3 +1142,31 @@ Fullscreen, frameless; receives cart/thankyou via IPC; HTML is standalone (no Re
 
 ### D118 — IPC handler idempotency
 `handle()` removes existing handler before registering; allows test re-registration without "second handler" error.
+
+---
+
+## Phase I (Multi-Currency) — 2026-12-02
+
+### D119 — Multi-currency is OFF by default
+`enable_multi_currency=false`; existing shops see no change; all amounts treated as base currency (PKR).
+
+### D120 — Base currency = PKR (book currency)
+Only one currency has `is_base=1`; all reports always in base currency; document stores `base_total_amount` at document rate.
+
+### D121 — Exchange rates are manual + date-based
+`exchange_rates` table: `from_code`, `to_code`, `rate` (1 from = X to), `date`, `source`; unique on (from,to,date); lookup uses rate on or before document date.
+
+### D122 — Cross-currency conversion via base
+`from -> base -> to`; if direct rate missing, falls back to cross rate via base; returns null if any leg missing.
+
+### D123 — Document stores currency snapshot
+Each document (sale, purchase, invoice, etc.) gets `currency_code`, `exchange_rate`, `base_total_amount` at creation time; rate never changes retroactively.
+
+### D124 — Existing documents implicitly PKR
+NULL `currency_code` = base currency; `exchange_rate` defaults 1; `base_total_amount` = original amount.
+
+### D125 — Owner-only management
+All currency/exchange rate/settings IPC channels guarded by `can('owner')`; no manager/cashier access.
+
+### D126 — Currency decimals configurable
+`currency_decimals` setting (default 2) for display of non-base currencies; base currency always uses 2 decimals for money math.

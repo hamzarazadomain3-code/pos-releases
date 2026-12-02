@@ -402,6 +402,53 @@ export interface PaymentBatchItemRow {
 
 export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'reorder' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'labelStudio' | 'hr';
 
+/** ──────────────────────────────────────────────────────────────────────────
+ * Phase I — Multi-Currency types
+ * ────────────────────────────────────────────────────────────────────────── */
+
+export interface Currency {
+  code: string;           // ISO 4217, e.g. "PKR", "USD"
+  name: string;           // "Pakistani Rupee"
+  symbol: string;         // "Rs", "$"
+  decimals: number;       // display decimals (usually 2)
+  is_base: 0 | 1;         // only ONE currency has is_base = 1
+  display_order: number;  // for UI ordering
+  is_active: 0 | 1;
+}
+
+export interface CurrencyInput {
+  code: string;
+  name: string;
+  symbol: string;
+  decimals?: number;
+  is_active?: 0 | 1;
+  display_order?: number;
+}
+
+export interface ExchangeRate {
+  id: number;
+  from_code: string;
+  to_code: string;
+  rate: number;           // 1 from_code = rate to_code
+  date: string;           // YYYY-MM-DD
+  source: string;         // 'manual' | 'sbi' | 'nbp' | etc.
+  created_at: string;
+}
+
+export interface ExchangeRateInput {
+  from_code: string;
+  to_code: string;
+  rate: number;
+  date: string;
+  source?: string;
+}
+
+export interface CurrencySettings {
+  enable_multi_currency: 0 | 1;
+  base_currency: string;      // ISO code, e.g. "PKR"
+  currency_decimals: number;  // display decimals for non-base currencies
+}
+
 export type UserRole = 'owner' | 'manager' | 'cashier';
 
 export interface UserRow {
@@ -2465,6 +2512,23 @@ export interface PosBridge {
     clear: () => Promise<boolean>;
     isEnabled: () => Promise<boolean>;
     dispose: () => Promise<void>;
+  };
+
+  // ── Phase I — Multi-Currency (behind setting, OFF by default) ──
+  currency: {
+    list: () => Promise<Currency[]>;
+    create: (input: CurrencyInput) => Promise<{ ok: boolean; id?: string; message?: string }>;
+    update: (code: string, input: Partial<CurrencyInput>) => Promise<{ ok: boolean; message?: string }>;
+    delete: (code: string) => Promise<{ ok: boolean; message?: string }>;
+    setBase: (code: string) => Promise<{ ok: boolean; message?: string }>;
+    rates: (from?: string, to?: string, date?: string) => Promise<ExchangeRate[]>;
+    setRate: (input: ExchangeRateInput) => Promise<{ ok: boolean; message?: string }>;
+    convert: (amount: number, from: string, to: string, date?: string) => Promise<{ amount: number; rate: number }>;
+    settings: () => Promise<CurrencySettings>;
+    updateSettings: (input: Partial<CurrencySettings>) => Promise<{ ok: boolean; message?: string }>;
+    base: () => Promise<{ code: string }>;
+    symbol: (code: string) => Promise<{ symbol: string }>;
+    enabled: () => Promise<{ enabled: boolean }>;
   };
 
   /** Renderer crashes reach the rotating file log (Phase F, D99). */
