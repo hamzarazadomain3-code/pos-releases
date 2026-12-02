@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { PosBridge, PrintSaleOptions, PrintPreviewLabels, BackupSchedule } from '../shared/types';
+import type { PosBridge, PrintSaleOptions, PrintPreviewLabels, BackupSchedule, CurrencyInput, CurrencySettings, ExchangeRateInput } from '../shared/types';
 
 const bridge: PosBridge = {
   app: {
@@ -388,18 +388,41 @@ const bridge: PosBridge = {
   // Phase I — Multi-Currency (behind setting, OFF by default). Owner-gated in main.
   currency: {
     list: () => ipcRenderer.invoke('currency:list'),
-    create: (input) => ipcRenderer.invoke('currency:create', input),
-    update: (code: string, input) => ipcRenderer.invoke('currency:update', code, input),
+    create: (input: CurrencyInput) => ipcRenderer.invoke('currency:create', input),
+    update: (code: string, input: Partial<CurrencyInput>) => ipcRenderer.invoke('currency:update', code, input),
     delete: (code: string) => ipcRenderer.invoke('currency:delete', code),
     setBase: (code: string) => ipcRenderer.invoke('currency:setBase', code),
     rates: (from?: string, to?: string, date?: string) => ipcRenderer.invoke('currency:rates', from, to, date),
-    setRate: (input) => ipcRenderer.invoke('currency:setRate', input),
+    setRate: (input: ExchangeRateInput) => ipcRenderer.invoke('currency:setRate', input),
     convert: (amount: number, from: string, to: string, date?: string) => ipcRenderer.invoke('currency:convert', amount, from, to, date),
     settings: () => ipcRenderer.invoke('currency:settings'),
-    updateSettings: (input) => ipcRenderer.invoke('currency:updateSettings', input),
+    updateSettings: (input: Partial<CurrencySettings>) => ipcRenderer.invoke('currency:updateSettings', input),
     base: () => ipcRenderer.invoke('currency:base'),
     symbol: (code: string) => ipcRenderer.invoke('currency:symbol', code),
     enabled: () => ipcRenderer.invoke('currency:enabled'),
+  },
+
+  // Phase J — Restaurant Module (behind the `restaurant` feature toggle, OFF by default).
+  restaurant: {
+    enabled: () => ipcRenderer.invoke('restaurant:enabled'),
+    tables: () => ipcRenderer.invoke('restaurant:tables:list'),
+    createTable: (input: { name: string; zone?: string; capacity?: number; x?: number; y?: number }) => ipcRenderer.invoke('restaurant:tables:create', input),
+    updateTable: (id: number, input: { name?: string; zone?: string; capacity?: number; status?: string; x?: number; y?: number }) => ipcRenderer.invoke('restaurant:tables:update', id, input),
+    deleteTable: (id: number) => ipcRenderer.invoke('restaurant:tables:delete', id),
+    orders: (status?: string, tableId?: number) => ipcRenderer.invoke('restaurant:orders:list', status, tableId),
+    getOrder: (id: number) => ipcRenderer.invoke('restaurant:orders:get', id),
+    getOrderItems: (orderId: number) => ipcRenderer.invoke('restaurant:orders:items', orderId),
+    createOrder: (input: { table_id: number; customer_name?: string; customer_phone?: string; covers?: number }) => ipcRenderer.invoke('restaurant:orders:create', input),
+    addOrderItem: (orderId: number, input: { product_id: number; qty: number; price: number; unit?: string; discount_percent?: number; tax_percent?: number; modifier_notes?: string }) => ipcRenderer.invoke('restaurant:orders:addItem', orderId, input),
+    updateOrderStatus: (orderId: number, status: 'open' | 'held' | 'paid' | 'cancelled') => ipcRenderer.invoke('restaurant:orders:updateStatus', orderId, status),
+    payOrder: (orderId: number, payments: Array<{ mode: string; amount: number; reference?: string; tip_amount?: number }>) => ipcRenderer.invoke('restaurant:orders:pay', orderId, payments),
+    splitOrder: (fromOrderId: number, itemsToMove: Array<{ item_id: number; new_table_id: number }>) => ipcRenderer.invoke('restaurant:orders:split', fromOrderId, itemsToMove),
+    mergeOrders: (fromOrderId: number, toOrderId: number) => ipcRenderer.invoke('restaurant:orders:merge', fromOrderId, toOrderId),
+    kotTemplates: () => ipcRenderer.invoke('restaurant:kot:list'),
+    createKotTemplate: (input: { name: string; printer_key?: string; copies?: number; header_text?: string; footer_text?: string }) => ipcRenderer.invoke('restaurant:kot:create', input),
+    updateKotTemplate: (id: number, input: { name?: string; printer_key?: string; copies?: number; header_text?: string; footer_text?: string; show_modifiers?: 0 | 1; show_qty?: 0 | 1; show_table?: 0 | 1; show_time?: 0 | 1 }) => ipcRenderer.invoke('restaurant:kot:update', id, input),
+    deleteKotTemplate: (id: number) => ipcRenderer.invoke('restaurant:kot:delete', id),
+    printKot: (orderId: number, templateId?: number) => ipcRenderer.invoke('restaurant:kot:print', orderId, templateId),
   },
 
   /** Renderer crashes reach the rotating app log (Phase F, D99). */

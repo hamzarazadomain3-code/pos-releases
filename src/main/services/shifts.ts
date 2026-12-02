@@ -204,6 +204,9 @@ export function shiftTotals(shiftId: number): { cash_sales: number; cash_refunds
  * Phase 6, M6.C — a bulk collection round (the collector brings the money
  * back) and a supplier's refund both join the drawer. The rows live in the ONE
  * payments table with their `ref_type` and the shift they belong to.
+ *
+ * A table order's payment (Phase J) joins too: the guest paid at the table,
+ * so the money is in the till's drawer.
  */
 function shiftCashCollectedIn(shiftId: number): number {
   const db = getDb();
@@ -212,7 +215,7 @@ function shiftCashCollectedIn(shiftId: number): number {
       .prepare(
         `SELECT COALESCE(SUM(amount), 0) AS t FROM payments
           WHERE shift_id = ? AND LOWER(mode) = 'cash'
-            AND ref_type IN ('payment_in', 'purchase_return')`
+            AND ref_type IN ('payment_in', 'purchase_return', 'restaurant_order')`
       )
       .get(shiftId) as { t: number };
     const total = Number(row?.t ?? 0);

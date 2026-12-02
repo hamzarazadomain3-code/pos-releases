@@ -14,6 +14,7 @@ import { brandDisplayName, brandSubtitle, brandInitials, PRODUCT_NAME } from '@s
 import { sidebarIconShapes } from '@shared/sidebarIcons';
 import { languageToggleLabelKey, languageToggleTarget, roleLabelKey, userDisplayName, userInitials } from '@shared/sidebarFooter';
 import { badgeFor, BADGE_REFRESH_MS, type SidebarBadge } from '@shared/sidebarBadges';
+import { FEATURE_TOGGLED_EVENT } from '@shared/featureEvents';
 import { type AssistantBillCommand } from '@shared/assistant/billActions';
 import {
   DEFAULT_GROUP_STATE,
@@ -55,6 +56,7 @@ const CustomReports = lazy(() => import('./pages/CustomReports'));
 const FIFOStockReport = lazy(() => import('./pages/FIFOStockReport'));
 const StockLedger = lazy(() => import('./pages/StockLedger'));
 const HR = lazy(() => import('./pages/HR'));
+const Restaurant = lazy(() => import('./pages/Restaurant'));
 const LoginRecovery = lazy(() => import('./pages/LoginRecovery'));
 // One entry for label printing: Quick Labels (former Barcode Labels page) and the
 // Designer (former Label Studio) live behind a mode switch. See pages/Labels.tsx.
@@ -561,6 +563,8 @@ export default function App() {
   const [branchName, setBranchName] = useState<string | null>(null);
   const [sessionRestoring, setSessionRestoring] = useState(true);
   const [multiBranch, setMultiBranch] = useState(false);
+  /** Phase J — the restaurant module is OFF until the owner switches it on. */
+  const [restaurantOn, setRestaurantOn] = useState(false);
   const [sessionTimeoutMinutes, setSessionTimeoutMinutes] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState<'self' | 'support' | null>(null);
@@ -600,11 +604,11 @@ export default function App() {
    for (const group of SIDEBAR_GROUPS) labels[group.i18nKey] = t(group.i18nKey, group.i18nKey);
    return buildSidebar({
      role: user?.role,
-     features: { multi_branch: multiBranch },
+     features: { multi_branch: multiBranch, restaurant: restaurantOn },
      language: i18n.language === 'ur' ? 'ur' : 'en',
      labels,
    });
- }, [user?.role, multiBranch, i18n.language, t]);
+ }, [user?.role, multiBranch, restaurantOn, i18n.language, t]);
 
  // The flat list the keyboard layer and the page search use — the SAME items.
  // The footer: the name and the letters in the little avatar.
@@ -766,10 +770,13 @@ export default function App() {
   useEffect(() => {
     if (!user) {
       setMultiBranch(false);
+      setRestaurantOn(false);
       setSessionTimeoutMinutes(0);
       return;
     }
     window.api.admin.features.isEnabled('multi_branch').then(setMultiBranch).catch(() => setMultiBranch(false));
+    // Phase J — the restaurant module is OFF until the owner switches it on.
+    window.api.admin.features.isEnabled('restaurant').then(setRestaurantOn).catch(() => setRestaurantOn(false));
     window.api.auth.getSecurityPolicy().then((p) => setSessionTimeoutMinutes(p.session_timeout_minutes || 0)).catch(() => undefined);
   }, [user]);
 
@@ -924,7 +931,7 @@ export default function App() {
   // palette, not by a shortcut, not by a deep link.
   const navigate = useCallback(
     (next: NavPage) => {
-      if (!canOpenRoute(user?.role, next, { multi_branch: multiBranch })) {
+      if (!canOpenRoute(user?.role, next, { multi_branch: multiBranch, restaurant: restaurantOn })) {
         setGuardNotice('You do not have access to that page.');
         window.setTimeout(() => setGuardNotice(null), 2500);
         return false;
@@ -934,7 +941,7 @@ export default function App() {
       setSidebarOpen(false);
       return true;
     },
-    [user?.role, multiBranch]
+    [user?.role, multiBranch, restaurantOn]
   );
 
   // ── The landing page after a login ───────────────────────────────────────
@@ -945,6 +952,7 @@ export default function App() {
   const resolveLanding = useCallback(async (role: string): Promise<NavPage> => {
     let setting = '';
     let multiBranch = false;
+    let restaurantOn = false;
     try {
       const s = await window.api.settings.getAll();
       setting = s.page_after_login ?? '';
@@ -956,7 +964,12 @@ export default function App() {
     } catch {
       multiBranch = false;
     }
-    const allowed = buildSidebar({ role, features: { multi_branch: multiBranch } }).flatMap((g) =>
+    try {
+      restaurantOn = await window.api.admin.features.isEnabled('restaurant');
+    } catch {
+      restaurantOn = false;
+    }
+    const allowed = buildSidebar({ role, features: { multi_branch: multiBranch, restaurant: restaurantOn } }).flatMap((g) =>
       g.items.map((i) => i.route)
     );
     const decision = landingPageFor({
@@ -1006,12 +1019,30 @@ export default function App() {
     // Safety net for a page that is no longer permitted (a role change, a
     // feature toggle being switched off). The guard above refuses the route
     // in the first place; this catches the page that was already open.
-    if (user && !canOpenRoute(user.role, page, { multi_branch: multiBranch })) setPage('billing');
+    if (user && !canOpenRoute(user.role, page, { multi_branch: multiBranch, restaurant: restaurantOn })) setPage('billing');
     const savedLang = localStorage.getItem('language') || 'en';
     if (i18n.language !== savedLang) {
       i18n.changeLanguage(savedLang);
     }
-  }, [user, page, multiBranch, i18n.language]);
+  }, [user, page, multiBranch, restaurantOn, i18n.language]);
+
+  // A feature toggle changed in Admin — the menu must follow it AT ONCE (the
+  // Admin panel promises "changes take effect immediately"). The flags are
+  // otherwise read once per session, so a module the owner had just switched
+  // on would only appear in the menu after the next sign-in.
+  useEffect(() => {
+    const refresh = (e: Event) => {
+      const name = (e as CustomEvent<{ name?: string }>).detail?.name;
+      if (name === 'multi_branch') {
+        window.api.admin.features.isEnabled('multi_branch').then(setMultiBranch).catch(() => undefined);
+      }
+      if (name === 'restaurant') {
+        window.api.admin.features.isEnabled('restaurant').then(setRestaurantOn).catch(() => undefined);
+      }
+    };
+    window.addEventListener(FEATURE_TOGGLED_EVENT, refresh);
+    return () => window.removeEventListener(FEATURE_TOGGLED_EVENT, refresh);
+  }, []);
 
   // Remember the last page — the "Last page" landing choice needs it.
   useEffect(() => {
@@ -1390,6 +1421,7 @@ export default function App() {
           {page === 'settings' && <Settings />}
           {page === 'users' && <Users />}
           {page === 'hr' && <HR />}
+          {page === 'restaurant' && <Restaurant />}
           {page === 'admin' && <AdminPanel onNavigate={(key) => navigate(key as NavPage)} />}
           </Suspense>
         </PageBoundary>

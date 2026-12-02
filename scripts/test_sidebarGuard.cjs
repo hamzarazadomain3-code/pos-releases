@@ -19,7 +19,7 @@ const ALL_ROUTES = [
   'dashboard', 'billing', 'inventory', 'audits', 'promotions', 'purchases', 'udhaar',
   'returns', 'shifts', 'reports', 'settings', 'users', 'barcode', 'admin', 'quotations',
   'invoiceAdmin', 'branches', 'quickSale', 'transfers', 'expenses', 'commissions',
-  'customReports', 'fifoStock', 'stockLedger', 'labelStudio', 'hr',
+  'customReports', 'fifoStock', 'stockLedger', 'labelStudio', 'hr', 'restaurant',
 ];
 
 const ROLES = ['owner', 'manager', 'cashier', 'inventory_manager', '', 'nobody'];
@@ -119,6 +119,10 @@ check('an owner is refused Branches without multi_branch', canOpenRoute('owner',
 check('an owner is refused Transfers without multi_branch', canOpenRoute('owner', 'transfers') === false);
 check('an owner may open Branches with multi_branch', canOpenRoute('owner', 'branches', { multi_branch: true }) === true);
 check('an owner may open Transfers with multi_branch', canOpenRoute('owner', 'transfers', { multi_branch: true }) === true);
+// Phase J — the restaurant module is behind its own toggle.
+check('an owner is refused Restaurant without the toggle', canOpenRoute('owner', 'restaurant') === false);
+check('an owner may open Restaurant with the toggle', canOpenRoute('owner', 'restaurant', { restaurant: true }) === true);
+check('a manager is refused Restaurant even with the toggle', canOpenRoute('manager', 'restaurant', { restaurant: true }) === false);
 
 // ── Routes with no menu button ─────────────────────────────────────────────
 section('A route with no menu button is not openable through navigation');
@@ -154,11 +158,14 @@ check('an unknown role is refused every route', true);
 // ── The guard covers every route the menu knows ────────────────────────────
 section('The guard covers every route in the menu');
 const menuRoutes = sidebarRoutes();
-// 25 menu items; the 26th NavPage route ('barcode') is deliberately not in the menu.
-check('the menu holds 26 items', menuRoutes.length === 26, String(menuRoutes.length));
+// 26 menu items; the 27th NavPage route ('barcode') is deliberately not in the menu.
+// (Phase J added the feature-gated 'restaurant' page.)
+check('the menu holds 27 items', menuRoutes.length === 27, String(menuRoutes.length));
 check(
   'the guard knows every menu route',
-  menuRoutes.every((r) => canOpenRoute('owner', r, { multi_branch: true }) === true)
+  // The features map must switch the feature-gated pages ON, or the guard
+  // (correctly) refuses a page the menu hides.
+  menuRoutes.every((r) => canOpenRoute('owner', r, { multi_branch: true, restaurant: true }) === true)
 );
 check(
   'the guard and the menu have the same number of routes',

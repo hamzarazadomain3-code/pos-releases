@@ -55,6 +55,7 @@ export type SidebarIconId =
   | 'settings'
   | 'users'
   | 'hr'
+  | 'restaurant'
   | 'admin';
 
 /**
@@ -225,6 +226,13 @@ export const SIDEBAR_ICON_SHAPES: Record<SidebarIconId, IconShape[]> = {
   // A shield — the admin panel.
   admin: [
     { tag: 'path', attrs: { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' } },
+  ],
+  // A table with two covers — the restaurant floor plan.
+  restaurant: [
+    { tag: 'rect', attrs: { x: 3, y: 5, width: 18, height: 8, rx: 2 } },
+    { tag: 'line', attrs: { x1: 12, y1: 5, x2: 12, y2: 13 } },
+    { tag: 'circle', attrs: { cx: 7, cy: 18, r: 2 } },
+    { tag: 'circle', attrs: { cx: 17, cy: 18, r: 2 } },
   ],
 };
 

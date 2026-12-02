@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import './tokens.css';
 import './styles.css';
+import './restaurant.css';
 import './i18n';
 import { ThemeProvider } from './context/ThemeContext';
 

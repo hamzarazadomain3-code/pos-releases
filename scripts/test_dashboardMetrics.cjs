@@ -53,21 +53,46 @@ function close(actual, expected, tolerance = 0.005) {
   return Math.abs(Number(actual) - Number(expected)) <= tolerance;
 }
 
-/** A calendar day (YYYY-MM-DD) in the shop's timezone. */
+/**
+ * A calendar day (YYYY-MM-DD) in the shop's timezone.
+ *
+ * The formatter is CACHED: the performance section below formats a date for
+ * every one of the 100,000 seeded bills, and building a fresh
+ * `Intl.DateTimeFormat` each time made the seeding 3.5x slower.
+ */
+const _dayFormatters = new Map();
 function localDay(date, timeZone) {
-  const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
+  let fmt = _dayFormatters.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    _dayFormatters.set(timeZone, fmt);
+  }
   return fmt.format(date);
 }
 
+/** The shop's timezone (the app's default is Asia/Karachi). */
+let SHOP_TZ = 'Asia/Karachi';
+
+/**
+ * An ISO instant that falls on the requested shop day.
+ *
+ * The shop's day boundary is its OWN timezone, so the helper must not simply
+ * subtract 24 hours in UTC: between 00:00 and 17:00 in Karachi the "yesterday"
+ * it produced landed on the day BEFORE yesterday, and every yesterday-card
+ * assertion failed. The instant is now anchored to the shop's calendar day.
+ */
 function isoDaysAgo(days, hours = 12) {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() - days);
-  d.setUTCHours(hours, 0, 0, 0);
+  const target = new Date(Date.now() - days * 86400000);
+  const day = localDay(target, SHOP_TZ);
+  // An hour in UTC that is still the SAME shop day (any timezone up to ±12).
+  const hour = Math.min(12, Math.max(0, hours));
+  let d = new Date(`${day}T${String(hour).padStart(2, '0')}:00:00.000Z`);
+  if (localDay(d, SHOP_TZ) !== day) d = new Date(`${day}T00:00:00.000Z`);
   return d.toISOString();
 }
 
@@ -87,6 +112,7 @@ async function run() {
   auth.setSessionUser(1); // the seeded owner
 
   const shopTz = settings.getSetting('shop_timezone') || 'Asia/Karachi';
+  SHOP_TZ = shopTz;
   const today = localDay(new Date(), shopTz);
   const yesterday = localDay(new Date(Date.now() - 86400000), shopTz);
 

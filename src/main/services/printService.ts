@@ -233,13 +233,20 @@ export function closeAllPrintWindows(): number {
 //  PRINTERS
 // ═══════════════════════════════════════════════════════════════════
 
-export type PrinterKey = 'receipt' | 'invoice' | 'label' | 'drawer';
+/**
+ * The printer slots.
+ *
+ * `kitchen` (Phase J) is the kitchen printer of a restaurant: the Kitchen
+ * Order Ticket goes there, never onto the till's receipt roll.
+ */
+export type PrinterKey = 'receipt' | 'invoice' | 'label' | 'drawer' | 'kitchen';
 
 export const PRINTER_SETTING_KEYS: Record<PrinterKey, string> = {
   receipt: 'receipt_printer',
   invoice: 'invoice_printer',
   label: 'label_printer',
   drawer: 'drawer_printer',
+  kitchen: 'kitchen_printer',
 };
 
 /** Physical paper actually loaded in each printer — this is a machine fact, not a template choice. */

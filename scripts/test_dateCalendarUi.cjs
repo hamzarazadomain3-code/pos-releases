@@ -287,6 +287,25 @@ async function run() {
     return null;
   };
 
+  /**
+   * The calendar opens on the month of the FIELD's value — a behaviour this
+   * suite asserts ("reopening shows the month of the picked date"). So a day
+   * the test wants can live in another month than the one on screen (the
+   * typed 23/11/2026 put the popup on November, and the 15th of December is
+   * not on November's grid). Page to the day, the way a user would.
+   */
+  async function pageToDay(iso) {
+    for (let i = 0; i < 6; i++) {
+      if (await js(`window.__cal.dayExists('${iso}')`)) return true;
+      await js("window.__cal.click('[data-testid=\"datecal-next\"]')");
+      await waitUntil("window.__cal.exists('.datecal')", 'the calendar to page forward', 10000);
+      if (await js(`window.__cal.dayExists('${iso}')`)) return true;
+      await js("window.__cal.click('[data-testid=\"datecal-prev\"]')");
+      await waitUntil("window.__cal.exists('.datecal')", 'the calendar to page back', 10000);
+    }
+    return await js(`window.__cal.dayExists('${iso}')`);
+  }
+
   console.log('=== Rokar POS - the date picker (end-to-end UI) ===');
 
   win = new BrowserWindow({
@@ -451,6 +470,7 @@ async function run() {
   // The calendar's own pick, right before saving.
   await js("window.__cal.click('[data-testid=\"po-expected-date\"]')");
   await waitUntil("window.__cal.exists('.datecal')", 'the calendar before saving', 10000);
+  check('the calendar can be paged to the picked day', await pageToDay(midIso));
   await js(`window.__cal.click('[data-testid="datecal-day-${midIso}"]')`);
   await waitUntil("!window.__cal.exists('.datecal')", 'the popup to close', 10000);
   const createDisabled = await js("document.querySelector('[data-testid=\"po-create\"]')?.disabled");
@@ -485,6 +505,7 @@ async function run() {
   check('the Expenses From field opened a calendar too', true);
   const expTitle = await js("window.__cal.textOf('[data-testid=\"datecal-title\"]')");
   check('its title is a real month label', /^[A-Za-z]+ \d{4}$/.test(String(expTitle)), String(expTitle));
+  check('the calendar can be paged to the picked day', await pageToDay(midIso));
   await js(`window.__cal.click('[data-testid="datecal-day-${midIso}"]')`);
   await waitUntil("!window.__cal.exists('.datecal')", 'the calendar to close', 10000);
   const expShown = await js("window.__cal.valueOf('input[placeholder=\"From\"]')");

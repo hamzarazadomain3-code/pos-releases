@@ -400,7 +400,7 @@ export interface PaymentBatchItemRow {
   created_at: string;
 }
 
-export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'reorder' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'labelStudio' | 'hr';
+export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'reorder' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'labelStudio' | 'hr' | 'restaurant';
 
 /** ──────────────────────────────────────────────────────────────────────────
  * Phase I — Multi-Currency types
@@ -441,6 +441,76 @@ export interface ExchangeRateInput {
   rate: number;
   date: string;
   source?: string;
+}
+
+/** ──────────────────────────────────────────────────────────────────────────
+ * Phase J — Restaurant Module types
+ * ────────────────────────────────────────────────────────────────────────── */
+
+export interface TableRow {
+  id: number;
+  name: string;
+  zone: string | null;
+  capacity: number;
+  status: 'free' | 'occupied' | 'reserved' | 'dirty';
+  x: number;
+  y: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TableOrderRow {
+  id: number;
+  table_id: number;
+  table_name: string | null;
+  status: 'open' | 'held' | 'paid' | 'cancelled';
+  customer_name: string | null;
+  customer_phone: string | null;
+  covers: number;
+  subtotal: number;
+  discount_amount: number;
+  tax_amount: number;
+  service_charge_amount: number;
+  tip_amount: number;
+  total_amount: number;
+  created_by: number | null;
+  created_at: string;
+  updated_at: string;
+  paid_at: string | null;
+  paid_by: number | null;
+}
+
+export interface TableOrderItemRow {
+  id: number;
+  table_order_id: number;
+  product_id: number;
+  product_name: string;
+  unit: string | null;
+  qty: number;
+  price: number;
+  discount_percent: number;
+  discount_amount: number;
+  tax_percent: number;
+  tax_amount: number;
+  /** The tax is already inside the price (a tax group marked inclusive). */
+  tax_inclusive: number;
+  modifier_notes: string | null;
+  sort_order: number;
+}
+
+export interface KotTemplateRow {
+  id: number;
+  name: string;
+  printer_key: string | null;
+  copies: number;
+  header_text: string | null;
+  footer_text: string | null;
+  show_modifiers: 0 | 1;
+  show_qty: 0 | 1;
+  show_table: 0 | 1;
+  show_time: 0 | 1;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface CurrencySettings {
@@ -2051,6 +2121,8 @@ export interface PrinterSettingsSnapshot {
   receiptPrinter: string;
   invoicePrinter: string;
   labelPrinter: string;
+  /** Phase J — the kitchen printer slot (the Kitchen Order Ticket goes here). */
+  kitchenPrinter: string;
   receiptPaper: string;
   invoicePaper: string;
   labelPaper: string;
@@ -2529,6 +2601,29 @@ export interface PosBridge {
     base: () => Promise<{ code: string }>;
     symbol: (code: string) => Promise<{ symbol: string }>;
     enabled: () => Promise<{ enabled: boolean }>;
+  };
+
+  // ── Phase J — Restaurant Module (behind the `restaurant` feature toggle) ──
+  restaurant: {
+    enabled: () => Promise<{ enabled: boolean }>;
+    tables: () => Promise<TableRow[]>;
+    createTable: (input: { name: string; zone?: string; capacity?: number; x?: number; y?: number }) => Promise<{ ok: boolean; id?: number; message?: string }>;
+    updateTable: (id: number, input: { name?: string; zone?: string; capacity?: number; status?: string; x?: number; y?: number }) => Promise<{ ok: boolean; message?: string }>;
+    deleteTable: (id: number) => Promise<{ ok: boolean; message?: string }>;
+    orders: (status?: string, tableId?: number) => Promise<TableOrderRow[]>;
+    getOrder: (id: number) => Promise<TableOrderRow | null>;
+    getOrderItems: (orderId: number) => Promise<TableOrderItemRow[]>;
+    createOrder: (input: { table_id: number; customer_name?: string; customer_phone?: string; covers?: number }) => Promise<{ ok: boolean; id?: number; message?: string }>;
+    addOrderItem: (orderId: number, input: { product_id: number; qty: number; price: number; unit?: string; discount_percent?: number; tax_percent?: number; modifier_notes?: string }) => Promise<{ ok: boolean; id?: number; message?: string }>;
+    updateOrderStatus: (orderId: number, status: 'open' | 'held' | 'paid' | 'cancelled') => Promise<{ ok: boolean; message?: string }>;
+    payOrder: (orderId: number, payments: Array<{ mode: string; amount: number; reference?: string; tip_amount?: number }>) => Promise<{ ok: boolean; message?: string }>;
+    splitOrder: (fromOrderId: number, itemsToMove: Array<{ item_id: number; new_table_id: number }>) => Promise<{ ok: boolean; newOrderId?: number; message?: string }>;
+    mergeOrders: (fromOrderId: number, toOrderId: number) => Promise<{ ok: boolean; message?: string }>;
+    kotTemplates: () => Promise<KotTemplateRow[]>;
+    createKotTemplate: (input: { name: string; printer_key?: string; copies?: number; header_text?: string; footer_text?: string }) => Promise<{ ok: boolean; id?: number; message?: string }>;
+    updateKotTemplate: (id: number, input: { name?: string; printer_key?: string; copies?: number; header_text?: string; footer_text?: string; show_modifiers?: 0 | 1; show_qty?: 0 | 1; show_table?: 0 | 1; show_time?: 0 | 1 }) => Promise<{ ok: boolean; message?: string }>;
+    deleteKotTemplate: (id: number) => Promise<{ ok: boolean; message?: string }>;
+    printKot: (orderId: number, templateId?: number) => Promise<{ ok: boolean; message?: string; html?: string }>;
   };
 
   /** Renderer crashes reach the rotating file log (Phase F, D99). */

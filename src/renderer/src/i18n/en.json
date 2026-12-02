@@ -398,7 +398,8 @@
     "stockLedger": "Stock Transaction Ledger",
     "labelStudio": "Label Studio",
     "admin": "Admin Panel",
-    "hr": "Staff & Payroll"
+    "hr": "Staff & Payroll",
+    "restaurant": "Restaurant"
   },
   "sidebarGroups": {
     "daily": "Daily work",
@@ -1174,6 +1175,118 @@
       "printA4": "Print A4",
       "print80": "Print 80mm",
       "statusNote": "A draft can be recalculated; a locked run is frozen; a posted run has already created the expense."
+    }
+  },
+  "restaurant": {
+    "title": "Restaurant",
+    "hint": "Tables, table orders and kitchen tickets",
+    "floor": {
+      "title": "Floor plan",
+      "pick": "Pick a table to see its order"
+    },
+    "table": {
+      "add": "Add table",
+      "edit": "Edit table",
+      "delete": "Delete table",
+      "name": "Table name",
+      "zone": "Zone",
+      "capacity": "Seats",
+      "covers": "Covers",
+      "none": "No tables yet — add the first one.",
+      "saved": "Table saved",
+      "deleted": "Table deleted",
+      "markClean": "Mark as clean",
+      "saveFailed": "The table could not be saved",
+      "deleteFailed": "The table could not be deleted",
+      "status": {
+        "free": "Free",
+        "occupied": "Occupied",
+        "reserved": "Reserved",
+        "dirty": "Needs cleaning"
+      }
+    },
+    "order": {
+      "start": "Start order",
+      "created": "Order started",
+      "createFailed": "The order could not be started",
+      "guest": "Guest",
+      "phone": "Phone",
+      "item": "Item",
+      "add": "Add item",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "tax": "Tax",
+      "serviceCharge": "Service charge",
+      "tip": "Tip",
+      "total": "Total",
+      "due": "Amount due",
+      "mode": "Payment mode",
+      "pay": "Pay",
+      "paid": "Payment recorded",
+      "payFailed": "The payment could not be recorded",
+      "hold": "Hold",
+      "resume": "Resume",
+      "cancel": "Cancel order",
+      "split": "Split",
+      "splitOk": "The order was split",
+      "splitFailed": "The order could not be split",
+      "mergeWith": "Merge another order into this one",
+      "mergeOk": "The orders were merged",
+      "mergeFailed": "The orders could not be merged",
+      "pickOrder": "Pick an order",
+      "pickTable": "Pick a table",
+      "newTable": "Move to table",
+      "statusOk": "Order updated",
+      "statusFailed": "The order could not be updated",
+      "status": {
+        "open": "Open",
+        "held": "On hold",
+        "paid": "Paid",
+        "cancelled": "Cancelled"
+      }
+    },
+    "item": {
+      "add": "Add item",
+      "item": "Item",
+      "qty": "Qty",
+      "price": "Price",
+      "discount": "Discount %",
+      "tax": "Tax %",
+      "amount": "Amount",
+      "modifier": "Modifiers",
+      "modifierPlaceholder": "extra cheese, no onion",
+      "search": "Find a product",
+      "searchPlaceholder": "Type a name or a SKU",
+      "none": "No items yet",
+      "added": "Item added",
+      "addFailed": "The item could not be added"
+    },
+    "kot": {
+      "print": "Print KOT",
+      "printed": "Kitchen ticket sent",
+      "failed": "The kitchen ticket could not be printed",
+      "templates": "Kitchen ticket templates",
+      "name": "Template",
+      "printer": "Printer",
+      "copies": "Copies",
+      "header": "Header",
+      "none": "No templates yet"
+    },
+    "orders": {
+      "title": "Orders",
+      "table": "Table",
+      "status": "Status",
+      "guest": "Guest",
+      "covers": "Covers",
+      "total": "Total",
+      "time": "Opened",
+      "none": "No orders yet"
+    },
+    "mode": {
+      "cash": "Cash",
+      "card": "Card",
+      "easypaisa": "Easypaisa",
+      "jazzcash": "JazzCash"
     }
   }
 }

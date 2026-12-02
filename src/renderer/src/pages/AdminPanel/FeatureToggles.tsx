@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FeatureToggleRow } from '../../../../shared/types';
+import { FEATURE_TOGGLED_EVENT } from '@shared/featureEvents';
 import { formatDateAdmin } from '../../utils/dateUtils';
 
 export default function FeatureToggles() {
@@ -24,6 +25,9 @@ export default function FeatureToggles() {
     try {
       await window.api.admin.features.toggle(name);
       await load();
+      // The panel promises "changes take effect immediately": tell the app
+      // shell, so the menu (and an open module page) follows the switch now.
+      window.dispatchEvent(new CustomEvent(FEATURE_TOGGLED_EVENT, { detail: { name } }));
     } catch (e) {
       setNotice(e instanceof Error ? e.message : String(e));
     }

@@ -231,11 +231,15 @@ export function getBreakdown(shiftId: number): CashDrawerBreakdown {
   // The cash that came INTO the shop during this shift (Phase 6, M6.C): a bulk
   // collection round and a supplier's refund. The rows live in the ONE payments
   // table with their `ref_type` and the shift they belong to.
+  //
+  // A table order's payment (Phase J) counts here too: the guest handed the
+  // money over at the table, so it is in the till's drawer. The module is off
+  // by default, so a retail shop has no such rows at all.
   const cashCollectedIn = db
     .prepare(
       `SELECT COALESCE(SUM(amount), 0) AS t FROM payments
         WHERE shift_id = ? AND LOWER(mode) = 'cash'
-          AND ref_type IN ('payment_in', 'purchase_return')`
+          AND ref_type IN ('payment_in', 'purchase_return', 'restaurant_order')`
     )
     .get(shiftId) as { t: number };
 

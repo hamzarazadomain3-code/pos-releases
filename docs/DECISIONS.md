@@ -1170,3 +1170,58 @@ All currency/exchange rate/settings IPC channels guarded by `can('owner')`; no m
 
 ### D126 — Currency decimals configurable
 `currency_decimals` setting (default 2) for display of non-base currencies; base currency always uses 2 decimals for money math.
+
+---
+
+## Phase J (Restaurant Module) — 2026-12-03
+
+### D127 — The restaurant module is behind ONE feature toggle
+The switch is the `feature_toggles` row `restaurant` (seeded `is_enabled = 0`), NOT a second admin setting. The reason: the app already has a feature-toggle mechanism (`multi_branch`) that the menu, the route guard and the Admin → Feature Toggles panel all read, so the restaurant module inherits one switch instead of inventing a parallel one. While it is off: the menu hides the page, the route guard refuses the page and every service call throws.
+
+### D128 — The roadmap's migration number was stale
+The roadmap said `099_restaurant.js`, but 099 is already the dashboard query indexes. The migration is numbered **103** — the next free number after 102 (Phase I). Migration numbers are never reused.
+
+### D129 — Restaurant management is owner-only
+Every `restaurant:*` IPC channel is gated by `can('owner')` (the same rule as Phase H's customer display and Phase I's currency). This build has only cashier / manager / owner; a manager or a cashier must not be able to change the floor plan, the service charge or a table's money. The read-only `restaurant:enabled` call is open so the renderer can ask "is the module on?" without a session.
+
+### D130 — The money of a table order lands in the ONE payments table
+A paid table order writes its payment rows into `payments` with `sale_id = NULL`, `ref_type = 'restaurant_order'` and `ref_id = <order id>` — the same pattern the payment-in / payment-out / purchase-return money uses (migration 093). A table order is not a sale, so it must not fake a `sale_id`; but it must still reach the cash drawer and the reports. The payment amount INCLUDES the tip (the amount the guest hands over); the tip itself is stored on the order.
+
+### D131 — The tip belongs to the payment, not to the lines
+`recalcOrderTotals()` never recomputes the tip — it keeps the recorded tip. The tip is entered at payment time (and the `tip_enabled` setting can switch it off entirely). The service charge IS recomputed, because it is the shop's rule (`service_charge_percent`) applied to the discounted subtotal.
+
+### D132 — A table with orders cannot be deleted
+`deleteTable()` refuses while ANY order points at the table (not only an open one): the order is the shop's history, and deleting the table would orphan it. The order list uses a LEFT JOIN, so a table that was renamed away never hides an order.
+
+### D133 — A split is ONE transaction, and it is checked before it starts
+`splitTableOrder()` validates first (the source order is open, the target table exists and is free, it is not the source's own table, every moved line belongs to the source, every line goes to the SAME table) and only then opens a transaction. A half-done split would leave lines on a table that has no order. `mergeTableOrders()` is transactional for the same reason and frees the source table.
+
+### D134 — The kitchen ticket carries NO money
+The KOT is built in the main process (the renderer cannot print) and shows the table, the guest, the time, the lines and the modifiers — never a price, never a total. It prints on its OWN printer slot (`kitchen_printer`, a new `PrinterKey`), so the kitchen roll never mixes with the till's receipt roll. The paper is the till's receipt paper (58mm / 80mm).
+
+### D135 — The table order is the "hold", not the classic held bill
+The roadmap asked to reuse the bill hold/recall logic. The classic held-bill table stores a serialized cart for the retail till; a table order is a different object (a table, covers, a guest, modifiers). Phase J therefore uses the order's own `held` status (the table turns `reserved`) instead of writing a retail held bill. This is listed as a gap in the Phase J report.
+
+### D136 — The page is owner-only in the menu
+The menu item carries `minRole: 'owner'` and `feature: 'restaurant'`, matching the IPC gate exactly (the menu hides what the guard refuses). The sidebar count assertions in the sidebar suites were updated from 26 to 27 pages — the only intentional change to existing tests.
+
+### D137 — Money rounding is the shared `roundMoney()`
+The order maths (line discount, tax, service charge, total) uses `roundMoney()` from `src/shared/salesHistory.ts` — the same 2-decimal rounding the rest of the app uses — so a table order can never show `0.30000000000000004`.
+
+### D138 — Migration 103 does NOT touch the `sales` table
+The first draft of migration 103 added four nullable columns to `sales` (`table_id`, `covers`, `service_charge_amount`, `tip_amount`) as preparation for a future sale link. They were removed for two reasons. First, a table order is not a sale: the restaurant money lives in `payments` (`ref_type='restaurant_order'`), so those columns would never be written. Second, they were not free — every existing sale row got wider, and on the dashboard's 100,000-sales performance suite the COLD read went from 472 ms to 1157 ms. A future sale link gets its own numbered migration, when there is a real writer for it.
+
+### D139 — The sidebar guard's route check must switch the feature ON
+`scripts/test_sidebarGuard.cjs` asserts "the guard knows every menu route" by asking `canOpenRoute('owner', route, { multi_branch: true })` for every route in the menu. The `restaurant` route is feature-gated, so with the feature OFF the guard (correctly) refuses it and the check failed. The check now passes `{ multi_branch: true, restaurant: true }` — the features map must offer the features the menu's pages need, or the guard is being asked to open a page it is supposed to hide.
+
+### D140 — Two pre-existing test defects were fixed, the product was not
+Running the full battery for Phase J surfaced two suites that were already broken on the Phase I commit (both proved by running them in a `git worktree` of Phase I). `scripts/test_dashboardMetrics.cjs` built its "yesterday" in UTC while the dashboard's day boundary is the shop's timezone, so between 00:00 and 17:00 in Karachi the helper landed on the day before yesterday and 7 assertions failed; the helper is now anchored to the shop's calendar day, and the `Intl.DateTimeFormat` it uses is cached (building a fresh one per seeded row made the seeding 3.5x slower). `scripts/test_dateCalendarUi.cjs` typed a hard-coded November date and then picked a day from the current month — but the calendar opens on the month of the FIELD's value (a behaviour the same suite asserts), so from December 2026 the pick was not on the grid and the suite crashed; it now pages the calendar to the day it wants. In both cases the PRODUCT behaviour was left exactly as it was — only the test was corrected.
+
+### D141 — A feature toggle must reach the menu at once
+The app reads the feature flags once per sign-in, so a module the owner had just switched on would only appear in the menu after the next sign-in — while the Admin panel promises "changes take effect immediately". The Admin feature-toggle panel now announces a switch with one shared event name (`FEATURE_TOGGLED_EVENT` in `src/shared/featureEvents.ts`) and the app shell re-reads that flag. The same event closes a module page that is switched off while it is open: the shell's "this page is no longer permitted" safety net now lists the flag in its dependencies, so it returns to Billing at once.
+
+### D142 — A table order follows the retail tax rule
+The restaurant line maths originally added every tax on top of the price. A shop whose tax group is marked **inclusive** would then have been charged the tax twice on every table order. The service now reads the product's EFFECTIVE tax through the same `effectiveTaxFor()` the till uses (the product's own rate, or its tax group's) and follows the retail rule from `shared/cartMath.ts`: an EXCLUSIVE tax is added on top of the price, an INCLUSIVE one is already inside it and is only extracted for the display. Each line stores its own `tax_inclusive` flag (a new column in migration 103), and the page shows the line total the same way. The rule now lives in two places (the retail cart maths and the restaurant service) — a shared per-line helper would be the cleanup, but touching the retail money path in a feature phase is not.
+
+### D143 — The table's cash joins the till's drawer
+The cash drawer's breakdown joins `payments` to `sales`, so a table's payment (which has no sale — its `sale_id` is NULL) was invisible to it: the drawer would have been "short" every time a guest paid cash at a table. The drawer's "money that came into the shop during this shift" bucket — the same one the bulk collection (`payment_in`) and the supplier refunds (`purchase_return`) use — now also takes `ref_type = 'restaurant_order'`. The module is off by default, so a retail shop has no such rows at all and nothing changes for it.
