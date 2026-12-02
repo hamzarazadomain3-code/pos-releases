@@ -161,7 +161,7 @@ import {
   stockValuation,
   updateReceiptSetting,
 } from './services/reports';
-import { listActivity } from './services/activity';
+import { listActivity, logActivity } from './services/activity';
 import {
   createUser,
   currentUser,
@@ -190,7 +190,8 @@ import {
   verifySecurityAnswer,
   verifySupportCode,
 } from './services/recovery';
-import { runBackup, restoreBackup } from './services/backup';
+import { runBackup, restoreBackup, startBackupScheduler, stopBackupScheduler, getBackupStatus, readSchedule, type BackupSchedule } from './services/backup';
+import { setSecretSetting, clearSecretSetting } from './services/secretVault';
 import { openShift, closeShift, forceCloseShift, currentShift, listShifts, getShift } from './services/shifts';
 import { saveCsv, saveXlsx, exportProductsXlsx, exportSalesXlsx, exportCustomersXlsx, exportUdhaarStatementXlsx, exportPurchaseOrdersXlsx, exportExpensesXlsx, downloadProductTemplate, importProductsFromExcel, importProductsFromBuffer, exportUdhaarCatalogCsv, importUdhaarCatalogCsv, importUdhaarCatalogCsvFromData } from './services/export';
 import { getUdhaarLedger, getUdhaarAging, writeOffUdhaar, lookupUdhaarItem, searchUdhaarItems, createUdhaarEntry, getUdhaarEntry, listUdhaarCatalog, upsertUdhaarCatalog, deleteUdhaarCatalog } from './services/udhaar';
@@ -970,7 +971,14 @@ export function registerIpcHandlers(): void {
 
   handle('backup:run', () => {
     if (!can('owner')) throw new Error('Only the owner can run backups');
-    return runBackup();
+    try {
+      return runBackup();
+    } catch (e) {
+      try {
+        logActivity('backup_failed', 'backup', null, e instanceof Error ? e.message : String(e));
+      } catch { /* the log must never mask the failure */ }
+      throw e;
+    }
   });
 
   handle('backup:restore', async () => {
@@ -979,7 +987,10 @@ export function registerIpcHandlers(): void {
     const picked = await dialog.showOpenDialog(win, {
       title: 'Select a backup to restore',
       properties: ['openFile'],
-      filters: [{ name: 'SQLite Database', extensions: ['db'] }, { name: 'All Files', extensions: ['*'] }],
+      filters: [
+        { name: 'Rokar backups', extensions: ['db', 'enc'] },
+        { name: 'All Files', extensions: ['*'] },
+      ],
     });
     if (picked.canceled || picked.filePaths.length === 0) return { ok: false, message: 'Restore cancelled.' };
     const filePath = picked.filePaths[0];
@@ -993,7 +1004,69 @@ export function registerIpcHandlers(): void {
       cancelId: 0,
     });
     if (confirm.response !== 1) return { ok: false, message: 'Restore cancelled.' };
-    return restoreBackup(filePath);
+    const result = await restoreBackup(filePath);
+    try {
+      logActivity(
+        result.ok ? 'backup_restored' : 'backup_restore_failed',
+        'backup',
+        null,
+        JSON.stringify({ filePath, message: result.message })
+      );
+    } catch { /* audit must never mask the restore result */ }
+    return result;
+  });
+
+  handle('backup:getSchedule', () => {
+    if (!can('owner')) throw new Error('Only the owner can view backup settings');
+    return readSchedule();
+  });
+
+  handle('backup:setSchedule', (_e, schedule: Partial<BackupSchedule>) => {
+    if (!can('owner')) throw new Error('Only the owner can change backup settings');
+    if (schedule.time !== undefined && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(schedule.time.trim())) {
+      // Refuse a malformed time instead of silently storing 02:00.
+      throw new Error('Backup time must be HH:MM in 24-hour format (for example 02:00).');
+    }
+    if (schedule.enabled !== undefined) setSetting('backup_enabled', schedule.enabled ? 'true' : 'false');
+    if (schedule.time !== undefined) setSetting('backup_time', schedule.time.trim());
+    if (schedule.retentionDaily !== undefined) setSetting('backup_retention_daily', String(schedule.retentionDaily));
+    if (schedule.retentionWeekly !== undefined) setSetting('backup_retention_weekly', String(schedule.retentionWeekly));
+    if (schedule.encrypt !== undefined) setSetting('backup_encrypt', schedule.encrypt ? 'true' : 'false');
+    if (schedule.usbPath !== undefined) setSetting('backup_usb_path', schedule.usbPath || '');
+    if (schedule.cloudEnabled !== undefined) setSetting('backup_cloud_enabled', schedule.cloudEnabled ? 'true' : 'false');
+    startBackupScheduler();
+    return readSchedule();
+  });
+
+  handle('backup:setPassphrase', (_e, passphrase: string) => {
+    if (!can('owner')) throw new Error('Only the owner can set backup passphrase');
+    setSecretSetting('backup_passphrase', passphrase);
+    return { ok: true };
+  });
+
+  handle('backup:clearPassphrase', () => {
+    if (!can('owner')) throw new Error('Only the owner can clear backup passphrase');
+    clearSecretSetting('backup_passphrase');
+    return { ok: true };
+  });
+
+  handle('backup:getStatus', () => {
+    // Read-only health data (timestamps + "is a passphrase set") — safe for
+    // the dashboard banner on any signed-in role. The schedule itself and all
+    // mutations remain owner-only.
+    return getBackupStatus();
+  });
+
+  handle('backup:runNow', () => {
+    if (!can('owner')) throw new Error('Only the owner can run backups');
+    try {
+      return runBackup();
+    } catch (e) {
+      try {
+        logActivity('backup_failed', 'backup', null, e instanceof Error ? e.message : String(e));
+      } catch { /* the log must never mask the failure */ }
+      throw e;
+    }
   });
 
   handle('export:saveCsv', (_e, defaultName: string, headers: string[], rows: (string | number)[][]) =>

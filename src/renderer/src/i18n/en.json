@@ -730,7 +730,10 @@
     "today_bills": "Today Bills",
     "udhaar": "Udhaar",
     "low_stock": "Low Stock",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "backupLast": "Last backup {{hours}}h ago",
+    "backupNever": "No backup yet — click to configure",
+    "backupNext": "Next: {{next}}"
   },
   "firstRun": {
     "wizardTitle": "Welcome to Rokar POS",
@@ -796,7 +799,37 @@
     "today_bills": "Today Bills",
     "udhaar": "Udhaar",
     "low_stock": "Low Stock",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "backupLast": "Last backup {{hours}}h ago",
+    "backupNever": "No backup yet — click to configure",
+    "backupNext": "Next: {{next}}"
+  },
+  "backup": {
+    "scheduleTitle": "Automatic backup",
+    "scheduleHint": "A local backup runs once a day, even fully offline. Old backups are pruned by the retention policy below.",
+    "enabled": "Run daily backup",
+    "time": "Backup time (HH:MM)",
+    "retentionDaily": "Keep daily backups (days)",
+    "retentionWeekly": "Keep weekly backups (weeks)",
+    "encrypt": "Encrypt backup file",
+    "passphrase": "Backup passphrase",
+    "passphrasePlaceholder": "Enter a new passphrase",
+    "passphraseSet": "A passphrase is set.",
+    "passphraseNotSet": "No passphrase set — encryption is skipped.",
+    "setPassphrase": "Set passphrase",
+    "clearPassphrase": "Clear passphrase",
+    "usbPath": "Second drive / USB folder",
+    "usbHint": "Optional. Each backup is also copied here when the folder exists.",
+    "cloudMirror": "Also copy to the cloud sync folder",
+    "save": "Save backup settings",
+    "saved": "Backup settings saved.",
+    "invalidTime": "Backup time must be HH:MM in 24-hour format (for example 02:00).",
+    "runNow": "Backup Now",
+    "running": "Backing up…",
+    "completed": "Backup saved: {{path}}",
+    "nextRun": "Next backup: {{next}}",
+    "lastRun": "Last backup: {{last}}",
+    "never": "No backup has run yet."
   },
   "assistant": {
     "title": "Assistant",

@@ -108,3 +108,35 @@ export function createHmac(_algorithm: string, key: string | Uint8Array): Hmac {
   const keyBytes = typeof key === 'string' ? new TextEncoder().encode(key) : key;
   return new Hmac(keyBytes);
 }
+
+/**
+ * AES-256-GCM is a DESKTOP-only concern (the Phase D backup encryption). The
+ * Worker never runs a backup, so these throw rather than pretend to work — but
+ * they MUST exist: the Worker bundles the real `src/main/services/backup.ts`,
+ * and a missing export fails the whole esbuild build (see AGENTS.md, "the
+ * electron shim must keep up").
+ */
+export function createCipheriv(): never {
+  throw new Error('AES backup encryption is only available in the desktop app');
+}
+
+export function createDecipheriv(): never {
+  throw new Error('AES backup decryption is only available in the desktop app');
+}
+
+/**
+ * Default export for the desktop's `import crypto from 'node:crypto'` in
+ * `backup.ts`. esbuild maps the whole `crypto` module to this file, so the
+ * default object must expose every member that default import reaches.
+ */
+const cryptoShim = {
+  scryptSync,
+  timingSafeEqual,
+  randomBytes,
+  randomUUID,
+  createHmac,
+  createCipheriv,
+  createDecipheriv,
+};
+
+export default cryptoShim;

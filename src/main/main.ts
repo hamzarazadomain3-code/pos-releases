@@ -4,7 +4,7 @@ import { initDatabase } from './db';
 import { registerIpcHandlers } from './ipc';
 import { registerPrintProtocol, closeAllPrintWindows, hasUserFacingWindows, PRINT_SCHEME } from './services/printService';
 import * as licensing from './services/licensing';
-import { runBackup } from './services/backup';
+import { runBackup, startBackupScheduler, stopBackupScheduler, readSchedule } from './services/backup';
 import { getAllSettings } from './services/settings';
 import { getAllAdminSettings } from './services/admin';
 import { closeLogger, initLogger, log, logError } from './logger';
@@ -104,6 +104,7 @@ app.on('before-quit', (e) => {
     .catch(() => {})
     .finally(() => {
       stopUpdater();
+      stopBackupScheduler();
       if (dailySnapshotInterval) clearInterval(dailySnapshotInterval);
       if (hourlyAlertInterval) clearInterval(hourlyAlertInterval);
       closeLogger();
@@ -173,7 +174,7 @@ app.whenReady().then(async () => {
   try {
     const adminSettings = getAllAdminSettings();
     const today = todayLocal();
-    if (!adminSettings.backup_last || !adminSettings.backup_last.startsWith(today)) {
+    if (readSchedule().enabled && (!adminSettings.backup_last || !adminSettings.backup_last.startsWith(today))) {
       const res = runBackup();
       log(`Daily backup done${res.cloudOk ? (res.cloudPath ? ' + cloud copy' : ' (cloud not configured)') : ` + cloud FAILED: ${res.cloudError}`}`);
     }
@@ -378,18 +379,16 @@ function scheduleTimeBasedTriggers(): void {
       logError('daily expirePromotions', e);
     }
   });
-  // Automatic backup scheduling
-  if (adminSettings.auto_backup_enabled !== 'false' && adminSettings.auto_backup_enabled !== '0') {
-    const backupTime = adminSettings.backup_time || '02:00';
-    const [backupH, backupM] = backupTime.split(':').map(Number);
-    scheduleDailyAt(backupH || 2, backupM || 0, () => {
-      try {
-        const res = runBackup();
-        log(`Scheduled backup done${res.cloudOk ? (res.cloudPath ? ' + cloud copy' : ' (cloud not configured)') : ` + cloud FAILED: ${res.cloudError}`}`);
-      } catch (e) {
-        logError('scheduled backup', e);
-      }
-    });
+  // Automatic backup scheduling (Phase D).
+  // `startBackupScheduler()` owns the schedule entirely — it reads the
+  // effective schedule (new settings, with the legacy admin keys as a
+  // fallback), so there is exactly ONE timer for the daily backup.
+  try {
+    startBackupScheduler();
+    const schedule = readSchedule();
+    log(`Backup scheduler ${schedule.enabled ? 'armed' : 'off'} for ${schedule.time}`);
+  } catch (e) {
+    logError('backup scheduler', e);
   }
 }
 

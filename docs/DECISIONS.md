@@ -658,3 +658,83 @@ no server round-trip.
 
 They are shop-wide like the existing Billing keys. Per-branch scoping would
 need a branch-aware test and is a separate change.
+
+## D60 - Automatic backup settings live in `settings`, legacy keys are fallbacks
+
+`backup_enabled`, `backup_time`, `backup_retention_daily`, `backup_retention_weekly`,
+`backup_encrypt`, `backup_usb_path` and `backup_cloud_enabled` are new `settings`
+rows. `backup_enabled`/`backup_time` are deliberately **not seeded**, so an
+existing install keeps honouring `admin_settings.auto_backup_enabled` /
+`backup_time`. `backup_cloud_enabled` is not seeded either: an existing
+`cloud_backup_folder` keeps the pre-Phase-D mirror-on behaviour until the owner
+turns it off. No existing key is renamed or removed.
+
+## D61 - Daily retention defaults to the legacy 30 days, not 7
+
+Migration 098 seeds `backup_retention_daily` from the legacy
+`admin_settings.backup_retention_days` when it exists, else 30. Seeding 7 would
+have silently pruned 23 days of an upgrading shop's backups on the first run.
+Weekly retention is a new concept and defaults to 4.
+
+## D62 - Backup encryption is AES-256-GCM with the passphrase in the vault
+
+The file layout is `iv(12) || ciphertext || tag(16)`, key =
+`scryptSync(passphrase, 'rokar-backup-salt', 32)`. The passphrase is stored via
+`secretVault` under `backup_passphrase` (never in `settings` plaintext). The
+fixed salt is acceptable here because scrypt's cost is the protection and the
+file is local; a random salt would have to be stored in the file, which the
+in-place restore path does not need.
+
+## D63 - Encryption without a passphrase fails the backup
+
+If `backup_encrypt` is on and no passphrase is set, `runLocalBackup()` throws
+**before** copying the database. The UI says encryption is on, so writing a
+plaintext file and calling it encrypted would be a lie (and a data-loss trap).
+The dashboard/Settings surface the error; the scheduler logs `backup_failed`.
+
+## D64 - Encrypted backups are restorable from the same dialog
+
+`restoreBackup()` detects a non-SQLite file, decrypts it with the vault
+passphrase to a temp file, validates it with `PRAGMA integrity_check`, and only
+then swaps the database. The Restore dialog now lists `.enc` files. Without
+this, turning encryption on would make every backup a dead end.
+
+## D65 - Retention keeps the union of the daily and weekly windows
+
+Keep every file from the newest N distinct days **and** the newest file from
+each of the newest M distinct weeks. Only `pos-YYYYMMDD-HHMMSS.db` and
+`.db.enc` are candidates; any other file in the folder is never touched. The
+old "prune weekly beyond M" loop could delete a backup the daily window still
+wanted when `retentionWeekly < retentionDaily / 7`.
+
+## D66 - Restore creates a pre-restore safety copy and is audited
+
+Before closing the live DB, `restoreBackup()` copies it to
+`<userData>/pre-restore-backups/pos-pre-restore-*.db` and verifies the copy
+with `integrity_check`; if that fails, the restore is cancelled while the live
+DB is still open. The IPC handler logs `backup_restored` /
+`backup_restore_failed`. There is no app-version gate yet (a backup from a
+newer schema is not explicitly refused; migrations only move forward) — this
+is a documented gap, not a silent behaviour.
+
+## D67 - One scheduler; every completed backup is audited in `runBackup()`
+
+`startBackupScheduler()` in `backup.ts` owns the timer; the old `main.ts`
+`scheduleDailyAt` backup block is gone. The startup catch-up now checks
+`readSchedule().enabled`, so turning automatic backup off really turns it off.
+`logActivity('backup_completed', …)` sits in `runBackup()` so the scheduled
+run, the dashboard button, Settings → Backup Now and startup all log exactly
+once. Callers log `backup_failed`; logging never masks a backup failure.
+
+## D68 - Backup status is readable by any signed-in role
+
+`backup:getStatus` (timestamps + `passphraseSet`) is read-only and feeds the
+dashboard banner for cashiers too. The schedule, passphrase, run-now and
+restore channels remain owner-only. No new role was introduced.
+
+## D69 - The dashboard banner is shop-wide; Backup Now is owner-only
+
+The banner links to Settings → Backup and shows green/red at the 48-hour
+boundary. The **Backup Now** button is rendered only for the owner because
+`backup:runNow` is owner-gated. Backup settings are not branch-scoped: the
+database is one file, so per-branch schedules would be meaningless.

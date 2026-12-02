@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { PosBridge, PrintSaleOptions, PrintPreviewLabels } from '../shared/types';
+import type { PosBridge, PrintSaleOptions, PrintPreviewLabels, BackupSchedule } from '../shared/types';
 
 const bridge: PosBridge = {
   app: {
@@ -334,6 +334,12 @@ const bridge: PosBridge = {
   backup: {
     run: () => ipcRenderer.invoke('backup:run'),
     restore: () => ipcRenderer.invoke('backup:restore'),
+    getSchedule: () => ipcRenderer.invoke('backup:getSchedule'),
+    setSchedule: (schedule: Partial<BackupSchedule>) => ipcRenderer.invoke('backup:setSchedule', schedule),
+    setPassphrase: (passphrase: string) => ipcRenderer.invoke('backup:setPassphrase', passphrase),
+    clearPassphrase: () => ipcRenderer.invoke('backup:clearPassphrase'),
+    getStatus: () => ipcRenderer.invoke('backup:getStatus'),
+    runNow: () => ipcRenderer.invoke('backup:runNow'),
   },
   exportData: {
     saveCsv: (defaultName: string, headers: string[], rows: (string | number)[][]) =>

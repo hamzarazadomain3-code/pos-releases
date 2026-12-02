@@ -67,6 +67,7 @@
     "test:holdresume": "npm run build:main && node scripts/test_hold_resume.js",
     "test:shortcuts": "npm run build:main && node scripts/test_shortcuts.js",
     "test:shortcutAdmin": "npm run build:main && electron scripts/test_shortcutAdmin.cjs",
+    "test:backupHealth": "npm run build:main && electron scripts/test_backupHealth.cjs",
     "test:audit": "npm run build:main && node scripts/test_audit_fixes.js",
     "test:imageupload": "npm run build:main && node scripts/test_image_upload.js",
     "test:dateparse": "npm run build:main && node scripts/test_dateParse.cjs",

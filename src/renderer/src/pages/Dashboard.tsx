@@ -177,6 +177,13 @@ const KPI_SHADOWS = {
   expiring: '0 4px 12px rgba(245, 158, 11, 0.25)',
 };
 
+function hoursSinceBackup(iso: string | null): number | null {
+  if (!iso) return null;
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return null;
+  return Math.floor((Date.now() - then) / 3600000);
+}
+
 export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage) => void }) {
   const { t } = useTranslation();
   const [salesData, setSalesData] = useState<(HourlyTrendRow | DailyTrendRowSimple)[]>([]);
@@ -203,6 +210,10 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
   const [period, setPeriod] = useState<'today' | 'week' | 'month'>('today');
   const periodLabel = period === 'today' ? 'Today' : period === 'week' ? 'This Week' : 'This Month';
   const [loaded, setLoaded] = useState(false);
+  // Phase D — backup status banner
+  const [backupStatus, setBackupStatus] = useState<{ enabled: boolean; lastBackup: string | null; nextRun: string | null } | null>(null);
+  const [isOwner, setIsOwner] = useState(false);
+  const [backupRunning, setBackupRunning] = useState(false);
 
   const loadData = useCallback(async (selectedPeriod = period) => {
     try {
@@ -269,6 +280,12 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
       setPaymentOutAmount(expenseSummary?.total ?? 0);
       setReorderCount(Number(reorderCountRaw) || 0);
 
+      // Phase D — load backup status
+      try {
+        const status = await window.api.backup.getStatus();
+        setBackupStatus(status);
+      } catch { /* banner silently hides on error */ }
+
       setLoaded(true);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : String(e));
@@ -280,6 +297,12 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
     const interval = setInterval(() => loadData(period), 60000);
     return () => clearInterval(interval);
   }, [period, loadData]);
+
+  useEffect(() => {
+    window.api.auth.currentUser()
+      .then((u) => setIsOwner(u?.role === 'owner'))
+      .catch(() => setIsOwner(false));
+  }, []);
 
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
@@ -347,6 +370,64 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
           }}
         >
           {t('reorder.dashboardBanner', { count: reorderCount })}
+        </div>
+      )}
+
+      {/* Phase D — Backup status banner */}
+      {backupStatus && backupStatus.enabled && (
+        <div
+          className="notice"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            borderLeft: `4px solid ${(hoursSinceBackup(backupStatus.lastBackup) ?? 999) > 48 ? '#dc2626' : '#16a34a'}`,
+            marginBottom: 12,
+          }}
+        >
+          <span
+            role="button"
+            tabIndex={0}
+            style={{ cursor: 'pointer', flex: 1 }}
+            onClick={() => onNavigate?.('settings')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onNavigate?.('settings');
+              }
+            }}
+          >
+            {backupStatus.lastBackup
+              ? t('dashboard.backupLast', { hours: hoursSinceBackup(backupStatus.lastBackup) ?? 0 })
+              : t('dashboard.backupNever')}
+            {backupStatus.nextRun && (
+              <span className="muted small" style={{ marginLeft: 8 }}>
+                {t('dashboard.backupNext', { next: new Date(backupStatus.nextRun).toLocaleString() })}
+              </span>
+            )}
+          </span>
+          {isOwner && (
+            <button
+              className="btn btn-sm btn-primary"
+              disabled={backupRunning}
+              onClick={async (e) => {
+                e.stopPropagation();
+                try {
+                  setBackupRunning(true);
+                  setNotice(null);
+                  const result = await window.api.backup.runNow();
+                  setNotice(t('backup.completed', { path: result.localPath }));
+                  setBackupStatus(await window.api.backup.getStatus());
+                } catch (err) {
+                  setNotice(err instanceof Error ? err.message : String(err));
+                } finally {
+                  setBackupRunning(false);
+                }
+              }}
+            >
+              {backupRunning ? t('backup.running') : t('backup.runNow')}
+            </button>
+          )}
         </div>
       )}
 

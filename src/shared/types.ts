@@ -1755,6 +1755,28 @@ export interface ShiftDetail extends ShiftRow {
   expected_preview: number;
 }
 
+/**
+ * Phase D — the automatic-backup schedule.
+ *
+ * Mirrors `BackupSchedule` in `src/main/services/backup.ts` so the renderer
+ * can talk about the schedule without importing a main-process module.
+ */
+export interface BackupSchedule {
+  enabled: boolean;
+  /** "02:00" — the local time the daily backup runs at. */
+  time: string;
+  /** How many days of backups are kept. */
+  retentionDaily: number;
+  /** How many weeks of backups are kept. */
+  retentionWeekly: number;
+  /** Encrypt the backup file with the passphrase from the vault. */
+  encrypt: boolean;
+  /** A second drive (USB / network share) that receives a mirror copy. */
+  usbPath?: string;
+  /** Mirror the backup to the configured cloud folder. */
+  cloudEnabled: boolean;
+}
+
 export interface BackupResult {
   localPath: string;
   cloudPath: string | null;
@@ -2214,6 +2236,12 @@ export interface PosBridge {
   backup: {
     run: () => Promise<BackupResult>;
     restore: () => Promise<{ ok: boolean; message: string }>;
+    getSchedule: () => Promise<BackupSchedule>;
+    setSchedule: (schedule: Partial<BackupSchedule>) => Promise<BackupSchedule>;
+    setPassphrase: (passphrase: string) => Promise<{ ok: boolean }>;
+    clearPassphrase: () => Promise<{ ok: boolean }>;
+    getStatus: () => Promise<{ enabled: boolean; lastBackup: string | null; nextRun: string | null; passphraseSet: boolean }>;
+    runNow: () => Promise<BackupResult>;
   };
   exportData: {
     saveCsv: (defaultName: string, headers: string[], rows: (string | number)[][]) => Promise<boolean>;

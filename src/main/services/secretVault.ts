@@ -30,6 +30,9 @@ export const VAULT_ADMIN_KEYS = [
   'sms_api_secret',
   'whatsapp_api_token',
   'whatsapp_token',
+  // Phase D — the backup encryption passphrase. It is a password like any
+  // other: a copied database must not reveal it.
+  'backup_passphrase',
 ] as const;
 
 const VAULT_KEY_SET = new Set<string>(VAULT_ADMIN_KEYS);
@@ -156,4 +159,29 @@ export function hasSecretSetting(key: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Store one credential (Phase D — the backup encryption passphrase).
+ *
+ * The value is encrypted before it touches the database, exactly like the
+ * SMTP password. An empty value is a CLEAR, not an empty secret: a vault row
+ * with no value would still be "set" for `hasSecretSetting()`.
+ */
+export function setSecretSetting(key: string, plain: string): void {
+  const db = getDb();
+  if (!plain) {
+    db.prepare('DELETE FROM admin_settings WHERE key = ?').run(key);
+    return;
+  }
+  const encrypted = encryptSecret(plain);
+  db.prepare(
+    'INSERT OR REPLACE INTO admin_settings (key, value, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)'
+  ).run(key, encrypted);
+}
+
+/** Remove one credential from the vault. */
+export function clearSecretSetting(key: string): void {
+  const db = getDb();
+  db.prepare('DELETE FROM admin_settings WHERE key = ?').run(key);
 }

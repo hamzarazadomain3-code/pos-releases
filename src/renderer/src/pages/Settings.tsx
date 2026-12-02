@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type {
   ActivityRow,
+  BackupSchedule,
   PrinterInfo,
   PrinterSettingsSnapshot,
   ScalePluMapping,
@@ -28,6 +29,15 @@ export default function Settings() {
   const [notice, setNotice] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [backupPath, setBackupPath] = useState<string | null>(null);
+  // Phase D — the automatic-backup schedule + encryption controls.
+  const [backupSchedule, setBackupSchedule] = useState<BackupSchedule | null>(null);
+  const [backupStatus, setBackupStatus] = useState<{
+    lastBackup: string | null;
+    nextRun: string | null;
+    passphraseSet: boolean;
+  } | null>(null);
+  const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [backupBusy, setBackupBusy] = useState(false);
   const [version, setVersion] = useState('');
   const [updateState, setUpdateState] = useState<string>('idle');
   const [updateDetail, setUpdateDetail] = useState<string>('');
@@ -52,6 +62,8 @@ export default function Settings() {
 
   useEffect(() => {
     window.api.settings.getAll().then(setSettings).catch((e) => setNotice(e.message));
+    window.api.backup.getSchedule().then(setBackupSchedule).catch(() => undefined);
+    window.api.backup.getStatus().then(setBackupStatus).catch(() => undefined);
     window.api.activity.list(100).then(setActivity).catch((e) => setNotice(e.message));
     window.api.app.getVersion().then(setVersion).catch(() => undefined);
     const off = window.api.updater.onStatus((s) => {
@@ -1117,6 +1129,178 @@ export default function Settings() {
               Backup Now
             </button>
             {backupPath && <p className="small text-ok">Saved: {backupPath}</p>}
+
+            {backupSchedule && (
+              <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+                <div className="panel-title" style={{ fontSize: 15, marginBottom: 6 }}>
+                  {t('backup.scheduleTitle')}
+                </div>
+                <p className="muted small">{t('backup.scheduleHint')}</p>
+
+                <label className="field">
+                  <span>{t('backup.enabled')}</span>
+                  <input
+                    type="checkbox"
+                    checked={backupSchedule.enabled}
+                    onChange={(e) => setBackupSchedule({ ...backupSchedule, enabled: e.target.checked })}
+                  />
+                </label>
+
+                <label className="field">
+                  <span>{t('backup.time')}</span>
+                  <input
+                    value={backupSchedule.time}
+                    placeholder="02:00"
+                    onChange={(e) => setBackupSchedule({ ...backupSchedule, time: e.target.value })}
+                  />
+                </label>
+
+                <div className="inline-row" style={{ gap: 12, alignItems: 'flex-end' }}>
+                  <label className="field" style={{ flex: 1 }}>
+                    <span>{t('backup.retentionDaily')}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={backupSchedule.retentionDaily}
+                      onChange={(e) =>
+                        setBackupSchedule({ ...backupSchedule, retentionDaily: parseInt(e.target.value, 10) || 1 })
+                      }
+                    />
+                  </label>
+                  <label className="field" style={{ flex: 1 }}>
+                    <span>{t('backup.retentionWeekly')}</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={52}
+                      value={backupSchedule.retentionWeekly}
+                      onChange={(e) =>
+                        setBackupSchedule({ ...backupSchedule, retentionWeekly: parseInt(e.target.value, 10) || 1 })
+                      }
+                    />
+                  </label>
+                </div>
+
+                <label className="field">
+                  <span>{t('backup.encrypt')}</span>
+                  <input
+                    type="checkbox"
+                    checked={backupSchedule.encrypt}
+                    onChange={(e) => setBackupSchedule({ ...backupSchedule, encrypt: e.target.checked })}
+                  />
+                </label>
+
+                <label className="field">
+                  <span>{t('backup.passphrase')}</span>
+                  <div className="inline-row">
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={backupPassphrase}
+                      placeholder={t('backup.passphrasePlaceholder')}
+                      onChange={(e) => setBackupPassphrase(e.target.value)}
+                    />
+                    <button
+                      className="btn"
+                      disabled={!backupPassphrase.trim()}
+                      onClick={async () => {
+                        try {
+                          setNotice(null);
+                          await window.api.backup.setPassphrase(backupPassphrase);
+                          setBackupPassphrase('');
+                          const st = await window.api.backup.getStatus();
+                          setBackupStatus(st);
+                          setNotice(t('backup.passphraseSet'));
+                        } catch (e) {
+                          setNotice(e instanceof Error ? e.message : String(e));
+                        }
+                      }}
+                    >
+                      {t('backup.setPassphrase')}
+                    </button>
+                    {backupStatus?.passphraseSet && (
+                      <button
+                        className="btn"
+                        onClick={async () => {
+                          try {
+                            setNotice(null);
+                            await window.api.backup.clearPassphrase();
+                            const st = await window.api.backup.getStatus();
+                            setBackupStatus(st);
+                            setNotice(t('backup.passphraseNotSet'));
+                          } catch (e) {
+                            setNotice(e instanceof Error ? e.message : String(e));
+                          }
+                        }}
+                      >
+                        {t('backup.clearPassphrase')}
+                      </button>
+                    )}
+                  </div>
+                  <span className="muted small">
+                    {backupStatus?.passphraseSet ? t('backup.passphraseSet') : t('backup.passphraseNotSet')}
+                  </span>
+                </label>
+
+                <label className="field">
+                  <span>{t('backup.usbPath')}</span>
+                  <input
+                    value={backupSchedule.usbPath ?? ''}
+                    placeholder="E:\Backups"
+                    onChange={(e) => setBackupSchedule({ ...backupSchedule, usbPath: e.target.value })}
+                  />
+                  <span className="muted small">{t('backup.usbHint')}</span>
+                </label>
+
+                <label className="field">
+                  <span>{t('backup.cloudMirror')}</span>
+                  <input
+                    type="checkbox"
+                    checked={backupSchedule.cloudEnabled}
+                    onChange={(e) => setBackupSchedule({ ...backupSchedule, cloudEnabled: e.target.checked })}
+                  />
+                </label>
+
+                <button
+                  className="btn btn-primary"
+                  disabled={backupBusy}
+                  onClick={async () => {
+                    try {
+                      setBackupBusy(true);
+                      setNotice(null);
+                      // Validate the time here so the owner gets a translated
+                      // message instead of the main-process error string.
+                      if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(backupSchedule.time.trim())) {
+                        setNotice(t('backup.invalidTime'));
+                        return;
+                      }
+                      const saved = await window.api.backup.setSchedule(backupSchedule);
+                      setBackupSchedule(saved);
+                      const st = await window.api.backup.getStatus();
+                      setBackupStatus(st);
+                      setNotice(t('backup.saved'));
+                    } catch (e) {
+                      setNotice(e instanceof Error ? e.message : String(e));
+                    } finally {
+                      setBackupBusy(false);
+                    }
+                  }}
+                >
+                  {t('backup.save')}
+                </button>
+
+                <p className="muted small" style={{ marginTop: 10 }}>
+                  {backupStatus?.lastBackup
+                    ? t('backup.lastRun', { last: formatDateTimeAdmin(backupStatus.lastBackup) })
+                    : t('backup.never')}
+                  {backupStatus?.nextRun
+                    ? ` · ${t('backup.nextRun', { next: new Date(backupStatus.nextRun).toLocaleString() })}`
+                    : ''}
+                </p>
+              </div>
+            )}
+
             <p className="muted small" style={{ marginTop: 14 }}>
               Restore replaces ALL current data with a previously saved backup file. The main process will verify the file
               first and ask you to confirm before anything is overwritten.
