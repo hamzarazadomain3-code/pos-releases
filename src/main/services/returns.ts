@@ -389,10 +389,10 @@ export function createReturnBill(input: ReturnBillInput): ReturnRow & { items: R
 
     const saleInfo = db
       .prepare(
-        `INSERT INTO sales (invoice_no, customer_id, user_id, shift_id, subtotal, tax_amount, discount_amount, total_amount, status, notes, created_at)
-         VALUES (?, ?, ?, ?, ?, 0, 0, ?, 'returned', ?, ?)`
+        `INSERT INTO sales (invoice_no, customer_id, user_id, shift_id, subtotal, tax_amount, discount_amount, total_amount, status, notes, created_at, branch_id)
+         VALUES (?, ?, ?, ?, ?, 0, 0, ?, 'returned', ?, ?, ?)`
       )
-      .run(invoiceNo, customerId, userId, shift.id, -refund, -refund, noteText, nowIso);
+      .run(invoiceNo, customerId, userId, shift.id, -refund, -refund, noteText, nowIso, currentBranchId());
     const returnSaleId = Number(saleInfo.lastInsertRowid);
 
     // A payment equal to the (negative) total keeps the printed receipt's

@@ -1,5 +1,6 @@
 ﻿import { getDb } from '../db';
 import { getAllSettings } from './settings';
+import { resolveShopBusinessRange } from './businessRange';
 import { BrowserWindow, dialog } from 'electron';
 import { todayLocal, formatLocalString, daysAgo, toLocalDateString } from '../utils/timezone';
 import { createWriteStream } from 'fs';
@@ -139,6 +140,11 @@ export interface BusinessRangeOptions {
   now?: Date;
   startHour?: number;
   timezone?: string;
+  /**
+   * Phase E — narrow the query to ONE branch. `null`/omitted means the whole
+   * shop (the default, and what every older caller gets).
+   */
+  branchId?: number | null;
 }
 
 function reportRange(
@@ -146,11 +152,9 @@ function reportRange(
   to?: string,
   options: BusinessRangeOptions = {}
 ): ReturnType<typeof resolveBusinessRange> {
-  const settings = getAllSettings() as Record<string, string>;
-  const startHour =
-    options.startHour ?? Number(settings.business_day_start_hour ?? 0);
-  const timezone = options.timezone ?? settings.shop_timezone ?? 'Asia/Karachi';
-  return resolveBusinessRange(from, to, startHour, timezone, options.now ?? new Date());
+  // Phase E — the resolution lives in `businessRange.ts` so the reports AND
+  // the profitability service cover exactly the same hours.
+  return resolveShopBusinessRange(from, to, options);
 }
 
 export function listExpiringSoon(days = 30): ExpiringRow[] {
@@ -525,6 +529,9 @@ export function getTopProducts(
   options: BusinessRangeOptions = {}
 ): TopProductRow[] {
   const range = reportRange(from, to, options);
+  // Phase E — this function is left EXACTLY as it was (decision D75): the
+  // dashboard's top sellers come from the ONE profitability query, and every
+  // other caller keeps the old behaviour.
   return all<TopProductRow>(
     `SELECT p.id, p.name, SUM(i.qty) AS qty_sold, SUM(i.line_total) AS revenue
      FROM sale_items i
@@ -546,16 +553,18 @@ export function getDailyStats(
   options: BusinessRangeOptions = {}
 ): DailyStats {
   const range = reportRange(from, to, options);
-  const row = one<{ total_sales: number; bill_count: number; avg_bill: number }>(
-    `SELECT COALESCE(SUM(total_amount - COALESCE(returned_amount,0)),0) AS total_sales,
+  const branch = options.branchId != null ? ' AND branch_id = ?' : '';
+  const sql = `
+    SELECT COALESCE(SUM(total_amount - COALESCE(returned_amount,0)),0) AS total_sales,
             COUNT(id) AS bill_count,
             COALESCE(AVG(total_amount - COALESCE(returned_amount,0)),0) AS avg_bill
      FROM sales
      WHERE datetime(created_at) >= datetime(?)
        AND datetime(created_at) < datetime(?)
-       AND status = 'completed'`,
-    range.fromUtc, range.toUtc
-  );
+       AND status = 'completed'${branch}`;
+  const row = (options.branchId != null
+    ? one<{ total_sales: number; bill_count: number; avg_bill: number }>(sql, range.fromUtc, range.toUtc, options.branchId)
+    : one<{ total_sales: number; bill_count: number; avg_bill: number }>(sql, range.fromUtc, range.toUtc));
   return {
     total_sales: row.total_sales,
     bill_count: row.bill_count,

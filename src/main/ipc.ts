@@ -161,6 +161,7 @@ import {
   stockValuation,
   updateReceiptSetting,
 } from './services/reports';
+import { getDashboardMetrics } from './services/dashboardMetrics';
 import { listActivity, logActivity } from './services/activity';
 import {
   createUser,
@@ -878,6 +879,15 @@ export function registerIpcHandlers(): void {
   });
 
   handle('reports:dashboard', () => dashboard());
+  handle('dashboard:metrics', (_e, options: { from: string; to: string; prevFrom: string; prevTo: string; branchId?: number | null }) =>
+    getDashboardMetrics({
+      from: options.from,
+      to: options.to,
+      prevFrom: options.prevFrom,
+      prevTo: options.prevTo,
+      branchId: options.branchId ?? null,
+    })
+  );
   handle('reports:expiringSoon', (_e, days?: number) => listExpiringSoon(days));
   handle('reports:salesReport', (_e, from?: string, to?: string) => salesReport(from, to));
   handle('reports:profitLoss', (_e, from?: string, to?: string) => profitLoss(from, to));

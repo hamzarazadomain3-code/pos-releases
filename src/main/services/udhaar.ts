@@ -4,6 +4,7 @@ import { logActivity } from './activity';
 import { checkCredit } from './creditLimits';
 import { adjustStock, createProduct } from './inventory';
 import { getSetting } from './settings';
+import { resolveShopBusinessRange } from './businessRange';
 import { resolveCreditDays, DEFAULT_CREDIT_DAYS } from '../../shared/creditDays';
 import type {
   Customer,
@@ -328,6 +329,43 @@ export interface UdhaarStatementRange {
   /** Item lines carried by the in-range rows. */
   items: UdhaarItemLine[];
   summary: UdhaarAccountSummary;
+}
+
+/**
+ * Credit given and received in a date range (the dashboard's udhaar card).
+ *
+ * The ledger stores a debit (a positive amount) when the shop gives credit and
+ * a credit (a negative amount) when the customer pays. Both are summed here in
+ * ONE query instead of walking every customer's ledger row by row.
+ */
+export interface UdhaarPeriodTotals {
+  from: string;
+  to: string;
+  /** Credit given to customers in the range. */
+  given: number;
+  /** Money received from customers in the range. */
+  received: number;
+  /** `given - received` — how much the shop is owed more after the range. */
+  net: number;
+}
+
+export function getUdhaarPeriodTotals(from: string, to: string): UdhaarPeriodTotals {
+  const db = getDb();
+  // Phase E — the SAME business-day clock as the sales and the profit cards
+  // (D74). A calendar-day filter here would put a 23:30 UTC ledger entry on
+  // the wrong shop day: the shop's day runs on ITS clock, not on UTC's.
+  const range = resolveShopBusinessRange(from, to);
+  const row = db
+    .prepare(
+      `SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS given,
+              COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS received
+       FROM customer_transactions
+       WHERE datetime(created_at) >= datetime(?) AND datetime(created_at) < datetime(?)`
+    )
+    .get(range.fromUtc, range.toUtc) as { given: number; received: number } | undefined;
+  const given = Number(row?.given) || 0;
+  const received = Number(row?.received) || 0;
+  return { from, to, given, received, net: given - received };
 }
 
 /** Split a ledger into an opening balance + the rows inside a date range. */

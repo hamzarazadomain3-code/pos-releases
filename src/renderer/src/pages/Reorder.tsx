@@ -8,6 +8,7 @@ import type {
   Supplier,
 } from '../../../shared/types';
 import { formatMoney } from '../utils/currency';
+import { toLocalDateString } from '../utils/dateUtils';
 
 /**
  * Phase B — Smart Reorder.
@@ -199,7 +200,9 @@ export default function Reorder({ onNavigate }: { onNavigate?: (page: NavPage) =
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `reorder-${new Date().toISOString().slice(0, 10)}.csv`;
+    // The shop's LOCAL date — `toISOString()` is UTC and would name the file
+    // after the wrong day for every shop east of Greenwich in the evening.
+    anchor.download = `reorder-${toLocalDateString(new Date())}.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
   };

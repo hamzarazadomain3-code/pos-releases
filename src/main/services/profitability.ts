@@ -1,5 +1,6 @@
 import { getDb } from '../db';
 import { formatDateYMD } from '../utils/timezone';
+import { resolveShopBusinessRange } from './businessRange';
 
 export interface ProductProfitRow {
   product_id: number;
@@ -71,37 +72,73 @@ export class ProfitabilityService {
 
   // ── Core period profitability query (shared logic) ──
 
-  private computeProfitability(startDate: string, endDate: string): ProductProfitRow[] {
-    const query = `
-      SELECT
-        p.id AS product_id,
-        p.name AS product_name,
+  /**
+   * The core period profitability query (shared logic).
+   *
+   * `bounds` switches the date predicate:
+   *   - without it the historic calendar-day form is used
+   *     (`DATE(created_at) BETWEEN DATE(?) AND DATE(?)`);
+   *   - with it the business-day bounds are used
+   *     (`datetime(created_at) >= datetime(?) AND < datetime(?)`), which is the
+   *     same shape the reports service uses — so the dashboard's cards all
+   *     cover the same hours.
+   *
+   * `lean` drops the columns ONLY the profitability page needs (the category
+   * name, the margin percentage and the two averages) and the categories join
+   * that goes with them. The dashboard reads the totals and the top sellers,
+   * so it does not pay for them — and the sums it does read are the SAME
+   * expressions (the core projection below is one shared string, never a
+   * second copy of the profit maths).
+   */
+  private computeProfitability(
+    startDate: string,
+    endDate: string,
+    branchId?: number | null,
+    bounds?: { fromUtc: string; toUtc: string },
+    lean = false
+  ): ProductProfitRow[] {
+    const branchFilter = branchId != null ? ' AND s.branch_id = ?' : '';
+    const dateFilter = bounds
+      ? 'datetime(s.created_at) >= datetime(?) AND datetime(s.created_at) < datetime(?)'
+      : 'DATE(s.created_at) BETWEEN DATE(?) AND DATE(?)';
+    const extraSelect = lean
+      ? ''
+      : `,
         c.name AS category,
-        SUM(si.qty) AS units_sold,
-        SUM(si.qty * COALESCE(p.cost_price, 0)) AS cost_of_goods,
-        SUM(si.line_total) AS revenue,
-        SUM(si.line_total) - SUM(si.qty * COALESCE(p.cost_price, 0)) AS gross_profit,
         CASE
           WHEN SUM(si.line_total) = 0 THEN 0
           ELSE ROUND((SUM(si.line_total) - SUM(si.qty * COALESCE(p.cost_price, 0))) / SUM(si.line_total) * 100, 2)
         END AS profit_margin_pct,
         ROUND(COALESCE(AVG(p.cost_price), 0), 2) AS avg_cost,
-        ROUND(COALESCE(AVG(si.unit_price), 0), 2) AS avg_selling_price
+        ROUND(COALESCE(AVG(si.unit_price), 0), 2) AS avg_selling_price`;
+    const categoriesJoin = lean ? '' : 'LEFT JOIN categories c ON p.category_id = c.id';
+    const groupBy = lean ? 'p.id, p.name' : 'p.id, p.name, c.name';
+    const query = `
+      SELECT
+        p.id AS product_id,
+        p.name AS product_name,
+        SUM(si.qty) AS units_sold,
+        SUM(si.qty * COALESCE(p.cost_price, 0)) AS cost_of_goods,
+        SUM(si.line_total) AS revenue,
+        SUM(si.line_total) - SUM(si.qty * COALESCE(p.cost_price, 0)) AS gross_profit${extraSelect}
       FROM sale_items si
       JOIN sales s ON si.sale_id = s.id
       JOIN products p ON si.product_id = p.id
-      LEFT JOIN categories c ON p.category_id = c.id
+      ${categoriesJoin}
       WHERE s.status = 'completed'
-        AND DATE(s.created_at) BETWEEN DATE(?) AND DATE(?)
-      GROUP BY p.id, p.name, c.name
+        AND ${dateFilter}${branchFilter}
+      GROUP BY ${groupBy}
       ORDER BY gross_profit DESC
     `;
 
-    const rows = this.db.prepare(query).all(startDate, endDate) as unknown as ProductProfitRow[];
+    const args: (string | number)[] = bounds ? [bounds.fromUtc, bounds.toUtc] : [startDate, endDate];
+    if (branchId != null) args.push(branchId);
+    const rows = this.db.prepare(query).all(...args) as unknown as ProductProfitRow[];
     // Compute the period label
     const period = `${startDate} to ${endDate}`;
     return rows.map((r) => ({
       ...r,
+      category: r.category ?? null,
       units_sold: fmtQty(r.units_sold),
       cost_of_goods: Number(r.cost_of_goods) || 0,
       revenue: Number(r.revenue) || 0,
@@ -117,6 +154,31 @@ export class ProfitabilityService {
 
   getDailyProfitability(date: string): ProductProfitRow[] {
     return this.computeProfitability(date, date);
+  }
+
+  /**
+   * Gross profit for an arbitrary date range (Phase E's dashboard card).
+   *
+   * It is the SAME query the daily/weekly/monthly views use — there is no
+   * second copy of the profit maths. The range is resolved through the shop's
+   * business-day clock (`businessRange.ts`), so the dashboard's "Sales" card
+   * and its "Gross profit" card cover exactly the same hours.
+   *
+   * `branchId` narrows it to one branch when the shop runs more than one.
+   */
+  getRangeProfitability(
+    startDate: string,
+    endDate: string,
+    branchId?: number | null
+  ): ProductProfitRow[] {
+    const range = resolveShopBusinessRange(startDate, endDate);
+    return this.computeProfitability(
+      range.from,
+      range.to,
+      branchId,
+      { fromUtc: range.fromUtc, toUtc: range.toUtc },
+      true
+    );
   }
 
   // ── 2. WEEKLY ──

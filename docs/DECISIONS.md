@@ -738,3 +738,282 @@ The banner links to Settings → Backup and shows green/red at the 48-hour
 boundary. The **Backup Now** button is rendered only for the owner because
 `backup:runNow` is owner-gated. Backup settings are not branch-scoped: the
 database is one file, so per-branch schedules would be meaningless.
+
+---
+
+# Phase E — Dashboard upgrade (D70–D82)
+
+## D70 - The dashboard gets ONE payload, not a dozen IPC round-trips
+
+`dashboardMetrics.ts` (new, main process) composes the EXISTING services —
+`reports.getDailyStats`, `profitability.getRangeProfitability`,
+`cashDrawer.getCurrentDrawer`/`getBreakdown`, `udhaar.getUdhaarAging`,
+`reports.listExpenses`, `reports.listExpiringSoon`, `inventory.listLowStock`,
+`backup.getBackupStatus` — into a single `DashboardMetrics` object. The
+renderer asks for it once (`dashboard:metrics`).
+
+**Why:** the old dashboard fired ~12 IPC calls, several of which pulled whole
+tables into memory. One payload is one round-trip, one consistent snapshot and
+one place where the numbers come from.
+
+**No new permission** was introduced: the payload is read-only and every role
+that could open the old dashboard can open the new one. `dashboard:metrics` is
+registered next to the other read-only report handlers.
+
+## D71 - The date range is Today / 7d / 30d / Custom, and it replaces the old period buttons
+
+`resolveDashboardRange()` (pure, `src/shared/dashboardMath.ts`) resolves the
+selected range AND the previous period: `today` = the business day, `7d`/`30d`
+end today, `custom` uses the owner's own dates. The previous period is always
+the same number of days immediately BEFORE the range, so the % change compares
+like with like.
+
+The old "Today / This Week / This Month" buttons are **replaced**, not kept
+alongside: two period controls on one screen would be confusing, and the old
+"week" meant "since Monday" while the new "7d" means "the last 7 days". The
+older KPI cards and the charts now use the same range, so the whole page
+agrees. "This Month" has no equivalent button (the Custom range covers it).
+
+The dashboard's charts switch between the hourly and the daily trend by
+whether the range is a single day — the same rule as before, just driven by
+the range instead of by a separate period value.
+
+## D72 - The % change is `null` when the previous period was zero
+
+`percentChange(current, previous)` returns `null` for a zero base. The UI
+shows "N/A" (English) / "دستیاب نہیں" (Urdu) — never `Infinity%` and never a
+fake 100%. A rise is green, a fall is red, and **expenses and udhaar given are
+inverted** (more expenses is not good news).
+
+## D73 - The branch filter scopes what the data model can scope
+
+`sales.branch_id` exists (migration 038) but the sale path never wrote it, so
+every new sale had `branch_id = NULL` and a branch filter would have shown an
+empty set.
+
+**Decision:** the sale path now records the current branch
+(`sales.ts` + `returns.ts` write `branch_id`), and migration 099 attributes the
+older rows to the default branch — before multi-branch existed there was only
+ONE branch, so that is the truth for those rows.
+
+`expenses` and `customer_transactions` have **no** `branch_id` column, so the
+expense, udhaar and stock cards stay shop-wide. The UI says so explicitly
+instead of pretending to filter them. The branch selector only appears when the
+`multi_branch` feature flag is enabled.
+
+## D74 - One business-day clock, in one place
+
+The business range used to be resolved privately inside `reports.ts`. The
+profitability service needed the SAME range (otherwise the dashboard's "Sales"
+card and its "Gross profit" card could cover different hours), so the
+resolution moved to `src/main/services/businessRange.ts`
+(`resolveShopBusinessRange`) and both services call it. `reports.ts` keeps its
+private `reportRange` as a thin delegate, so nothing else changed.
+
+`profitability.getRangeProfitability()` is the ONE per-product profit query
+(the daily/weekly/monthly views already used it). For the dashboard it runs
+with the business-day bounds (`datetime(created_at) >= … AND < …`) instead of
+the historic calendar-day form, so it lines up with the report service.
+
+## D75 - The top-products card is read out of the profit query
+
+`reports.getTopProducts` and the profitability query group the sale lines by
+product in exactly the same way. The dashboard therefore runs the profit
+query ONCE and reads both cards out of that one result: the gross profit is
+the sum, and the top five are the five rows with the biggest `units_sold`
+(sorted in the main process, so only five rows cross the IPC boundary).
+
+**Why:** the two queries joined the same 100k rows; running them twice was
+the single biggest cost in the dashboard. The numbers are identical — the same
+GROUP BY, the same fields.
+
+**Consequence:** the dashboard's top-products card does NOT call
+`reports.getTopProducts`. The service is untouched and still serves every
+other caller (and the test suite pins that the two agree).
+
+## D76 - The dashboard's indexes are EXPRESSION indexes, and some of them cover
+
+The reports filter on `datetime(created_at)`, not on `created_at`, because the
+stored timestamps come in two formats (`YYYY-MM-DD HH:MM:SSZ` and
+`YYYY-MM-DDTHH:MM:SS.sssZ`). A plain index on the raw text cannot serve that
+comparison, and a raw string comparison would be WRONG.
+
+Migration 099 adds:
+- `idx_sales_cover` `(status, datetime(created_at), total_amount, returned_amount)`
+  — the dashboard's sales aggregate, answered straight from the index;
+- `idx_sales_branch_cover` `(branch_id, status, datetime(created_at), total_amount, returned_amount)`
+  — the same, scoped to one branch;
+- `idx_sale_items_cover` `(sale_id, product_id, qty, unit_price, line_total)`
+  — the sale lines, covered (it MUST include `unit_price`: the profit query
+  reads it, and without it the query still fetched every line from the table);
+- `idx_sales_created_dt` / `idx_sales_date` — the plain expression indexes;
+- `idx_sale_items_sale`, `idx_payments_sale`, `idx_cust_tx_created` — the
+  supporting joins;
+- `idx_sales_shift` `(shift_id)` — the cash-drawer breakdown asked "what did
+  this shift take?" six times, and without it each question was a full scan
+  of every sale.
+
+Every index is guarded by the table AND the columns it needs, so an unusual
+schema cannot break the upgrade.
+
+## D77 - The performance target is measured on a realistic database
+
+The roadmap target is "under 300 ms on 100k sales rows". The suite seeds
+100,000 bills **in date order** — exactly how a shop's database grows (every
+bill is appended when it happens) — spread over the 60 days the dashboard
+actually reads (the selected 30-day range and the 30-day period it is compared
+with, so the % change is a real number — see D86).
+
+This matters: when the same 100k rows are written in a shuffled date order
+(a pattern no till produces), the random row lookups push the load to ~2.1 s.
+Both numbers are recorded in the Phase E report — the benchmark is the
+realistic one, the pathological one is disclosed.
+
+## D78 - The dashboard card links hand the range to the report
+
+Each card opens the report that produced it with the same range already
+filled in (`utils/reportFilters.ts`, a one-shot store; the Reports page reads
+it once when it mounts). A filter meant for another page is left alone, so a
+stale hand-over can never hijack an unrelated screen.
+
+The links go to the existing pages — Reports (sales / products / expenses /
+profitability), Inventory, Udhaar, Shifts and Settings. No page was renamed
+and no new page was created.
+
+## D79 - The stock cards count the SERVICE's list, not a second query
+
+The low-stock count is `inventory.listLowStock().length` and the expiring
+counts are `reports.listExpiringSoon(30|60).length` — the same lists the
+Inventory page and the alerts use, so the dashboard can never disagree with
+them.
+
+Note: `listExpiringSoon` caps its result at 50 rows, so the card is "50 or
+fewer" for a shop with a very large expiring list (documented as a gap).
+
+## D80 - The cash-in-drawer card is the open drawer's expected cash
+
+`cashDrawer.getCurrentDrawer(shiftId)` + `getBreakdown(shiftId)` for the
+current shift: opening cash + cash sales − refunds. With no shift open the
+card says "No drawer open" instead of showing a zero that looks like a real
+balance. The card has no % change — a drawer is a "right now" reading, not a
+period total.
+
+## D81 - The new dashboard text is English + Urdu, and the Urdu is verified by code point
+
+`test:utf8` proves the bytes are valid UTF-8; it does NOT prove the text is
+Urdu (a Malayalam character slipped into `ur.json` once before). The new
+`dashboardCards` section therefore has its own check
+(`test:dashboardCardsI18n`): every Urdu string must contain Arabic-script
+characters, must contain NO Malayalam characters, and must keep the English
+placeholders. 118 checks.
+
+The 36 new keys live in their own top-level section in `en.json` and `ur.json`
+(the file already carries two `dashboard` blocks — the new section avoids
+touching them).
+
+## D82 - The old "This Week" range was not kept as a second button
+
+The old dashboard's "week" meant "since Monday" and its "month" meant "since
+the 1st". Keeping them next to "Last 7 days" / "Last 30 days" would have
+produced two different answers to the same question. The new buttons are
+rolling windows (the ones a shop owner actually asks for: "what did I sell in
+the last 7 days?") and the Custom range covers the calendar cases. The old
+KPI cards now read the same range as the new cards.
+
+## D83 - The legacy KPI cards read the new payload instead of pulling every sale into the renderer
+
+The dashboard used to call `sales.list(from, to)` **twice** (once for the
+returns, once for the cash) and `reports.getSalesAnalysis(from, to)` — which
+fetches every sale and every payment row — only to add them up in JavaScript.
+On a database with 100k bills that is megabytes over IPC and seconds of
+waiting, for three numbers.
+
+**Decision:** the legacy cards now read the same payload as the new cards.
+The three numbers they need that the payload did not carry yet were added to
+it (as two aggregate queries in the sales service — the owner of that table):
+`getPeriodCashAndReturns()`.
+
+**Consequence (a behaviour change, on purpose):**
+- The **"Sale Return" card was permanently 0** — the list it filtered
+  (`sales.list`) excludes the returned bills by definition, so the filter
+  `status === 'returned'` never matched. It now shows the real total of the
+  returned bills in the period.
+- The **"Cash In" card** now shows the cash actually collected (the cash
+  payment rows, minus the voided and returned bills). It used to show the
+  WHOLE bill value of every cash-paid bill, so a bill paid half in cash and
+  half by card showed its full value under "Cash In". The card's name now
+  matches its number.
+
+The "Cash Out" card and the "Expense" card show the same expenses total —
+that was already true before this phase and was left alone.
+
+## D84 - The whole dashboard is now bilingual, including the older KPI grid
+
+The 16 older KPI cards, the two chart titles and the empty-state line were
+hard-coded English. Phase E touches that grid (the cards now read the new
+payload), so leaving half the dashboard in English only would have been a
+half-finished phase for a shop that runs in Urdu. Every one of those strings
+moved into a new `dashboardLegacy` section in `en.json` + `ur.json`, with the
+period label as a `{{period}}` placeholder so the Urdu word order is right.
+
+The page titles (`<h1>Dashboard</h1>`) stay English: **every** page in the app
+does the same, and changing only this one would be inconsistent. That is a
+documented, app-wide gap — not a Phase E one.
+
+## D85 - The date fields use the shared calendar, never the browser's widget
+
+The custom-range picker uses the shared `<DateInput>` (the app's themed
+calendar) instead of a native `<input type="date">`. The audit suite
+(`test:audit`) forbids the native widget in the renderer — it ignores the
+shop's date format and the Urdu calendar — and the new code would have
+tripped it.
+
+## D86 - The performance target is measured twice: the cold start and the steady state
+
+The suite measures the payload twice: the FIRST call after the seed (the cold
+start — the page cache is still full of the rows the seed just wrote) and the
+steady state (what every refresh after that costs).
+
+On a database with 100,000 bills: **~258 ms steady state, ~298 ms cold
+start** (the numbers move with the machine's load; they were 281 ms / 299 ms
+on an idle machine). The roadmap's target is under 300 ms, and the steady
+state meets it — but only just, because the profit query (the join over
+`sale_items` + `products`) is 190 ms of the total and is at the floor for
+SQLite on that shape.
+
+**The 100,000 bills are spread over the 60 days the dashboard READS** — the
+selected 30-day range and the 30-day period it is compared with — so the %
+change is a real number and the previous period's queries really run. The
+dashboard's work is proportional to the rows in the TWO periods it compares, so
+this is the same 100k rows of work either way. (An earlier version of the
+suite put all 100k rows inside the current range and left the previous period
+empty: the same work, but the % change was always "N/A".)
+
+The same 100,000 rows written in a SHUFFLED date order (a pattern no till
+produces) push the load to ~2.1 s, because the date-ordered index then makes
+100,000 random row lookups. The benchmark seeds the bills in date order,
+exactly how a shop's database grows; the pathological number is recorded here
+rather than hidden.
+
+## D87 - The udhaar card follows the shop's business day, not the UTC day
+
+The udhaar card sums `customer_transactions` — a table with a **timestamp**,
+not a date. A calendar-day filter (`date(created_at)`) buckets the entries by
+**UTC**, so a ledger entry written at 23:30 UTC lands on the UTC day while the
+shop is still working on the previous local day. Every other card in the
+dashboard uses the shop's business-day bounds, and a dashboard whose cards
+disagree about which day they cover is worse than no dashboard (D74).
+
+**Decision:** the udhaar card uses `resolveShopBusinessRange` — the same clock
+as the sales and the profit cards — and the query filters on
+`datetime(created_at)`. Migration 099's `idx_cust_tx_created` was changed to
+index that same expression (an index on `date(created_at)` would not match the
+query, and the suite's `EXPLAIN QUERY PLAN` check proves the index is used).
+
+The **expenses** card is a different case: `expenses.expense_date` is a plain
+DATE column (no time of day), so the calendar-day comparison there is the only
+sensible one and it was left alone.
+
+The udhaar module's own **customer statement** (`getUdhaarStatement`) keeps its
+calendar-day convention — that is a different feature (a customer's own
+statement of a date range), it predates this phase, and it was not touched.

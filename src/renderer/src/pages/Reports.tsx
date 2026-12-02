@@ -48,6 +48,7 @@ import { DateInput } from '../components/DateInput';
 import { useListKeyboard } from '../hooks/useListKeyboard';
 import { useKeyboardScope } from '../hooks/useKeyboardScope';
 import { downloadBytes } from '../utils/download';
+import { consumePendingReportFilter } from '../utils/reportFilters';
 import { fileBytesFromResult } from '../../../shared/binaryTransfer';
 import { BillAmendModal } from '../components/BillAmendModal';
 import ReportToolkitBar, { useReportToolkit } from '../components/ReportToolkitBar';
@@ -69,6 +70,20 @@ type Tab =
   | 'expenses'
   | 'alerts'
   | 'profitability';
+
+/** The tab names a dashboard card may ask for (Phase E). */
+const REPORT_TABS: Tab[] = [
+  'sales',
+  'products',
+  'customers',
+  'inventory',
+  'financial',
+  'tax',
+  'closing',
+  'expenses',
+  'alerts',
+  'profitability',
+];
 
 function daysAgo(n: number): string {
   const d = new Date();
@@ -254,6 +269,20 @@ export default function Reports({ onNavigate }: ReportsProps = {}) {
   useEffect(() => {
     loadTab();
   }, [loadTab]);
+
+  // ── Phase E: a dashboard card hands its period over to this report ──────
+  // The dashboard cards are links: clicking "Sales" opens THIS page with the
+  // same range (and tab) already filled in. The hand-over is one-shot, so it
+  // can never change a range the owner picked here later.
+  useEffect(() => {
+    const pending = consumePendingReportFilter('reports');
+    if (!pending) return;
+    if (pending.from) setFrom(pending.from);
+    if (pending.to) setTo(pending.to);
+    if (pending.tab && REPORT_TABS.includes(pending.tab as Tab)) {
+      setTab(pending.tab as Tab);
+    }
+  }, []);
 
   // The Amend opener needs the role (owner/manager) and the customer list the
   // modal's Customer tab offers.

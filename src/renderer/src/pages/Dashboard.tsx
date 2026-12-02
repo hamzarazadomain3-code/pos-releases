@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Bar,
@@ -17,13 +17,15 @@ import {
 } from 'recharts';
 import type { DailyStats, DailyTrendRowSimple, HourlyTrendRow, NavPage, TopProductRow } from '../../../shared/types';
 import {
-  sumCashCollected,
   sumPayables,
   sumReceivables,
-  sumSaleReturns,
 } from '../../../shared/dashboardMath';
+import { resolveDashboardRange, type DashboardRangeKey } from '../../../shared/dashboardMath';
+import type { DashboardMetrics } from '../../../shared/types';
+import { setPendingReportFilter } from '../utils/reportFilters';
 import { formatMoney, getCurrencySymbol } from '../utils/currency';
 import { toLocalDateString } from '../utils/dateUtils';
+import { DateInput } from '../components/DateInput';
 
 const COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff7c7c', '#8dd1e1'];
 
@@ -207,67 +209,106 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
   const [receivableBalance, setReceivableBalance] = useState(0);
   const [reorderCount, setReorderCount] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
-  const [period, setPeriod] = useState<'today' | 'week' | 'month'>('today');
-  const periodLabel = period === 'today' ? 'Today' : period === 'week' ? 'This Week' : 'This Month';
   const [loaded, setLoaded] = useState(false);
   // Phase D — backup status banner
   const [backupStatus, setBackupStatus] = useState<{ enabled: boolean; lastBackup: string | null; nextRun: string | null } | null>(null);
   const [isOwner, setIsOwner] = useState(false);
   const [backupRunning, setBackupRunning] = useState(false);
 
-  const loadData = useCallback(async (selectedPeriod = period) => {
+  // ── Phase E — the business overview (range + branch + % change) ──────────
+  const [rangeKey, setRangeKey] = useState<DashboardRangeKey>('today');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
+  const [branchId, setBranchId] = useState<number | null>(null);
+  const [branches, setBranches] = useState<{ id: number; name: string }[]>([]);
+  const [multiBranch, setMultiBranch] = useState(false);
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [metricsBusy, setMetricsBusy] = useState(false);
+
+  const range = useMemo(
+    () => resolveDashboardRange(rangeKey, toLocalDateString(new Date()), customFrom, customTo),
+    [rangeKey, customFrom, customTo]
+  );
+
+  /** A short label for the selected range (used by the older KPI cards). */
+  const periodLabel =
+    range.from === range.to ? t('dashboardCards.today') : t('dashboardCards.rangeDays', { days: range.days });
+
+  useEffect(() => {
+    // The branch filter only appears when the shop actually runs branches.
+    window.api.admin.features
+      .isEnabled('multi_branch')
+      .then(async (enabled) => {
+        setMultiBranch(!!enabled);
+        if (!enabled) return;
+        const rows = await window.api.branches.list().catch(() => []);
+        setBranches((rows || []).map((b: any) => ({ id: b.id, name: b.name })));
+      })
+      .catch(() => setMultiBranch(false));
+  }, []);
+
+  /** Open a report with the dashboard's period already applied. */
+  const openReport = (page: NavPage, tab?: string) => {
+    setPendingReportFilter({
+      page,
+      from: range.from,
+      to: range.to,
+      branchId,
+      tab,
+    });
+    onNavigate?.(page);
+  };
+
+  const loadData = useCallback(async () => {
+    setMetricsBusy(true);
     try {
-      const now = new Date();
-      const to = toLocalDateString(now);
-      let from = to;
-      if (selectedPeriod === 'week') {
-        const d = new Date(now);
-        d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-        from = toLocalDateString(d);
-      } else if (selectedPeriod === 'month') {
-        from = toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1));
-      }
-      // Use hourly trend for Today, daily trend for Week/Month
-      const trendPromise = selectedPeriod === 'today'
+      const from = range.from;
+      const to = range.to;
+      // Use hourly trend for a single day, daily trend for a longer range
+      const trendPromise = range.from === range.to
         ? window.api.reports.getDailySalesTrend(from, to)
         : window.api.reports.getDailySalesTrendDaily(from, to);
-      const [trendRaw, top, lowStock, inventory, parties, periodReturns, cashSales, suppliers, expiring, salesAnalysis, expenseSummary, reorderCountRaw] = await Promise.all([
+
+      // Phase E — the period numbers come from ONE payload (the main process
+      // adds them up in the database). The dashboard used to pull every sale
+      // row of the period into the renderer, twice, just to add them up here.
+      const payload = await window.api.reports.metrics({
+        from,
+        to,
+        prevFrom: range.prevFrom,
+        prevTo: range.prevTo,
+        branchId,
+      });
+      setMetrics(payload);
+      setDailyStats({
+        total_sales: payload.sales.value,
+        bill_count: payload.bills.value,
+        avg_bill: payload.avgBill.value,
+      });
+      setTopProducts(payload.topProducts);
+      setSaleReturnAmount(payload.saleReturns);
+      setPaymentInAmount(payload.cashCollected);
+      setTodayExpenses(payload.expenses.value);
+      setPaymentOutAmount(payload.expenses.value);
+
+      const [trendRaw, lowStock, inventory, parties, suppliers, expiring, reorderCountRaw] = await Promise.all([
         trendPromise,
-        window.api.reports.getTopProducts(5, from, to),
         window.api.inventory.lowStock().catch(() => []),
         window.api.inventory.list().catch(() => []),
         window.api.customers.list().catch(() => []),
-        window.api.sales.list(from, to, true).catch(() => []),
-        window.api.sales.list(from, to, false, undefined, undefined, 'Cash').catch(() => []),
         window.api.purchases.suppliers().catch(() => []),
         window.api.reports.expiringSoon(30).catch(() => []),
-        window.api.reports.getSalesAnalysis(from, to).catch(() => ({ summary: { total_sales: 0, bill_count: 0, avg_bill: 0 } })),
-        window.api.expenses.summary(from, to).catch(() => ({ total: 0 })),
         window.api.reorder?.count?.().catch(() => 0) ?? Promise.resolve(0),
       ]);
 
       const trend = trendRaw as (HourlyTrendRow | DailyTrendRowSimple)[];
       setSalesData(trend);
-      setTopProducts(top);
-      setDailyStats({
-        total_sales: salesAnalysis?.summary?.total_sales ?? 0,
-        bill_count: salesAnalysis?.summary?.bill_count ?? 0,
-        avg_bill: salesAnalysis?.summary?.avg_bill ?? 0,
-      });
       setLowStockCount(lowStock.length);
       setOutOfStockCount(inventory.filter((p: any) => p.stock_qty <= 0).length);
       setNegativeStockCount(inventory.filter((p: any) => p.stock_qty < 0).length);
       setTotalProducts(inventory.filter((p: any) => p.active !== 0).length);
       setTotalParties(parties.filter((p: any) => p.active !== 0).length);
       setExpiringCount(expiring.length);
-
-      // A "return" is its own negative sale (status = 'returned'). Filter the returned rows in the chosen period.
-      const returnTotal = sumSaleReturns(periodReturns.filter((s: any) => s.status === 'returned'));
-      setSaleReturnAmount(returnTotal);
-
-      // Cash actually collected in the selected period.
-      const paymentInTotal = sumCashCollected(cashSales);
-      setPaymentInAmount(paymentInTotal);
 
       // Receivable = customers owe the shop. Payable = shop owes suppliers.
       const receivableTotal = sumReceivables(parties);
@@ -276,8 +317,6 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
       const payableTotal = sumPayables(suppliers);
       setPayableBalance(payableTotal);
 
-      setTodayExpenses(expenseSummary?.total ?? 0);
-      setPaymentOutAmount(expenseSummary?.total ?? 0);
       setReorderCount(Number(reorderCountRaw) || 0);
 
       // Phase D — load backup status
@@ -289,14 +328,16 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
       setLoaded(true);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : String(e));
+    } finally {
+      setMetricsBusy(false);
     }
-  }, [period]);
+  }, [range, branchId]);
 
   useEffect(() => {
-    loadData(period);
-    const interval = setInterval(() => loadData(period), 60000);
+    loadData();
+    const interval = setInterval(() => loadData(), 60000);
     return () => clearInterval(interval);
-  }, [period, loadData]);
+  }, [loadData]);
 
   useEffect(() => {
     window.api.auth.currentUser()
@@ -329,12 +370,58 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
     </div>
   );
 
+  /**
+   * Phase E — one overview card: the number, the % change against the
+   * previous period, and a link to the report that produced it.
+   */
+  const OverviewCard = ({
+    label,
+    value,
+    change,
+    onClick,
+    invert,
+  }: {
+    label: string;
+    value: string | number;
+    change: number | null;
+    onClick: () => void;
+    invert?: boolean;
+  }) => {
+    const known = change !== null;
+    const up = known && (change as number) > 0;
+    const flat = known && (change as number) === 0;
+    const good = invert ? !up : up;
+    const color = !known || flat ? '#64748b' : good ? '#16a34a' : '#dc2626';
+    const arrow = flat ? '—' : up ? '▲' : '▼';
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className="panel"
+        style={{
+          textAlign: 'left',
+          cursor: 'pointer',
+          padding: 10,
+          border: '1px solid var(--border)',
+          borderRadius: 8,
+        }}
+      >
+        <div className="muted small">{label}</div>
+        <div style={{ fontSize: 20, fontWeight: 700 }}>{value}</div>
+        <div className="small" style={{ color }}>
+          {known ? `${arrow} ${Math.abs(change as number)}%` : t('dashboardCards.changeNA')}
+          <span className="muted"> · {t('dashboardCards.vsPrevious')}</span>
+        </div>
+      </button>
+    );
+  };
+
   return (
     <div className="page">
       <div className="page-header">
         <h1>Dashboard</h1>
         <div className="toolbar">
-          <button className="btn btn-sm" onClick={() => loadData(period)}>
+          <button className="btn btn-sm" onClick={() => { loadData(); }}>
             Refresh
           </button>
         </div>
@@ -346,14 +433,58 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 12, alignItems: 'center' }}>
-        <span className="muted small">Period:</span>
-        {(['today', 'week', 'month'] as const).map((p) => (
-          <button key={p} className={`btn btn-sm ${period === p ? 'btn-primary' : ''}`} onClick={() => setPeriod(p)}>
-            {p === 'today' ? 'Today' : p === 'week' ? 'This Week' : 'This Month'}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span className="muted small">{t('dashboardCards.range')}:</span>
+        {(['today', '7d', '30d', 'custom'] as DashboardRangeKey[]).map((p) => (
+          <button
+            key={p}
+            className={`btn btn-sm ${rangeKey === p ? 'btn-primary' : ''}`}
+            onClick={() => setRangeKey(p)}
+          >
+            {p === 'today'
+              ? t('dashboardCards.today')
+              : p === '7d'
+                ? t('dashboardCards.last7')
+                : p === '30d'
+                  ? t('dashboardCards.last30')
+                  : t('dashboardCards.custom')}
           </button>
         ))}
+        {rangeKey === 'custom' && (
+          <>
+            {/* The shared date field — never the browser's native date
+                widget: the app draws its own themed calendar (and the audit
+                suite forbids the OS widget). */}
+            <DateInput value={customFrom} onChange={(v) => setCustomFrom(v)} />
+            <DateInput value={customTo} onChange={(v) => setCustomTo(v)} />
+          </>
+        )}
+        {multiBranch && branches.length > 0 && (
+          <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+            <span className="muted small">{t('dashboardCards.branch')}:</span>
+            <select
+              value={branchId ?? ''}
+              onChange={(e) => setBranchId(e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">{t('dashboardCards.allBranches')}</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <button className="btn btn-sm" onClick={() => { loadData(); }} disabled={metricsBusy}>
+          {t('dashboardCards.refresh')}
+        </button>
       </div>
+
+      {multiBranch && branchId != null && (
+        <p className="muted small" style={{ marginTop: -6, marginBottom: 10 }}>
+          {t('dashboardCards.branchScopeNote')}
+        </p>
+      )}
 
       {reorderCount > 0 && (
         <div
@@ -431,31 +562,143 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
         </div>
       )}
 
+      {/* Phase E — the business overview: one payload, every card links to its report */}
+      <div className="panel" style={{ marginBottom: 12 }}>
+        <div className="panel-title">{t('dashboardCards.title')}</div>
+        <p className="muted small">{t('dashboardCards.hint')}</p>
+        {metrics ? (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+              gap: 10,
+            }}
+          >
+            <OverviewCard
+              label={t('dashboardCards.sales')}
+              value={formatMoney(metrics.sales.value)}
+              change={metrics.sales.change}
+              onClick={() => openReport('reports', 'sales')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.grossProfit')}
+              value={formatMoney(metrics.grossProfit.value)}
+              change={metrics.grossProfit.change}
+              onClick={() => openReport('reports', 'profitability')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.cashDrawer')}
+              value={metrics.drawer.isOpen ? formatMoney(metrics.drawer.expected) : t('dashboardCards.drawerClosed')}
+              change={null}
+              onClick={() => openReport('shifts')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.udhaarGiven')}
+              value={formatMoney(metrics.udhaarGiven.value)}
+              change={metrics.udhaarGiven.change}
+              invert
+              onClick={() => openReport('udhaar')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.udhaarReceived')}
+              value={formatMoney(metrics.udhaarReceived.value)}
+              change={metrics.udhaarReceived.change}
+              onClick={() => openReport('udhaar')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.expenses')}
+              value={formatMoney(metrics.expenses.value)}
+              change={metrics.expenses.change}
+              invert
+              onClick={() => openReport('reports', 'expenses')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.bills')}
+              value={metrics.bills.value}
+              change={metrics.bills.change}
+              onClick={() => openReport('reports', 'sales')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.udhaarDue')}
+              value={formatMoney(metrics.udhaarDue)}
+              change={null}
+              onClick={() => openReport('udhaar')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.udhaarOverdue')}
+              value={formatMoney(metrics.udhaarOverdue)}
+              change={null}
+              onClick={() => openReport('udhaar')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.lowStock')}
+              value={metrics.lowStock}
+              change={null}
+              onClick={() => openReport('inventory')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.expiring30')}
+              value={metrics.expiring30}
+              change={null}
+              onClick={() => openReport('inventory')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.expiring60')}
+              value={metrics.expiring60}
+              change={null}
+              onClick={() => openReport('inventory')}
+            />
+            <OverviewCard
+              label={t('dashboardCards.backup')}
+              value={
+                metrics.backup.lastBackup
+                  ? t('dashboardCards.backupHours', { hours: hoursSinceBackup(metrics.backup.lastBackup) ?? 0 })
+                  : t('dashboardCards.backupNever')
+              }
+              change={null}
+              onClick={() => openReport('settings')}
+            />
+          </div>
+        ) : (
+          <p className="muted">{metricsBusy ? t('dashboardCards.loading') : t('dashboardCards.empty')}</p>
+        )}
+        {metrics && (
+          <p className="muted small" style={{ marginTop: 8 }}>
+            {t('dashboardCards.rangeSummary', {
+              from: range.from,
+              to: range.to,
+              prevFrom: range.prevFrom,
+              prevTo: range.prevTo,
+            })}
+          </p>
+        )}
+      </div>
+
       {/* Row 1: Sales & Revenue Metrics (Green) */}
       <div className="billten-kpi-grid-row1" data-guide-id="dashboard.today">
         <KpiCard
-          label={`${periodLabel} Sales`}
+          label={t('dashboardLegacy.sales', { period: periodLabel })}
           value={formatMoney(dailyStats.total_sales)}
           icon={CardIcons.sales}
           gradient={KPI_GRADIENTS.sales}
           shadow={KPI_SHADOWS.sales}
         />
         <KpiCard
-          label={`Total Sale (${periodLabel})`}
+          label={t('dashboardLegacy.totalSale', { period: periodLabel })}
           value={formatMoney(dailyStats.total_sales)}
           icon={CardIcons.sales}
           gradient={KPI_GRADIENTS.totalSale}
           shadow={KPI_SHADOWS.totalSale}
         />
         <KpiCard
-          label={`${periodLabel} Orders`}
+          label={t('dashboardLegacy.orders', { period: periodLabel })}
           value={dailyStats.bill_count}
           icon={CardIcons.bills}
           gradient={KPI_GRADIENTS.bills}
           shadow={KPI_SHADOWS.bills}
         />
         <KpiCard
-          label={`${periodLabel} Avg Bill`}
+          label={t('dashboardLegacy.avgBill', { period: periodLabel })}
           value={formatMoney(dailyStats.avg_bill)}
           icon={CardIcons.avg}
           gradient={KPI_GRADIENTS.avg}
@@ -466,28 +709,28 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
       {/* Row 2: Customer & Product Metrics (Blue/Purple) */}
       <div className="billten-kpi-grid-row2" data-guide-id="dashboard.cards">
         <KpiCard
-          label="Total Parties"
+          label={t('dashboardLegacy.totalParties')}
           value={totalParties}
           icon={CardIcons.parties}
           gradient={KPI_GRADIENTS.parties}
           shadow={KPI_SHADOWS.parties}
         />
         <KpiCard
-          label="Total Products"
+          label={t('dashboardLegacy.totalProducts')}
           value={totalProducts}
           icon={CardIcons.products}
           gradient={KPI_GRADIENTS.products}
           shadow={KPI_SHADOWS.products}
         />
         <KpiCard
-          label="Out of Stock"
+          label={t('dashboardLegacy.outOfStock')}
           value={outOfStockCount}
           icon={CardIcons.outOfStock}
           gradient={KPI_GRADIENTS.outOfStock}
           shadow={KPI_SHADOWS.outOfStock}
         />
         <KpiCard
-          label={`Sale Return (${periodLabel})`}
+          label={t('dashboardLegacy.saleReturn', { period: periodLabel })}
           value={formatMoney(saleReturnAmount)}
           icon={CardIcons.saleReturn}
           gradient={KPI_GRADIENTS.saleReturn}
@@ -498,28 +741,28 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
       {/* Row 3: Payment & Balance Metrics */}
       <div className="billten-kpi-grid-row3">
         <KpiCard
-          label={`Cash In (${periodLabel})`}
+          label={t('dashboardLegacy.cashIn', { period: periodLabel })}
           value={formatMoney(paymentInAmount)}
           icon={CardIcons.paymentIn}
           gradient={KPI_GRADIENTS.paymentIn}
           shadow={KPI_SHADOWS.paymentIn}
         />
         <KpiCard
-          label={`Cash Out (${periodLabel})`}
+          label={t('dashboardLegacy.cashOut', { period: periodLabel })}
           value={formatMoney(paymentOutAmount)}
           icon={CardIcons.paymentOut}
           gradient={KPI_GRADIENTS.paymentOut}
           shadow={KPI_SHADOWS.paymentOut}
         />
         <KpiCard
-          label="Total Payable (All Time)"
+          label={t('dashboardLegacy.totalPayable')}
           value={formatMoney(payableBalance)}
           icon={CardIcons.payable}
           gradient={KPI_GRADIENTS.payable}
           shadow={KPI_SHADOWS.payable}
         />
         <KpiCard
-          label="Total Receivable (All Time)"
+          label={t('dashboardLegacy.totalReceivable')}
           value={formatMoney(receivableBalance)}
           icon={CardIcons.receivable}
           gradient={KPI_GRADIENTS.receivable}
@@ -530,28 +773,28 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
       {/* Row 4: Expense & Stock Alerts */}
       <div className="billten-kpi-grid-row4">
         <KpiCard
-          label={`${periodLabel} Expense`}
+          label={t('dashboardLegacy.expense', { period: periodLabel })}
           value={formatMoney(todayExpenses)}
           icon={CardIcons.expense}
           gradient={KPI_GRADIENTS.expense}
           shadow={KPI_SHADOWS.expense}
         />
         <KpiCard
-          label="Low Stock Items"
+          label={t('dashboardLegacy.lowStockItems')}
           value={lowStockCount}
           icon={CardIcons.lowStock}
           gradient={KPI_GRADIENTS.lowStock}
           shadow={KPI_SHADOWS.lowStock}
         />
         <KpiCard
-          label="Negative Stock"
+          label={t('dashboardLegacy.negativeStock')}
           value={negativeStockCount}
           icon={CardIcons.negativeStock}
           gradient={KPI_GRADIENTS.negativeStock}
           shadow={KPI_SHADOWS.negativeStock}
         />
         <KpiCard
-          label="Expiring Products"
+          label={t('dashboardLegacy.expiringProducts')}
           value={expiringCount}
           icon={CardIcons.expiring}
           gradient={KPI_GRADIENTS.expiring}
@@ -560,27 +803,35 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
       </div>
 
       <div className="panel">
-        <div className="panel-title">{period === 'today' ? 'Hourly Sales Trend' : 'Daily Sales Trend'} ({periodLabel})</div>
+        <div className="panel-title">
+          {range.from === range.to
+            ? t('dashboardLegacy.hourlyTrend', { period: periodLabel })
+            : t('dashboardLegacy.dailyTrend', { period: periodLabel })}
+        </div>
         {salesData.length > 0 && salesData.some((r) => r.amount > 0) ? (
           <div style={{ width: '100%', height: 300 }}>
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={salesData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey={period === 'today' ? 'hour' : 'date'} interval={period === 'today' ? 2 : undefined} />
+                <XAxis dataKey={range.from === range.to ? 'hour' : 'date'} interval={range.from === range.to ? 2 : undefined} />
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="amount" stroke="#8884d8" strokeWidth={2} name={`Sales (${getCurrencySymbol()})`} />
+                <Line type="monotone" dataKey="amount" stroke="#8884d8" strokeWidth={2} name={t('dashboardLegacy.salesLegend', { currency: getCurrencySymbol() })} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         ) : (
-          <p className="muted">{loaded ? 'No sales recorded ' + periodLabel.toLowerCase() + ' yet.' : 'Loading…'}</p>
+          <p className="muted">
+            {loaded
+              ? t('dashboardLegacy.noSalesYet', { period: periodLabel.toLowerCase() })
+              : t('dashboardLegacy.loading')}
+          </p>
         )}
       </div>
 
       <div className="panel">
-        <div className="panel-title">Top 5 Products ({periodLabel})</div>
+        <div className="panel-title">{t('dashboardLegacy.topProducts', { period: periodLabel })}</div>
         {topProducts.length > 0 ? (
           <>
             <div style={{ width: '100%', height: 300 }}>
@@ -591,7 +842,7 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
                   <YAxis />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="qty_sold" name="Qty Sold" fill="#82ca9d" />
+                  <Bar dataKey="qty_sold" name={t('dashboardLegacy.qtySold')} fill="#82ca9d" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -618,7 +869,11 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: NavPage)
             </div>
           </>
         ) : (
-          <p className="muted">{loaded ? 'No sales recorded today yet.' : 'Loading…'}</p>
+          <p className="muted">
+            {loaded
+              ? t('dashboardLegacy.noSalesYet', { period: periodLabel.toLowerCase() })
+              : t('dashboardLegacy.loading')}
+          </p>
         )}
       </div>
     </div>

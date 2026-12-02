@@ -969,6 +969,51 @@ export interface DailyStats {
   avg_bill: number;
 }
 
+/**
+ * Phase E — one dashboard metric with its previous-period comparison.
+ * `change` is null when the previous period was zero ("N/A", never Infinity).
+ */
+export interface DashboardMetric {
+  value: number;
+  previous: number | null;
+  change: number | null;
+}
+
+export interface DashboardCashDrawer {
+  shiftId: number | null;
+  opening: number;
+  cashSales: number;
+  refunds: number;
+  expected: number;
+  variance: number | null;
+  isOpen: boolean;
+}
+
+export interface DashboardMetrics {
+  range: { from: string; to: string; prevFrom: string; prevTo: string; days: number };
+  branchId: number | null;
+  sales: DashboardMetric;
+  bills: DashboardMetric;
+  avgBill: DashboardMetric;
+  grossProfit: DashboardMetric;
+  expenses: DashboardMetric;
+  udhaarGiven: DashboardMetric;
+  udhaarReceived: DashboardMetric;
+  /** The total of the returned bills in the period (a negative number). */
+  saleReturns: number;
+  /** The cash collected in the period (the cash payment rows). */
+  cashCollected: number;
+  topProducts: TopProductRow[];
+  drawer: DashboardCashDrawer;
+  udhaarDue: number;
+  udhaarOverdue: number;
+  lowStock: number;
+  expiring30: number;
+  expiring60: number;
+  backup: { enabled: boolean; lastBackup: string | null; nextRun: string | null; passphraseSet: boolean };
+  tookMs: number;
+}
+
 export type ReceiptSettings = Record<string, string>;
 
 export interface WhatsAppStatus {
@@ -2143,6 +2188,7 @@ export interface PosBridge {
   };
   reports: {
     dashboard: () => Promise<DashboardData>;
+    metrics: (options: { from: string; to: string; prevFrom: string; prevTo: string; branchId?: number | null }) => Promise<DashboardMetrics>;
     expiringSoon: (days?: number) => Promise<ExpiringRow[]>;
     salesReport: (from?: string, to?: string) => Promise<SalesDayRow[]>;
     profitLoss: (from?: string, to?: string) => Promise<ProfitLoss>;

@@ -317,8 +317,8 @@ export function createSale(input: SaleInput): SaleCreateResult {
     const nowIso = new Date().toISOString();
     const saleInfo = db
       .prepare(
-        `INSERT INTO sales (invoice_no, customer_id, user_id, shift_id, subtotal, tax_amount, discount_amount, total_amount, service_charge, service_charge_type, freight, price_overridden, bill_discount, discount_type, discount_source, customer_discount_amount, bill_discount_amount, status, notes, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?)`
+        `INSERT INTO sales (invoice_no, customer_id, user_id, shift_id, subtotal, tax_amount, discount_amount, total_amount, service_charge, service_charge_type, freight, price_overridden, bill_discount, discount_type, discount_source, customer_discount_amount, bill_discount_amount, status, notes, created_at, branch_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?)`
       )
       .run(
         invoiceNo,
@@ -341,7 +341,10 @@ export function createSale(input: SaleInput): SaleCreateResult {
           : 0,
         bill_discount_amount,
         input.notes ?? null,
-        nowIso
+        nowIso,
+        // Phase E — attribute the sale to the branch it was rung up in, so the
+        // dashboard's branch filter can scope the sales cards.
+        branchId
       );
     const saleId = Number(saleInfo.lastInsertRowid);
 
@@ -653,6 +656,60 @@ export function getSale(id: number): (Sale & { items: SaleItem[]; payments: Paym
     };
   }
   return { ...sale, items, payments };
+}
+
+/**
+ * The two period totals the dashboard's older KPI cards need (Phase E).
+ *
+ * The dashboard used to pull EVERY sale row of the period into the renderer
+ * just to add them up in JavaScript — twice (once for the returns, once for
+ * the cash). These two queries do the same arithmetic in the database.
+ *
+ * `returned` is the total of the returned bills (a negative number; a return
+ * is its own negative sale).
+ *
+ * `cash` is the cash actually COLLECTED in the period: the cash payment rows
+ * of the bills that were not voided or returned. (The old card summed the
+ * WHOLE bill value of every cash-paid bill, so a bill paid half in cash and
+ * half by card showed its full value under "Cash In". The card now shows the
+ * cash that really came in.)
+ *
+ * The cash query is driven by the payments index (`idx_payments_mode_dt`) and
+ * only then checks the small set of voided/returned bills — so it never walks
+ * every sale.
+ */
+export interface PeriodCashAndReturns {
+  /** The total of the returned bills in the period (negative). */
+  returned: number;
+  /** The cash collected in the period. */
+  cash: number;
+}
+
+export function getPeriodCashAndReturns(from: string, to: string): PeriodCashAndReturns {
+  const db = getDb();
+  const startHour = getBusinessDayStartHour();
+  const timezone = getShopTimezone();
+  const { where, fromUtc, toUtc } = businessDayWhere(from, to, startHour, timezone, 's.created_at');
+
+  const returned = db
+    .prepare(
+      `SELECT COALESCE(SUM(s.total_amount), 0) AS t
+       FROM sales s
+       WHERE s.status = 'returned' AND ${where}`
+    )
+    .get(fromUtc, toUtc) as { t: number };
+
+  const cash = db
+    .prepare(
+      `SELECT COALESCE(SUM(p.amount), 0) AS t
+       FROM payments p
+       WHERE p.mode = 'Cash'
+         AND datetime(p.created_at) >= datetime(?) AND datetime(p.created_at) < datetime(?)
+         AND p.sale_id NOT IN (SELECT id FROM sales WHERE status IN ('voided', 'returned'))`
+    )
+    .get(fromUtc, toUtc) as { t: number };
+
+  return { returned: Number(returned?.t) || 0, cash: Number(cash?.t) || 0 };
 }
 
 export function listSales(

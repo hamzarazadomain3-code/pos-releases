@@ -245,6 +245,8 @@ const bridge: PosBridge = {
   },
   reports: {
     dashboard: () => ipcRenderer.invoke('reports:dashboard'),
+    metrics: (options: { from: string; to: string; prevFrom: string; prevTo: string; branchId?: number | null }) =>
+      ipcRenderer.invoke('dashboard:metrics', options),
     expiringSoon: (days?: number) => ipcRenderer.invoke('reports:expiringSoon', days),
     salesReport: (from?: string, to?: string) => ipcRenderer.invoke('reports:salesReport', from, to),
     profitLoss: (from?: string, to?: string) => ipcRenderer.invoke('reports:profitLoss', from, to),
