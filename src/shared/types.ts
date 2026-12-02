@@ -1,4 +1,5 @@
 ﻿import type { ReceiptDesign, ReceiptLibrary } from './receiptDesign';
+import type { PayrollStructureItem } from './payrollMath';
 import type { ReorderReason } from './reorderMath';
 import type { SidebarBadge } from './sidebarBadges';
 import type {
@@ -399,7 +400,7 @@ export interface PaymentBatchItemRow {
   created_at: string;
 }
 
-export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'reorder' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'labelStudio';
+export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'reorder' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'labelStudio' | 'hr';
 
 export type UserRole = 'owner' | 'manager' | 'cashier';
 
@@ -1800,6 +1801,147 @@ export interface ShiftDetail extends ShiftRow {
   expected_preview: number;
 }
 
+// ── Phase F — HR-Lite (staff, attendance, salary) ──────────────────────────
+// The shapes cross IPC, so they live in the shared file. The payroll maths
+// itself is pure and lives in `src/shared/payrollMath.ts`.
+
+export type HrEmployeeStatus = 'active' | 'terminated' | 'on_leave';
+
+export interface HrEmployee {
+  id: number;
+  user_id: number | null;
+  /** The linked login's username, when there is one. */
+  username: string | null;
+  code: string;
+  name: string;
+  role: string;
+  phone: string | null;
+  cnic: string | null;
+  hire_date: string | null;
+  status: HrEmployeeStatus;
+  salary_structure_id: number | null;
+  /** The linked structure's name, when there is one. */
+  structure_name: string | null;
+  /** The linked structure's basic pay (0 when there is no structure). */
+  basic: number;
+  created_at: string;
+}
+
+export interface HrEmployeeInput {
+  name: string;
+  role?: string;
+  phone?: string;
+  cnic?: string;
+  hire_date?: string | null;
+  status?: HrEmployeeStatus;
+  salary_structure_id?: number | null;
+  user_id?: number | null;
+  /** Optional — generated (`EMP001`) when omitted. */
+  code?: string;
+}
+
+export interface HrSalaryStructure {
+  id: number;
+  name: string;
+  basic: number;
+  allowances: PayrollStructureItem[];
+  deductions: PayrollStructureItem[];
+  created_at: string;
+}
+
+export interface HrStructureInput {
+  name: string;
+  basic: number;
+  allowances?: PayrollStructureItem[];
+  deductions?: PayrollStructureItem[];
+}
+
+export type HrAttendanceStatus = 'present' | 'absent' | 'leave' | 'half';
+
+export interface HrAttendanceRow {
+  id: number;
+  employee_id: number;
+  employee_code: string;
+  employee_name: string;
+  date: string;
+  status: HrAttendanceStatus;
+  in_time: string | null;
+  out_time: string | null;
+  shift_id: number | null;
+  note: string | null;
+}
+
+export interface HrAttendanceInput {
+  employee_id: number;
+  date: string;
+  status: HrAttendanceStatus;
+  in_time?: string | null;
+  out_time?: string | null;
+  note?: string | null;
+}
+
+export interface HrAdvanceRow {
+  id: number;
+  employee_id: number;
+  employee_code: string;
+  employee_name: string;
+  amount: number;
+  recovered_amount: number;
+  /** `amount - recovered_amount`, never negative. */
+  outstanding: number;
+  date: string;
+  reason: string | null;
+  recovered: number;
+}
+
+export interface HrAdvanceInput {
+  employee_id: number;
+  amount: number;
+  date: string;
+  reason?: string;
+}
+
+export interface HrPayrollLine {
+  id: number;
+  payroll_run_id: number;
+  employee_id: number;
+  employee_code: string;
+  employee_name: string;
+  basic: number;
+  allowances: number;
+  deductions: number;
+  commission: number;
+  advance_recovery: number;
+  absence_deduction: number;
+  absent_days: number;
+  net: number;
+}
+
+export type HrPayrollStatus = 'draft' | 'locked' | 'posted';
+
+export interface HrPayrollRun {
+  id: number;
+  month: string;
+  status: HrPayrollStatus;
+  total_gross: number;
+  total_net: number;
+  total_advances: number;
+  total_commission: number;
+  employee_count: number;
+  created_by: number | null;
+  created_at: string;
+  locked_at: string | null;
+  locked_by: number | null;
+  posted_at: string | null;
+  posted_by: number | null;
+  expense_id: number | null;
+  note: string | null;
+}
+
+export interface HrPayrollDetail extends HrPayrollRun {
+  lines: HrPayrollLine[];
+}
+
 /**
  * Phase D — the automatic-backup schedule.
  *
@@ -2277,6 +2419,38 @@ export interface PosBridge {
     current: () => Promise<ShiftRow | null>;
     list: () => Promise<ShiftRow[]>;
     get: (id: number) => Promise<ShiftDetail>;
+  };
+
+  // ── Phase F — HR-Lite. Owner-only in the main process (D89). ──
+  hr: {
+    employees: () => Promise<HrEmployee[]>;
+    createEmployee: (input: HrEmployeeInput) => Promise<{ ok: boolean; id?: number; message?: string }>;
+    updateEmployee: (id: number, input: HrEmployeeInput) => Promise<{ ok: boolean; message?: string }>;
+    setEmployeeStatus: (id: number, status: HrEmployeeStatus) => Promise<{ ok: boolean; message?: string }>;
+    structures: () => Promise<HrSalaryStructure[]>;
+    createStructure: (input: HrStructureInput) => Promise<{ ok: boolean; id?: number; message?: string }>;
+    updateStructure: (id: number, input: HrStructureInput) => Promise<{ ok: boolean; message?: string }>;
+    deleteStructure: (id: number) => Promise<{ ok: boolean; message?: string }>;
+    attendance: (from: string, to: string) => Promise<HrAttendanceRow[]>;
+    setAttendance: (input: HrAttendanceInput) => Promise<{ ok: boolean; message?: string }>;
+    advances: (employeeId?: number) => Promise<HrAdvanceRow[]>;
+    createAdvance: (input: HrAdvanceInput) => Promise<{ ok: boolean; id?: number; message?: string }>;
+    deleteAdvance: (id: number) => Promise<{ ok: boolean; message?: string }>;
+    payrollRuns: () => Promise<HrPayrollRun[]>;
+    payrollRun: (id: number) => Promise<HrPayrollDetail | null>;
+    createPayrollRun: (month: string) => Promise<{ ok: boolean; id?: number; message?: string }>;
+    recalculatePayrollRun: (id: number) => Promise<{ ok: boolean; message?: string }>;
+    lockPayrollRun: (id: number) => Promise<{ ok: boolean; message?: string }>;
+    unlockPayrollRun: (id: number) => Promise<{ ok: boolean; message?: string }>;
+    postPayrollRun: (id: number) => Promise<{ ok: boolean; message?: string }>;
+    deletePayrollRun: (id: number) => Promise<{ ok: boolean; message?: string }>;
+    previewPayslip: (lineId: number, paper?: 'a4' | 'thermal80', labels?: PrintPreviewLabels) => Promise<PrintResult>;
+    printPayslip: (lineId: number, paper?: 'a4' | 'thermal80') => Promise<PrintResult>;
+  };
+
+  /** Renderer crashes reach the rotating file log (Phase F, D99). */
+  log: {
+    rendererError: (message: string, stack?: string) => Promise<boolean>;
   };
 
   backup: {

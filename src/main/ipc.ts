@@ -194,6 +194,33 @@ import {
 import { runBackup, restoreBackup, startBackupScheduler, stopBackupScheduler, getBackupStatus, readSchedule, type BackupSchedule } from './services/backup';
 import { setSecretSetting, clearSecretSetting } from './services/secretVault';
 import { openShift, closeShift, forceCloseShift, currentShift, listShifts, getShift } from './services/shifts';
+import {
+  createAdvance,
+  createEmployee,
+  createStructure,
+  deleteAdvance,
+  deleteStructure,
+  listAdvances,
+  listAttendance,
+  listEmployees,
+  listStructures,
+  setAttendance,
+  setEmployeeStatus,
+  updateEmployee,
+  updateStructure,
+} from './services/hr';
+import {
+  createRun as createPayrollRun,
+  deleteRun as deletePayrollRun,
+  getRun as getPayrollRun,
+  listRuns as listPayrollRuns,
+  lockRun as lockPayrollRun,
+  postRun as postPayrollRun,
+  recalculateRun as recalculatePayrollRun,
+  unlockRun as unlockPayrollRun,
+} from './services/payroll';
+import { previewPayslip, printPayslip } from './services/payslipPrinting';
+import { logError } from './logger';
 import { saveCsv, saveXlsx, exportProductsXlsx, exportSalesXlsx, exportCustomersXlsx, exportUdhaarStatementXlsx, exportPurchaseOrdersXlsx, exportExpensesXlsx, downloadProductTemplate, importProductsFromExcel, importProductsFromBuffer, exportUdhaarCatalogCsv, importUdhaarCatalogCsv, importUdhaarCatalogCsvFromData } from './services/export';
 import { getUdhaarLedger, getUdhaarAging, writeOffUdhaar, lookupUdhaarItem, searchUdhaarItems, createUdhaarEntry, getUdhaarEntry, listUdhaarCatalog, upsertUdhaarCatalog, deleteUdhaarCatalog } from './services/udhaar';
 import { printStatement, previewStatement, exportStatementPdf, statementText, printEntrySlip, entrySlipText, reminderText } from './services/udhaarPrinting';
@@ -978,6 +1005,116 @@ export function registerIpcHandlers(): void {
   handle('shifts:current', () => currentShift());
   handle('shifts:list', () => listShifts());
   handle('shifts:get', (_e, id: number) => getShift(id));
+
+  // ── HR-Lite (Phase F) — owner-only (D89) ────────────────────────────────
+  // Every channel is guarded HERE, not only by hiding the screen: a direct
+  // IPC call from a cashier's renderer is refused exactly like the menu.
+  const requireHrOwner = (): void => {
+    if (!can('owner')) throw new Error('Only the owner can manage staff and salaries');
+  };
+  handle('hr:employees:list', () => {
+    requireHrOwner();
+    return listEmployees();
+  });
+  handle('hr:employees:create', (_e, input) => {
+    requireHrOwner();
+    return createEmployee(input);
+  });
+  handle('hr:employees:update', (_e, id: number, input) => {
+    requireHrOwner();
+    return updateEmployee(id, input);
+  });
+  handle('hr:employees:setStatus', (_e, id: number, status) => {
+    requireHrOwner();
+    return setEmployeeStatus(id, status);
+  });
+  handle('hr:structures:list', () => {
+    requireHrOwner();
+    return listStructures();
+  });
+  handle('hr:structures:create', (_e, input) => {
+    requireHrOwner();
+    return createStructure(input);
+  });
+  handle('hr:structures:update', (_e, id: number, input) => {
+    requireHrOwner();
+    return updateStructure(id, input);
+  });
+  handle('hr:structures:delete', (_e, id: number) => {
+    requireHrOwner();
+    return deleteStructure(id);
+  });
+  handle('hr:attendance:list', (_e, from: string, to: string) => {
+    requireHrOwner();
+    return listAttendance(from, to);
+  });
+  handle('hr:attendance:set', (_e, input) => {
+    requireHrOwner();
+    return setAttendance(input);
+  });
+  handle('hr:advances:list', (_e, employeeId?: number) => {
+    requireHrOwner();
+    return listAdvances(employeeId);
+  });
+  handle('hr:advances:create', (_e, input) => {
+    requireHrOwner();
+    return createAdvance(input);
+  });
+  handle('hr:advances:delete', (_e, id: number) => {
+    requireHrOwner();
+    return deleteAdvance(id);
+  });
+  handle('hr:payroll:list', () => {
+    requireHrOwner();
+    return listPayrollRuns();
+  });
+  handle('hr:payroll:get', (_e, id: number) => {
+    requireHrOwner();
+    return getPayrollRun(id);
+  });
+  handle('hr:payroll:create', (_e, month: string) => {
+    requireHrOwner();
+    return createPayrollRun(month);
+  });
+  handle('hr:payroll:recalculate', (_e, id: number) => {
+    requireHrOwner();
+    return recalculatePayrollRun(id);
+  });
+  handle('hr:payroll:lock', (_e, id: number) => {
+    requireHrOwner();
+    return lockPayrollRun(id);
+  });
+  handle('hr:payroll:unlock', (_e, id: number) => {
+    requireHrOwner();
+    return unlockPayrollRun(id);
+  });
+  handle('hr:payroll:post', (_e, id: number) => {
+    requireHrOwner();
+    return postPayrollRun(id);
+  });
+  handle('hr:payroll:delete', (_e, id: number) => {
+    requireHrOwner();
+    return deletePayrollRun(id);
+  });
+  handle('hr:payslip:preview', (_e, lineId: number, paper?: 'a4' | 'thermal80', labels?: PrintPreviewLabels) => {
+    requireHrOwner();
+    return previewPayslip(lineId, paper, labels);
+  });
+  handle('hr:payslip:print', (_e, lineId: number, paper?: 'a4' | 'thermal80') => {
+    requireHrOwner();
+    return printPayslip(lineId, paper);
+  });
+
+  // ── Renderer crash logging (Phase F, D99) ───────────────────────────────
+  // Deliberately NOT owner-gated: a crash on the login screen must still
+  // reach the log. The payload is capped so a runaway stack cannot fill disk.
+  handle('log:rendererError', (_e, message: string, stack?: string) => {
+    const text = String(message ?? '').slice(0, 2000);
+    const trace = String(stack ?? '').slice(0, 2000);
+    logError('renderer', new Error(trace ? `${text}\n${trace}` : text));
+    return true;
+  });
+
 
   handle('backup:run', () => {
     if (!can('owner')) throw new Error('Only the owner can run backups');

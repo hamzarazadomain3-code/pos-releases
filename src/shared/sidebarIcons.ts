@@ -54,6 +54,7 @@ export type SidebarIconId =
   | 'invoiceAdmin'
   | 'settings'
   | 'users'
+  | 'hr'
   | 'admin';
 
 /**
@@ -212,6 +213,14 @@ export const SIDEBAR_ICON_SHAPES: Record<SidebarIconId, IconShape[]> = {
     { tag: 'circle', attrs: { cx: 9, cy: 7, r: 4 } },
     { tag: 'path', attrs: { d: 'M23 21v-2a4 4 0 0 0-3-3.87' } },
     { tag: 'path', attrs: { d: 'M16 3.13a4 4 0 0 1 0 7.75' } },
+  ],
+  // An ID badge — staff records, not the users list.
+  hr: [
+    { tag: 'rect', attrs: { x: 3, y: 5, width: 18, height: 15, rx: 2 } },
+    { tag: 'circle', attrs: { cx: 9, cy: 11, r: 2.5 } },
+    { tag: 'path', attrs: { d: 'M6 17c0-1.7 1.3-3 3-3s3 1.3 3 3' } },
+    { tag: 'line', attrs: { x1: 15, y1: 10, x2: 19, y2: 10 } },
+    { tag: 'line', attrs: { x1: 15, y1: 14, x2: 19, y2: 14 } },
   ],
   // A shield — the admin panel.
   admin: [

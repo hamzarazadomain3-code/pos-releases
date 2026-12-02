@@ -28,7 +28,7 @@ const ALL_ROUTES = [
   'dashboard', 'billing', 'inventory', 'audits', 'promotions', 'purchases', 'udhaar',
   'returns', 'shifts', 'reports', 'settings', 'users', 'barcode', 'admin', 'quotations',
   'invoiceAdmin', 'branches', 'quickSale', 'transfers', 'expenses', 'commissions',
-  'customReports', 'fifoStock', 'labelStudio',
+  'customReports', 'fifoStock', 'labelStudio', 'hr',
 ];
 
 let passed = 0;
@@ -113,7 +113,7 @@ const OWNER = [
   'inventory', 'purchases', 'reorder', 'transfers', 'audits', 'fifoStock', 'stockLedger', 'labelStudio', 'branches',
   'quotations', 'promotions', 'commissions',
   'dashboard', 'reports', 'customReports', 'expenses',
-  'invoiceAdmin', 'settings', 'users', 'admin',
+  'invoiceAdmin', 'hr', 'settings', 'users', 'admin',
 ];
 
 const ownerGroups = buildSidebar({ role: 'owner', features: { multi_branch: true } });
@@ -147,6 +147,7 @@ check('Quotations is in Sales and marketing', groupOf(ownerGroups, 'quotations')
 check('Dashboard is in Money and reports', groupOf(ownerGroups, 'dashboard') === 'money');
 check('Settings is in Setup', groupOf(ownerGroups, 'settings') === 'setup');
 check('Invoice Designer is in Setup', groupOf(ownerGroups, 'invoiceAdmin') === 'setup');
+check('Staff & Payroll is in Setup', groupOf(ownerGroups, 'hr') === 'setup');
 check(
   'the group order in the built menu is daily, stock, sales, money, setup',
   ownerGroups.map((g) => g.id).join(',') === 'daily,stock,sales,money,setup'

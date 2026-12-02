@@ -1,4 +1,5 @@
-import { Component, Suspense, lazy, createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import PageBoundary from './components/PageBoundary';
 import { useTranslation } from 'react-i18next';
 import type { AdminSettingsMap, NavPage, UserRow } from '../../shared/types';
 import { resetFormatCache } from './utils/formatters';
@@ -53,6 +54,7 @@ const Commissions = lazy(() => import('./pages/Commissions'));
 const CustomReports = lazy(() => import('./pages/CustomReports'));
 const FIFOStockReport = lazy(() => import('./pages/FIFOStockReport'));
 const StockLedger = lazy(() => import('./pages/StockLedger'));
+const HR = lazy(() => import('./pages/HR'));
 const LoginRecovery = lazy(() => import('./pages/LoginRecovery'));
 // One entry for label printing: Quick Labels (former Barcode Labels page) and the
 // Designer (former Label Studio) live behind a mode switch. See pages/Labels.tsx.
@@ -109,42 +111,6 @@ function NavIcon({ iconId }: { iconId: string }) {
 interface UpdateStatus {
   state: string;
   detail?: string;
-}
-
-class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state = { error: null as Error | null };
-  static getDerivedStateFromError(error: Error) {
-    return { error };
-  }
-  componentDidCatch(error: Error, info: { componentStack?: string }) {
-    // The "Something went wrong" screen hides the real cause — log it with the
-    // component stack so page crashes (e.g. Label Studio reading a missing
-    // template) are diagnosable from the DevTools console instead of guessing.
-    console.error('[render] page crash:', error.message, '\n', info && info.componentStack ? info.componentStack : '');
-  }
-  render() {
-    if (this.state.error) {
-      return (
-        <div className="page">
-          <div className="page-header">
-            <h1>Something went wrong</h1>
-          </div>
-          <div className="card">
-            <p className="text-warn">{this.state.error.message}</p>
-            <div className="row-btns">
-              <button
-                className="btn btn-primary"
-                onClick={() => this.setState({ error: null })}
-              >
-                Try Again
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
 }
 
 function UpdateBanner() {
@@ -1392,7 +1358,7 @@ export default function App() {
       </nav>
 
       <main className="content">
-        <ErrorBoundary>
+        <PageBoundary key={page} page={page}>
           <Suspense fallback={<div className="page"><div className="muted center pad">Loading…</div></div>}>
           {page === 'billing' && (
             <Billing
@@ -1427,9 +1393,10 @@ export default function App() {
           {page === 'stockLedger' && <StockLedger />}
           {page === 'settings' && <Settings />}
           {page === 'users' && <Users />}
+          {page === 'hr' && <HR />}
           {page === 'admin' && <AdminPanel onNavigate={(key) => navigate(key as NavPage)} />}
           </Suspense>
-        </ErrorBoundary>
+        </PageBoundary>
       </main>
       <AssistantPanel
         open={assistantOpen}

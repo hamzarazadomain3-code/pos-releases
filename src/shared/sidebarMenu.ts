@@ -103,6 +103,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
     separated: true,
     items: [
       { id: 'invoiceAdmin', route: 'invoiceAdmin', i18nKey: 'navigation.invoiceAdmin', iconId: 'invoiceAdmin', minRole: 'manager' },
+      { id: 'hr', route: 'hr', i18nKey: 'navigation.hr', iconId: 'hr', minRole: 'owner' },
       { id: 'settings', route: 'settings', i18nKey: 'navigation.settings', iconId: 'settings', minRole: 'owner', shortcutAction: 'settings' },
       { id: 'users', route: 'users', i18nKey: 'navigation.users', iconId: 'users', minRole: 'owner' },
       { id: 'admin', route: 'admin', i18nKey: 'navigation.admin', iconId: 'admin', minRole: 'owner', shortcutAction: 'admin_panel' },

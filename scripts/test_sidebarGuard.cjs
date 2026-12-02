@@ -19,7 +19,7 @@ const ALL_ROUTES = [
   'dashboard', 'billing', 'inventory', 'audits', 'promotions', 'purchases', 'udhaar',
   'returns', 'shifts', 'reports', 'settings', 'users', 'barcode', 'admin', 'quotations',
   'invoiceAdmin', 'branches', 'quickSale', 'transfers', 'expenses', 'commissions',
-  'customReports', 'fifoStock', 'stockLedger', 'labelStudio',
+  'customReports', 'fifoStock', 'stockLedger', 'labelStudio', 'hr',
 ];
 
 const ROLES = ['owner', 'manager', 'cashier', 'inventory_manager', '', 'nobody'];
@@ -155,7 +155,7 @@ check('an unknown role is refused every route', true);
 section('The guard covers every route in the menu');
 const menuRoutes = sidebarRoutes();
 // 25 menu items; the 26th NavPage route ('barcode') is deliberately not in the menu.
-check('the menu holds 25 items', menuRoutes.length === 25, String(menuRoutes.length));
+check('the menu holds 26 items', menuRoutes.length === 26, String(menuRoutes.length));
 check(
   'the guard knows every menu route',
   menuRoutes.every((r) => canOpenRoute('owner', r, { multi_branch: true }) === true)

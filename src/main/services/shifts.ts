@@ -1,6 +1,7 @@
 import { getDb } from '../db';
 import { can, getSessionUserId } from './auth';
 import { logActivity } from './activity';
+import { markShiftClose, markShiftOpen } from './hr';
 import type { ShiftRow } from '../../shared/types';
 
 function mapShift(r: any): ShiftRow {
@@ -62,6 +63,8 @@ export function openShift(openingCash: number): ShiftRow {
     )
     .get(shiftId) as unknown as Record<string, any>;
   logActivity('shift_opened', 'shift', shiftId, `opening=${openingCash}`, uid);
+  // Phase F: a shift open is also attendance. The hook never throws (D96).
+  markShiftOpen(uid, shiftId);
   return mapShift(shift);
 }
 
@@ -242,6 +245,8 @@ export function closeShift(id: number, countedCash: number, notes?: string): Shi
   ).run(closedAt, countedCash, expected, variance, notes?.trim() || null, id);
   closeOpenDrawerForShift(id, countedCash, uid, notes?.trim() || null, cash_sales, cash_refunds);
   logActivity('shift_closed', 'shift', id, `counted=${countedCash} expected=${expected} variance=${variance}`, uid);
+  // The shift belongs to `shift.user_id`; a manager may be the one closing it.
+  markShiftClose(shift.user_id, id);
   const updated = db
     .prepare(`SELECT s.*, u.username FROM shifts s JOIN users u ON u.id = s.user_id WHERE s.id = ?`)
     .get(id) as unknown as Record<string, any>;
@@ -275,6 +280,7 @@ export function forceCloseShift(id: number, countedCash?: number, notes?: string
     `user=${shift.user_id} counted=${counted} expected=${expected} variance=${variance} reason=${reason}`,
     uid
   );
+  markShiftClose(shift.user_id, id);
   const updated = db
     .prepare(`SELECT s.*, u.username FROM shifts s JOIN users u ON u.id = s.user_id WHERE s.id = ?`)
     .get(id) as unknown as Record<string, any>;

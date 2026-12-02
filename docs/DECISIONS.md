@@ -1017,3 +1017,69 @@ sensible one and it was left alone.
 The udhaar module's own **customer statement** (`getUdhaarStatement`) keeps its
 calendar-day convention — that is a different feature (a customer's own
 statement of a date range), it predates this phase, and it was not touched.
+
+---
+
+## Phase F (HR-Lite + Error Boundaries + Logging) — 2026-12-02
+
+### D88 — Migration number is 100
+The roadmap sketch called this 097, but 098/099 were taken by Phases D/E, so the
+next free number is 100.
+
+### D89 — Entire HR page is owner-only
+Roles are only cashier/manager/owner (no "accountant" exists). Every HR IPC
+channel is guarded by `can('owner')`. Attendance/employees could later open to
+managers; salaries must never be.
+
+### D90 — Payroll month = calendar month; absence rule
+`YYYY-MM`; absence deduction = `basic / daysInMonth × (absent + 0.5×half)`; `leave`
+= paid leave (no deduction). Holiday calendar is out of scope.
+
+### D91 — Salary structure items are an array with `type`
+Each allowance/deduction is `{label, amount, type}`; `type: 'percent'` = % of
+basic; `type: 'fixed'` = monthly amount. The roadmap's object map is not used
+(no data exists yet).
+
+### D92 — Payroll lifecycle: draft → locked → posted
+- **draft** = computed, can be recalculated or deleted
+- **locked** = frozen; owner can unlock (audited)
+- **posted** = expense created; **never unlockable** (would orphan the expense)
+
+### D93 — Advance recovery is oldest-first, partial, clamped
+`recovered_amount` column (new in migration 100) supports multi-month recovery.
+Allocation never takes more than the line's pre-advance capacity and never
+makes a line negative.
+
+### D94 — Commission pull uses the Commissions screen rule
+`salesman_commissions` where `salesman_id = employee.user_id`, status
+pending/approved, `date(created_at)` in the month. Same calendar-day rule the
+Commissions screen uses.
+
+### D95 — Posting creates one "Salaries" expense
+Seeded by migration 100; dated last day of month; amount = total net.
+`payroll_runs.expense_id` links back.
+
+### D96 — Auto attendance on shift open/close
+Fills `in_time`/`out_time`, creates a 'present' row if none exists. **A manual
+status (absent/leave/half) is never overwritten.** The hook is wrapped in
+try/catch + logError — it can never fail a shift open/close.
+
+### D97 — Payslip print is main-process HTML (A4 + 80mm)
+Built via `printService` preview; paper text is English like every other print;
+preview toolbar labels are bilingual (from the renderer).
+
+### D98 — Per-page error boundary `<PageBoundary key={page}>`
+Wraps the page area in `App.tsx`. A crash on one page never blanks the shell;
+navigation resets the boundary (fresh state); "Try again" re-renders; error is
+logged to DevTools console AND forwarded to main log.
+
+### D99 — Renderer crash logging (Opt 20 already done)
+`window.onerror` + `unhandledrejection` + page boundary all call
+`window.api.log.rendererError(message, stack)` → `logError('renderer', …)`.
+Logger.ts with daily rotation already exists and passes `test:logRotation`.
+
+### D100 — Employees are never deleted
+Status becomes `terminated` so payroll history and attendance keep a name.
+
+### D101 — Salary structures cannot be deleted while referenced
+Refuse delete if any employee has `salary_structure_id = id`.

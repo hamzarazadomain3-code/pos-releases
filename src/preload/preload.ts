@@ -333,6 +333,41 @@ const bridge: PosBridge = {
     get: (id: number) => ipcRenderer.invoke('shifts:get', id),
   },
 
+  // Phase F — HR-Lite. Every channel is owner-gated in the main process.
+  hr: {
+    employees: () => ipcRenderer.invoke('hr:employees:list'),
+    createEmployee: (input) => ipcRenderer.invoke('hr:employees:create', input),
+    updateEmployee: (id: number, input) => ipcRenderer.invoke('hr:employees:update', id, input),
+    setEmployeeStatus: (id: number, status) => ipcRenderer.invoke('hr:employees:setStatus', id, status),
+    structures: () => ipcRenderer.invoke('hr:structures:list'),
+    createStructure: (input) => ipcRenderer.invoke('hr:structures:create', input),
+    updateStructure: (id: number, input) => ipcRenderer.invoke('hr:structures:update', id, input),
+    deleteStructure: (id: number) => ipcRenderer.invoke('hr:structures:delete', id),
+    attendance: (from: string, to: string) => ipcRenderer.invoke('hr:attendance:list', from, to),
+    setAttendance: (input) => ipcRenderer.invoke('hr:attendance:set', input),
+    advances: (employeeId?: number) => ipcRenderer.invoke('hr:advances:list', employeeId),
+    createAdvance: (input) => ipcRenderer.invoke('hr:advances:create', input),
+    deleteAdvance: (id: number) => ipcRenderer.invoke('hr:advances:delete', id),
+    payrollRuns: () => ipcRenderer.invoke('hr:payroll:list'),
+    payrollRun: (id: number) => ipcRenderer.invoke('hr:payroll:get', id),
+    createPayrollRun: (month: string) => ipcRenderer.invoke('hr:payroll:create', month),
+    recalculatePayrollRun: (id: number) => ipcRenderer.invoke('hr:payroll:recalculate', id),
+    lockPayrollRun: (id: number) => ipcRenderer.invoke('hr:payroll:lock', id),
+    unlockPayrollRun: (id: number) => ipcRenderer.invoke('hr:payroll:unlock', id),
+    postPayrollRun: (id: number) => ipcRenderer.invoke('hr:payroll:post', id),
+    deletePayrollRun: (id: number) => ipcRenderer.invoke('hr:payroll:delete', id),
+    previewPayslip: (lineId: number, paper?: 'a4' | 'thermal80', labels?) =>
+      ipcRenderer.invoke('hr:payslip:preview', lineId, paper, labels),
+    printPayslip: (lineId: number, paper?: 'a4' | 'thermal80') =>
+      ipcRenderer.invoke('hr:payslip:print', lineId, paper),
+  },
+
+  /** Renderer crashes reach the rotating app log (Phase F, D99). */
+  log: {
+    rendererError: (message: string, stack?: string) =>
+      ipcRenderer.invoke('log:rendererError', message, stack),
+  },
+
   backup: {
     run: () => ipcRenderer.invoke('backup:run'),
     restore: () => ipcRenderer.invoke('backup:restore'),
