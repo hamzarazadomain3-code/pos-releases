@@ -362,6 +362,29 @@ const bridge: PosBridge = {
       ipcRenderer.invoke('hr:payslip:print', lineId, paper),
   },
 
+  // Phase H — E-Receipt, QR, Customer Display. Owner-gated in main process.
+  qr: {
+    buildVerificationUrl: (invoiceNo: string, total: number, date: string) =>
+      ipcRenderer.invoke('qr:buildVerificationUrl', invoiceNo, total, date),
+    verifySignature: (invoiceNo: string, total: number, date: string, sig: string) =>
+      ipcRenderer.invoke('qr:verifySignature', invoiceNo, total, date, sig),
+    getSecret: () => ipcRenderer.invoke('qr:getSecret'),
+  },
+  eReceipt: {
+    generatePdf: (saleId: number) => ipcRenderer.invoke('eReceipt:generatePdf', saleId),
+    generatePdfWithQr: (saleId: number) => ipcRenderer.invoke('eReceipt:generatePdfWithQr', saleId),
+  },
+  customerDisplay: {
+    ensure: () => ipcRenderer.invoke('customer-display:ensure'),
+    updateCart: (cart: { items: any[]; total: number; customer?: string }) =>
+      ipcRenderer.invoke('customer-display:updateCart', cart),
+    showThankYou: (sale: { invoice_no: string; total: number; payment_mode: string }) =>
+      ipcRenderer.invoke('customer-display:showThankYou', sale),
+    clear: () => ipcRenderer.invoke('customer-display:clear'),
+    isEnabled: () => ipcRenderer.invoke('customer-display:isEnabled'),
+    dispose: () => ipcRenderer.invoke('customer-display:dispose'),
+  },
+
   /** Renderer crashes reach the rotating app log (Phase F, D99). */
   log: {
     rendererError: (message: string, stack?: string) =>

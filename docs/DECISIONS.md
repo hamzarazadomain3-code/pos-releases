@@ -1114,3 +1114,31 @@ Applied to `document.documentElement.style.fontSize`.
 
 ### D110 — Compatibility aliases for legacy variable names
 `--primary`, `--bg`, `--text`, `--muted`, `--border`, `--danger`, `--warn`, `--ok`, `--shadow-*`, `--gradient-*`, `--sidebar-w` map to new tokens so existing `styles.css` works without rewrite.
+
+---
+
+## Phase H (E-Receipt, QR, Customer Display) — 2026-12-02
+
+### D111 — All Phase H IPC is owner-only
+QR signing secret, e-receipt PDF, customer display settings are sensitive; cashier/manager never access.
+
+### D112 — QR secret lives in secretVault
+`qr_secret` key, generated on first use (32 random bytes); never in admin_settings.
+
+### D113 — QR payload = `invoice_no|total|date`
+HMAC-SHA256(secret, payload); date = YYYY-MM-DD from sale `created_at`.
+
+### D114 — Verification URL = `base_url + invoice_no + ?sig=hmac`
+Base URL configurable via `qr_verify_base_url` (default `https://verify.rokarpos.com/inv/`); no customer PII in QR.
+
+### D115 — E-receipt PDF = printService pipeline + QR injection
+Same layout as printed receipt; QR code from `api.qrserver.com` (external CDN, no local QR lib needed).
+
+### D116 — WhatsApp fallback = `wa.me` link
+If WhatsApp session down, renderer opens `wa.me` with text; PDF not sent automatically.
+
+### D117 — Customer display = separate BrowserWindow on second monitor
+Fullscreen, frameless; receives cart/thankyou via IPC; HTML is standalone (no React) for fast load.
+
+### D118 — IPC handler idempotency
+`handle()` removes existing handler before registering; allows test re-registration without "second handler" error.

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Display</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0b1120;
+      color: #fafafa;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .header {
+      padding: 24px;
+      text-align: center;
+      border-bottom: 1px solid #3f3f46;
+    }
+    .shop-name { font-size: 2.5rem; font-weight: 800; color: #2e8f76; }
+    .tagline { font-size: 1.1rem; color: #a1a1aa; margin-top: 4px; }
+    .cart-area { flex: 1; overflow-y: auto; padding: 24px; }
+    .cart-empty { text-align: center; color: #71717a; font-size: 1.5rem; padding-top: 20%; }
+    .cart-table { width: 100%; border-collapse: collapse; font-size: 1.3rem; }
+    .cart-table th, .cart-table td { padding: 12px 8px; text-align: left; border-bottom: 1px solid #3f3f46; }
+    .cart-table th { color: #a1a1aa; font-weight: 600; font-size: 1.1rem; }
+    .cart-table .qty { text-align: center; width: 80px; }
+    .cart-table .price { text-align: right; width: 160px; font-variant-numeric: tabular-nums; }
+    .total-row { display: flex; justify-content: space-between; align-items: center; padding: 24px; border-top: 2px solid #2e8f76; font-size: 2rem; font-weight: 800; background: #1a2744; }
+    .thankyou { display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 24px; }
+    .thankyou.visible { display: flex; }
+    .thankyou-icon { width: 120px; height: 120px; margin-bottom: 24px; }
+    .thankyou h1 { font-size: 3rem; font-weight: 800; color: #22c55e; margin-bottom: 12px; }
+    .thankyou .invoice { font-size: 1.5rem; color: #a1a1aa; margin-bottom: 8px; }
+    .thankyou .total { font-size: 3rem; font-weight: 800; color: #fafafa; margin-bottom: 8px; }
+    .thankyou .payment { font-size: 1.3rem; color: #a1a1aa; }
+    .cart-area.hidden { display: none; }
+    .header.hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="shop-name" id="shopName">Rokar POS</div>
+    <div class="tagline">Thank you for shopping with us!</div>
+  </header>
+  <main class="cart-area" id="cartArea">
+    <div class="cart-empty" id="emptyState">Waiting for items…</div>
+    <table class="cart-table" id="cartTable" style="display:none;">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th class="qty">Qty</th>
+          <th class="price">Price</th>
+        </tr>
+      </thead>
+      <tbody id="cartBody"></tbody>
+    </table>
+  </main>
+  <footer class="total-row" id="totalRow" style="display:none;">
+    <span>Total</span>
+    <span id="totalAmount">0.00</span>
+  </footer>
+  <section class="thankyou" id="thankyouScreen">
+    <svg class="thankyou-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/><path d="M8 12l2 2 4-4"/>
+    </svg>
+    <h1>Thank You!</h1>
+    <div class="invoice">Invoice <span id="tyInvoice">—</span></div>
+    <div class="total"><span id="tyTotal">0.00</span></div>
+    <div class="payment">Paid via <span id="tyPayment">—</span></div>
+  </section>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Number(n).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    // Cart state
+    window.customerDisplay.onCart((cart) => {
+      $('thankyouScreen').classList.remove('visible');
+      $('cartArea').classList.remove('hidden');
+      $('header').classList.remove('hidden');
+      $('totalRow').style.display = 'flex';
+      $('cartTable').style.display = 'table';
+      $('emptyState').style.display = 'none';
+
+      const tbody = $('cartBody');
+      tbody.innerHTML = '';
+      for (const item of cart.items) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${item.name}${item.unit ? ` (${item.unit})` : ''}</td>
+          <td class="qty">${item.qty}</td>
+          <td class="price">${fmt(item.line_total ?? item.total ?? item.price * item.qty)}</td>`;
+        tbody.appendChild(tr);
+      }
+      $('totalAmount').textContent = fmt(cart.total);
+    });
+
+    window.customerDisplay.onThankYou((sale) => {
+      $('cartArea').classList.add('hidden');
+      $('header').classList.add('hidden');
+      $('totalRow').style.display = 'none';
+      $('thankyouScreen').classList.add('visible');
+      $('tyInvoice').textContent = sale.invoice_no;
+      $('tyTotal').textContent = fmt(sale.total);
+      $('tyPayment').textContent = sale.payment_mode;
+    });
+
+    window.customerDisplay.onClear(() => {
+      $('thankyouScreen').classList.remove('visible');
+      $('cartArea').classList.remove('hidden');
+      $('header').classList.remove('hidden');
+      $('totalRow').style.display = 'none';
+      $('cartTable').style.display = 'none';
+      $('emptyState').style.display = 'block';
+    });
+
+    // Load shop name from localStorage (set by main on load)
+    const saved = localStorage.getItem('customer_display_shop_name');
+    if (saved) $('shopName').textContent = saved;
+  </script>
+</body>
+</html>

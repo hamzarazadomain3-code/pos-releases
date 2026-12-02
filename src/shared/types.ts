@@ -2448,6 +2448,25 @@ export interface PosBridge {
     printPayslip: (lineId: number, paper?: 'a4' | 'thermal80') => Promise<PrintResult>;
   };
 
+  // ── Phase H — E-Receipt, QR, Customer Display. Owner-only in the main process. ──
+  qr: {
+    buildVerificationUrl: (invoiceNo: string, total: number, date: string) => Promise<string>;
+    verifySignature: (invoiceNo: string, total: number, date: string, sig: string) => Promise<boolean>;
+    getSecret: () => Promise<string>;
+  };
+  eReceipt: {
+    generatePdf: (saleId: number) => Promise<Uint8Array | null>;
+    generatePdfWithQr: (saleId: number) => Promise<Uint8Array | null>;
+  };
+  customerDisplay: {
+    ensure: () => Promise<void>;
+    updateCart: (cart: { items: any[]; total: number; customer?: string }) => Promise<boolean>;
+    showThankYou: (sale: { invoice_no: string; total: number; payment_mode: string }) => Promise<boolean>;
+    clear: () => Promise<boolean>;
+    isEnabled: () => Promise<boolean>;
+    dispose: () => Promise<void>;
+  };
+
   /** Renderer crashes reach the rotating file log (Phase F, D99). */
   log: {
     rendererError: (message: string, stack?: string) => Promise<boolean>;

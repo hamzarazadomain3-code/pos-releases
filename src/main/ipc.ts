@@ -221,6 +221,23 @@ import {
 } from './services/payroll';
 import { previewPayslip, printPayslip } from './services/payslipPrinting';
 import { logError } from './logger';
+import {
+  buildVerificationUrl,
+  computeQrHmac,
+  getOrCreateQrSecret,
+  verifyQrSignature,
+} from './services/qr';
+import {
+  generateSalePdf,
+  generateSalePdfWithQr,
+} from './services/eReceipt';
+import {
+  clearCustomerDisplay,
+  disposeCustomerDisplay,
+  ensureCustomerDisplay,
+  sendCartToDisplay,
+  sendThankYouToDisplay,
+} from './services/customerDisplay';
 import { saveCsv, saveXlsx, exportProductsXlsx, exportSalesXlsx, exportCustomersXlsx, exportUdhaarStatementXlsx, exportPurchaseOrdersXlsx, exportExpensesXlsx, downloadProductTemplate, importProductsFromExcel, importProductsFromBuffer, exportUdhaarCatalogCsv, importUdhaarCatalogCsv, importUdhaarCatalogCsvFromData } from './services/export';
 import { getUdhaarLedger, getUdhaarAging, writeOffUdhaar, lookupUdhaarItem, searchUdhaarItems, createUdhaarEntry, getUdhaarEntry, listUdhaarCatalog, upsertUdhaarCatalog, deleteUdhaarCatalog } from './services/udhaar';
 import { printStatement, previewStatement, exportStatementPdf, statementText, printEntrySlip, entrySlipText, reminderText } from './services/udhaarPrinting';
@@ -357,6 +374,8 @@ function handle(
   channel: string,
   listener: (event: IpcMainInvokeEvent, ...args: any[]) => unknown
 ): void {
+  // Remove any existing handler to allow idempotent registration (e.g. for tests)
+  ipcMain.removeHandler(channel);
   ipcMain.handle(channel, wrapIpcHandler(channel, listener));
 }
 
@@ -1103,6 +1122,61 @@ export function registerIpcHandlers(): void {
   handle('hr:payslip:print', (_e, lineId: number, paper?: 'a4' | 'thermal80') => {
     requireHrOwner();
     return printPayslip(lineId, paper);
+  });
+
+  // ── Phase H: E-Receipt, QR, Customer Display ──────────────────────────────
+  // All owner-gated (D111).
+  const requirePhaseHOwner = (): void => {
+    if (!can('owner')) throw new Error('Only the owner can manage e-receipts and QR codes');
+  };
+  handle('qr:buildVerificationUrl', (_e, invoiceNo: string, total: number, date: string) => {
+    requirePhaseHOwner();
+    return buildVerificationUrl(invoiceNo, total, date);
+  });
+  handle('qr:verifySignature', (_e, invoiceNo: string, total: number, date: string, sig: string) => {
+    requirePhaseHOwner();
+    return verifyQrSignature(invoiceNo, total, date, sig);
+  });
+  handle('qr:getSecret', (_e) => {
+    requirePhaseHOwner();
+    return getOrCreateQrSecret();
+  });
+  handle('eReceipt:generatePdf', (_e, saleId: number) => {
+    requirePhaseHOwner();
+    return generateSalePdf(saleId);
+  });
+  handle('eReceipt:generatePdfWithQr', (_e, saleId: number) => {
+    requirePhaseHOwner();
+    return generateSalePdfWithQr(saleId);
+  });
+  handle('customer-display:ensure', () => {
+    requirePhaseHOwner();
+    return ensureCustomerDisplay();
+  });
+  handle('customer-display:updateCart', (_e, cart: { items: any[]; total: number; customer?: string }) => {
+    requirePhaseHOwner();
+    sendCartToDisplay(cart);
+    return true;
+  });
+  handle('customer-display:showThankYou', (_e, sale: { invoice_no: string; total: number; payment_mode: string }) => {
+    requirePhaseHOwner();
+    sendThankYouToDisplay(sale);
+    return true;
+  });
+  handle('customer-display:clear', () => {
+    requirePhaseHOwner();
+    clearCustomerDisplay();
+    return true;
+  });
+  handle('customer-display:isEnabled', async () => {
+    const { getAdminSetting } = await import('./services/admin');
+    const val = getAdminSetting('enable_customer_display');
+    return val === 'true' || val === '1';
+  });
+  handle('customer-display:dispose', () => {
+    requirePhaseHOwner();
+    disposeCustomerDisplay();
+    return true;
   });
 
   // ── Renderer crash logging (Phase F, D99) ───────────────────────────────
