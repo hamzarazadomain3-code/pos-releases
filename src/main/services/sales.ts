@@ -25,6 +25,7 @@ import { recordSaleEvent, getBusinessDayStartHour, getShopTimezone } from './sal
 import { businessDayWhere } from '../../shared/salesHistory';
 import { summarizeHeldBill } from '../../shared/cartMath';
 import { todayIso } from '../../shared/calendarGrid';
+import { assignSyncUuid, recordEntity } from './sync';
 import { isExpiredOn } from '../../shared/expiry';
 import { effectiveBillState, type BillAmendPaymentRow, type BillAmendRecord, type BillAmendState } from '../../shared/billAmend';
 import type {
@@ -1087,6 +1088,10 @@ export function createCustomer(name: string, phone?: string, openingBalance = 0)
     }
     db.exec('COMMIT');
     logActivity('customer_created', 'customer', id, `opening_balance=${openingBalance}`);
+    // Phase K — the sync uuid (the ID strategy) and the queued operation.
+    // Both are harmless while the sync is off.
+    assignSyncUuid('customers', id);
+    recordEntity('customer', id, 'upsert');
     return {
       id,
       name: name.trim(),

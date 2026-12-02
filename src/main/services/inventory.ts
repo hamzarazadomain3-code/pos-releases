@@ -4,6 +4,7 @@ import { logActivity } from './activity';
 import { getSessionUserId } from './auth';
 import { roundQty } from '../../shared/units';
 import { isExpiredOn } from '../../shared/expiry';
+import { assignSyncUuid, recordEntity } from './sync';
 import type { Category, Product, ProductInput, StockMovement, Unit } from '../../shared/types';
 import { effectiveTaxFor } from './productDimensions';
 
@@ -277,9 +278,15 @@ export function createProduct(input: ProductInput): Product {
 
   ensureGramUnit(id);
 
+  // Phase K — the sync uuid (the ID strategy) and the queued operation.
+  // Both are harmless while the sync is off: the uuid is only an id, and the
+  // queue stays empty.
+  assignSyncUuid('products', id);
+
   const product = getProduct(id);
   if (!product) throw new Error('Failed to create product');
   logActivity('product_created', 'product', id, `${product.name} | barcode=${product.barcode}`);
+  recordEntity('product', id, 'upsert');
   return product;
 }
 
@@ -355,9 +362,14 @@ export function updateProduct(id: number, input: ProductInput): Product {
 
   ensureGramUnit(id);
 
+  // Phase K — an old product may have no sync uuid yet; give it one, then
+  // queue the change (a no-op while the sync is off).
+  assignSyncUuid('products', id);
+
   const product = getProduct(id);
   if (!product) throw new Error('Failed to update product');
   logActivity('product_updated', 'product', id, product.name);
+  recordEntity('product', id, 'upsert');
   return product;
 }
 

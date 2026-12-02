@@ -5,6 +5,7 @@ import { currentShift } from './shifts';
 import { can, getSessionUserId } from './auth';
 import { requirePurchasePermission } from './purchasePermission';
 import { recordPaymentOut } from './paymentOut';
+import { assignSyncUuid, recordEntity } from './sync';
 import {
   baseQty,
   computeTotals,
@@ -354,6 +355,10 @@ export function createPurchaseOrder(
       poId,
       `supplier=${supplierId} | total=${total} | type=${docType} | status=${opts.status ?? 'pending'}`
     );
+    // Phase K — the sync uuid (the ID strategy) and the queued operation.
+    // Both are harmless while the sync is off.
+    assignSyncUuid('purchase_orders', poId);
+    recordEntity('purchase_order', poId, 'upsert');
     const po = getPurchaseOrder(poId);
     if (!po) throw new Error('Failed to load purchase order');
     return po;

@@ -1225,3 +1225,27 @@ The restaurant line maths originally added every tax on top of the price. A shop
 
 ### D143 — The table's cash joins the till's drawer
 The cash drawer's breakdown joins `payments` to `sales`, so a table's payment (which has no sale — its `sale_id` is NULL) was invisible to it: the drawer would have been "short" every time a guest paid cash at a table. The drawer's "money that came into the shop during this shift" bucket — the same one the bulk collection (`payment_in`) and the supplier refunds (`purchase_return`) use — now also takes `ref_type = 'restaurant_order'`. The module is off by default, so a retail shop has no such rows at all and nothing changes for it.
+
+### D144 — The sync is behind the `sync_enabled` setting, not a feature toggle
+The roadmap asks for "Setting `sync_enabled` = false", and that is what migration 104 seeds. The `feature_toggles` table hides whole modules from the menu and the route guard; the sync has no screen in this phase, so a feature toggle would have nothing to hide. The setting is the switch that every part of the sync reads — `recordOutbound()` queues nothing and `applySync()` refuses the whole batch while it is off.
+
+### D145 — One append-only `sync_log` table, with the op_id as the idempotency key
+The queue and the "what did I already apply" ledger are the SAME table, distinguished by `direction` (`out` = waiting to be sent, `in` = applied from the server). A second table would mean two writes and two places to look. The `op_id` is UNIQUE — that single constraint is what makes `applySync()` safe to run twice: an operation whose id is already in the table is skipped. The queue's order is the autoincrement `id`, so the operations leave the shop oldest-first, exactly as they were written.
+
+### D146 — UUIDv7 for the operation ids AND for the entities
+The ID strategy is UUIDv7 (RFC 9562): 48 bits of millisecond timestamp + random. The timestamp is IN the id, so an id sorts in creation order and the server can tell which side is older without trusting any clock. It is used in two places: the `op_id` of every operation (the idempotency key) and a new `sync_uuid` column on the rows that sync (`products`, `customers`, `purchase_orders`). **Every new row gets its uuid even while the sync is off**, so the data is ready the day the owner switches it on — the uuid is only an id, it changes nothing about how the shop bills. The generator lives in ONE place (`src/shared/uuidv7.ts`): a pure form (`uuidv7(now, random)`, injectable, so a test can pin it) and a monotonic one (`newUuid()`, which increments the random tail inside the same millisecond so the ids keep the creation order).
+
+### D147 — The server's clock is the authority; the client stores the offset
+A shop's clock can be wrong (and a wrong clock silently picks the wrong winner in a conflict). The server's time is the authority: the client asks for the time once, stores the difference in `sync_clock_offset_ms`, and every comparison is made in the server's clock. The offset is applied in ONE place — `src/shared/syncConflict.ts` — so the rule cannot drift.
+
+### D148 — Last-writer-wins per entity, but never for money or stock
+The conflict rule is per entity: a product changed here and a product changed there never fight over one row — the newer change wins, and an exact tie keeps the local copy (re-writing the same row would only churn the queue). SALES and STOCK MOVEMENTS are the exception: they carry lines, money and the stock, so overwriting one silently would lose money or stock. They are listed in `MANUAL_MERGE_ENTITIES` and the applier **skips** them, reporting that a human has to look. (The manual merge UI itself is not built — see the gaps.)
+
+### D149 — A synced payload may only write an allow-list of columns
+A payload that arrives from another shop is DATA, not a command. Each entity declares the columns it may write, and everything else is refused. The stock (`stock_qty`) and the customer ledger balance (`balance`) are **derived** — they come from the stock movements and the ledger, never from a peer's copy of the row. The allow-list lives in ONE place (`ENTITY_SPECS` in `src/main/services/sync.ts`), so the queue, the payload builder and the applier can never disagree about what may travel.
+
+### D150 — The applier is atomic, but a soft refusal does not stop the batch
+`applySync()` runs the whole batch in ONE transaction: a database error (a constraint, a broken row) rolls the whole batch back, so the shop never sees half a batch. A SOFT refusal — an unknown entity, an operation that carries nothing writable, a row with history that must not be deleted — is reported in `errors` and the rest of the batch still goes through. A peer with one bad row must not be able to block a shop's whole sync.
+
+### D151 — The sync has no IPC channel in this phase
+The service is internal: nothing in the renderer calls it, so there is no permission surface to get wrong. When the manual merge UI arrives, the channels come with it and are owner-gated (the rule of every other write path in the app).

@@ -80,6 +80,8 @@
     "test:historyRoles": "npm run build:main && node scripts/test_historyRoles.cjs",
     "test:restaurant": "npm run build:main && electron scripts/test_restaurant.cjs",
     "test:migration103": "node scripts/test_migration103.cjs",
+    "test:sync": "npm run build:main && electron scripts/test_sync.cjs",
+    "test:migration104": "node scripts/test_migration104.cjs",
     "check:migrations": "node scripts/check_migrations_on_copy.cjs",
     "test:customerDiscount": "npm run build:main && node scripts/test_customerDiscount.cjs",
     "test:customerDiscountModel": "npm run build:main && node scripts/test_customerDiscountModel.cjs",
