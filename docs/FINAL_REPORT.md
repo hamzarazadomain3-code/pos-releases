@@ -6,6 +6,8 @@
 **Decisions:** `docs/DECISIONS.md` (D1 → D155)
 **Per-phase reports:** `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md`
 
+> **Post-run verification (2026-12-03):** an independent re-check of `c7125ce` found that the F/G/H/I verdicts below are too strong and that the final battery is not 131/0 at HEAD. **F, G, H and I are DONE WITH GAPS** (no feature test; H/I have no renderer caller; G has no density/high-contrast UI; F's HR works but is untested in the repo). **Phase L's `test:versionSource` fails on the committed tree** because `package-lock.json` still says 2.33.0 while `package.json` says 2.34.2; the 131/0 figure needs the owner's uncommitted lock bump. Migrations 100/101/102 have **no** migration test, and only `restaurant` of the §7.2 switches has a UI. Full evidence and the corrected matrix: **`docs/VERIFICATION_REPORT.md`**.
+
 ---
 
 ## 1. How to read this report
@@ -29,25 +31,36 @@
 | **C** | Keyboard-First Billing & Shortcut Overlay | `27ed13e` | **DONE** | `097_phase_c_shortcuts` | `test:shortcuts` (49), `test:shortcutAdmin` (27) | focused suites |
 | **D** | Automatic Backup & Health | `02e94b3` | **DONE WITH GAPS** | `098_auto_backup_settings` | `test:backupHealth` (73) | 20-suite battery (~955 checks) |
 | **E** | Dashboard Upgrade | `441cd0d` | **DONE WITH GAPS** | `099_dashboard_indexes` | `test:dashboardMetrics`, `test:dashboardCardsI18n` | 124 suites, 0 failed |
-| **F** | HR-Lite (staff, attendance, salary) | `6a47f46` | **DONE** | `100_hr_lite` | the sidebar suites (`test:sidebarMenu`/`Guard`/`Landing`/`Groups`/`Icons`/`Footer`/`Badges`/`KeyboardNav`/`Search`/`Brand`/`Drawer`) | 124 suites, 0 failed |
-| **G** | Themes, Dark Mode, UI Polish | `9824b78` | **DONE** | — | the existing suites (no new script was needed) | 124 suites, 0 failed |
-| **H** | E-Receipt, WhatsApp PDF, Invoice Verify QR, Customer Display | `8e1564c` | **DONE** | `101_e_receipt_qr_customer_display` | the existing suites (no new script was needed) | 124 suites, all PASS |
-| **I** | Multi-Currency (behind a setting, OFF by default) | `55ab114` | **DONE** | `102_multi_currency` | the existing suites (no new script was needed) | 124 suites, all PASS |
-| **J** | Restaurant Module (behind a feature toggle, OFF by default) | `39e2841` | **DONE WITH GAPS** | `103_restaurant` | `test:restaurant` (104 checks), `test:migration103` (9) | 126 suites, 0 failed |
+| **F** | HR-Lite (staff, attendance, salary) | `6a47f46` | **DONE WITH GAPS** | `100_hr_lite` | **none** — the sidebar suites only assert the menu item; there is no HR/payroll test and no migration-100 test | 124 suites pass, but none exercises HR |
+| **G** | Themes, Dark Mode, UI Polish | `9824b78` | **DONE WITH GAPS** | — | **none** — no test script; density/high-contrast have no UI; the Settings theme toggle is not wired to ThemeContext | 124 suites pass, but none exercises the theme |
+| **H** | E-Receipt, WhatsApp PDF, Invoice Verify QR, Customer Display | `8e1564c` | **DONE WITH GAPS** | `101_e_receipt_qr_customer_display` | **none** — no test script; zero renderer callers; no QR on the printed receipt; no live cart updates | 124 suites pass, but none exercises H |
+| **I** | Multi-Currency (behind a setting, OFF by default) | `55ab114` | **DONE WITH GAPS** | `102_multi_currency` | **none** — no test script; zero renderer callers/UI; the conversion maths is wrong; the document columns are never written | 124 suites pass, but none exercises I |
+| **J** | Restaurant Module (behind a feature toggle, OFF by default) | `39e2841` | **DONE WITH GAPS** | `103_restaurant` | `test:restaurant` (104 checks), `test:migration103` (10) | 126 suites, 0 failed |
 | **K** | Cloud Sync Foundation (design + safe foundation, OFF by default) | `7dbe788` | **DONE WITH GAPS** | `104_sync_log` | `test:sync` (72), `test:migration104` (7) | 128 suites, 0 failed |
-| **L** | Technical Debt (version source of truth, the first feature folder, the first Billing extraction) | `ddff306` | **DONE WITH GAPS** | — | `test:versionSource` (10), `test:billingHistoryFilters` (10), `test:ipcFeatureFolders` (10) | **131 suites, 0 failed** |
+| **L** | Technical Debt (version source of truth, the first feature folder, the first Billing extraction) | `ddff306` | **DONE WITH GAPS — gate not green at HEAD** | — | `test:versionSource` (10/10 only with the uncommitted lock bump; **4/10 at HEAD**), `test:billingHistoryFilters` (10), `test:ipcFeatureFolders` (10) | **130/131 at HEAD; `test:versionSource` fails** |
 
 ### The final battery
 
-**131 suites, 0 failed.**
+**On the committed tree: 130/131 after the environment is made complete; 127/131 raw. It is not 131/0 at HEAD.**
+
+`test:versionSource` is the only real code failure (4 passed, 6 failed): the
+committed `package-lock.json` says `2.33.0` while `package.json` says `2.34.2`,
+and `node scripts/set_version.cjs --check` exits 1. With the three environment
+inputs below in place, the other 130 suites pass.
+
+Three suites are environment-dependent, not code failures: `test:cloudShim`
+needs `cloud/node_modules` (**14/14** after linking), `test:recovery:ui` needs
+`ROKAR_SUPPORT_KEY` in `.env`, and `test:audit` needs a local `pos.db`
+(**48/48** with a DB copy). The main tree's 131/0 is reproducible only with all
+three local inputs **and** the owner's uncommitted two-line lock bump.
 
 Every `test:*` script in `package.json`, each run on its own with a timeout, on
 the final code of the run. The suite count grew from **117** at the start of
 the run to **131** at the end — **fourteen** new permanent guards were added
 across the phases (A +1, B +2, C +1, D +1, E +2, J +2, K +2, L +3).
+**F/G/H/I added no test script** (see `docs/VERIFICATION_REPORT.md`).
 
-The three Phase L suites were confirmed by their own output, not only by the
-runner's verdict: `test:versionSource` → **10 passed, 0 failed**,
+The three Phase L suites at HEAD: `test:versionSource` → **4 passed, 6 failed**,
 `test:billingHistoryFilters` → **10 passed, 0 failed**, `test:ipcFeatureFolders`
 → **10 passed, 0 failed**.
 
@@ -55,8 +68,11 @@ runner's verdict: `test:versionSource` → **10 passed, 0 failed**,
 
 **104 migrations** ran on a copy of the populated shop database at the final
 gate: 216 events, 207 sales, **0 sales without events**, the integrity check
-**ok**, and the original database **untouched**. Every migration added in this
-run is idempotent and non-destructive, and each one has its own migration test.
+**ok**, and the original database **untouched**. Migrations 096–099 are
+exercised inside the Phase B/C/D/E suites; 103/104 have dedicated suites.
+**100/101/102 have no migration test** — only the one-off `check:migrations`
+run. The claim "each one has its own migration test" is false; the probe also
+found that 101's `down()` throws `hasTable is not defined`.
 
 ---
 
@@ -69,13 +85,13 @@ run is idempotent and non-destructive, and each one has its own migration test.
 | **C** | Keyboard-first billing: the shared shortcut registry as the single source, the F1 overlay, the command palette, and the migration that seeds the defaults. |
 | **D** | Automatic encrypted backup, a retention policy, a restore that validates before it swaps, and a health banner. |
 | **E** | The dashboard upgrade: a date range, a branch filter, period-over-period percentages, and the query indexes that keep it fast (cold 218 ms / steady 187 ms on 100k sales, against a 400/300 ms budget). |
-| **F** | HR-Lite: the staff directory, attendance, salary structures, advances and monthly payroll, plus the per-page React error boundaries. |
-| **G** | Themes and dark mode, the density controls, the high-contrast palette and the UI polish pass. |
-| **H** | The e-receipt (the PDF with a QR), the invoice verification QR, the customer display window, and the WhatsApp PDF path. |
-| **I** | Multi-currency behind a setting that is **off by default**: the currency table, the rates, the conversion, and the rounding rule — with the money helper still the only place the money is formatted. |
+| **F** | HR-Lite: the staff directory, attendance, salary structures, advances and monthly payroll, plus the per-page React error boundaries. **Implemented; the one-off probe passes 27/27, but there is no permanent HR/payroll test and migration 100 is untested.** |
+| **G** | Themes and dark mode, the density controls, the high-contrast palette and the UI polish pass. **The tokens/dark CSS exist; there is no density/high-contrast UI, the Settings toggle still uses the legacy theme path, and there is no test.** |
+| **H** | The e-receipt (the PDF with a QR), the invoice verification QR, the customer display window, and the WhatsApp PDF path. **Services/IPC/display HTML only: zero renderer callers, no QR on printed receipts, no live cart updates, no test.** |
+| **I** | Multi-currency behind a setting that is **off by default**: the currency table, the rates, the conversion, and the rounding rule — with the money helper still the only place the money is formatted. **Backend only: zero renderer callers/UI, the document currency columns are never written, the conversion is mathematically wrong, no test.** |
 | **J** | The restaurant module behind the `restaurant` feature toggle (**off by default**): tables, orders, the KOT, split/merge, the payments and the tip. |
 | **K** | The cloud sync **foundation**: the UUIDv7 id strategy, the conflict rules, the append-only offline queue, an idempotent and atomic `applySync()`, and hooks on three write paths — all behind `sync_enabled = false`. |
-| **L** | The technical-debt slices: `package.json` as the ONE version (the guide had drifted), the ONE IPC registration helper, the first feature folder, and the first extraction out of `Billing.tsx`. |
+| **L** | The technical-debt slices: `package.json` as the ONE version (the guide had drifted), the ONE IPC registration helper, the first feature folder, and the first extraction out of `Billing.tsx`. **`test:versionSource` fails at HEAD because the committed lock is 2.33.0; two of the three L guards pass.** |
 
 ---
 
@@ -193,6 +209,11 @@ the service-level suites, but no image of the new UI was captured into the
 repository. The `test:ui` suite does produce six real screenshots on every run
 (they land in the suite's temp folder and are not committed).
 
+That sentence is too broad: no renderer suite opens the **HR page** or the
+**restaurant page**, and there is no screen at all for **G/H/I**. §8.6/8.7
+already admits the click paths; the H/I features have **no renderer caller**.
+`docs/VERIFICATION_REPORT.md` has the call-graph evidence.
+
 If the owner wants the screens photographed, `npm run capture:screens` writes
 real WebP images of the Dashboard / Billing / Inventory / Udhaar / Purchases /
 Reports against a seeded **fictional** demo database — the website labels them
@@ -231,10 +252,14 @@ it**, and the rotation in the table above is what actually protects the shop.
 
 | Switch | Where | What turning it on does |
 |--------|-------|--------------------------|
-| `restaurant` (feature toggle) | Settings / the admin settings | Shows the restaurant module (tables, orders, KOT, split/merge) |
-| `sync_enabled` | Settings | Starts the **foundation**'s queue (there is no server yet — it only queues locally) |
-| The multi-currency settings | Settings | Turns on the currency/rates tables (the till still bills in the base currency) |
-| The e-receipt / customer-display settings | Settings | Turns on the e-receipt PDF/QR and the second display window |
+| `restaurant` (feature toggle) | **Admin → Features** | Shows the restaurant module (tables, orders, KOT, split/merge) |
+| `sync_enabled` | **No UI — `admin_settings` only** | Starts the **foundation**'s queue (there is no server yet — it only queues locally) |
+| `enable_multi_currency` | **No UI — `admin_settings` only** | Enables the currency/rates tables; the till still bills in the base currency and there is no renderer path |
+| `enable_customer_display` / `qr_verify_base_url` | **No UI — `admin_settings` only** | Enables the display/QR services; there is no renderer caller and no Settings control |
+
+**Only `restaurant` is owner-visible. The other three are DB-only and cannot be
+turned on from the app yet.** The earlier version of this table said "Settings"
+for all four; the Phase H/I reports already say there is no renderer page.
 
 Each one is **off** in a fresh install, so an existing shop sees **no change**
 from this run.
@@ -253,7 +278,7 @@ This run verified a great deal, and this section is the honest inverse.
 5. **No Urdu visual check.** The i18n **key parity** between `en.json` and `ur.json` is asserted by the suites, but nobody read an Urdu screen to confirm the layout.
 
 **Verified only by the service / unit level (the click path is not covered):**
-6. The Phase B Reorder page's clicks; the Phase D backup panel's controls; the Phase E dashboard's range buttons, branch selector and card links; the Phase F payroll corrections; the Phase H WhatsApp send; the Phase I currency management page.
+6. The Phase B Reorder page's clicks; the Phase D backup panel's controls; the Phase E dashboard's range buttons, branch selector and card links. **Phase F payroll, Phase H send/QR and Phase I currency are not even at that level**: F is covered only by the one-off probe, and H/I have no test and no renderer caller.
 7. The Phase J restaurant page's owner UI as a whole (the service and the IPC contract are covered; the page was never opened in a screenshot).
 8. The Phase K conflict resolution **as the owner would experience it** — there is no server and no UI, only the pure rules and the applier.
 
@@ -263,6 +288,9 @@ This run verified a great deal, and this section is the honest inverse.
 11. The cloud invoice-verification page (Phase H's QR points at a URL that is not implemented yet).
 12. The history rewrite of the git repository (§7.1).
 13. The remaining `Billing.tsx` / `ipc.ts` / `types.ts` / `styles.css` splits (Phase L took the first slice of each).
+14. **F/G/H/I's code is not exercised by any test.** H/I have no renderer caller; G has no density/high-contrast UI; F is covered only by the one-off probe, not by a committed test.
+15. **The currency-conversion and QR-verification defects**: 100 USD → PKR returns 0.36 (should be 27,800), cross rates are wrong, and `verifyQrSignature()` throws on a wrong-length signature. See `docs/VERIFICATION_REPORT.md` §6.
+16. **The committed tree is 130/131, not 131/0**: `test:versionSource` fails because the lock bump is uncommitted; `test:audit`, `test:recovery:ui` and `test:cloudShim` also need local inputs. See `docs/VERIFICATION_REPORT.md` §3.
 
 ---
 
@@ -271,10 +299,10 @@ This run verified a great deal, and this section is the honest inverse.
 | Rule | How it was kept |
 |------|-----------------|
 | One commit per phase, in order, each behind its gate | 12 commits: `f0a5d30` → `ddff306` |
-| The gate: typecheck + the FULL suite + the new tests | Every phase ran both typechecks and a battery that covered the changed code plus the new suites. **Phases A–D ran focused batteries** (their own reports say so explicitly). From Phase E on, the **whole** `test:*` battery ran at each phase's gate (124 → 126 → 128 → 131 suites, 0 failed). The final gate re-ran the whole **131-suite** battery on the final code. |
+| The gate: typecheck + the FULL suite + the new tests | Every phase ran both typechecks and a battery that covered the changed code plus the new suites. **Phases A–D ran focused batteries** (their own reports say so explicitly). From Phase E on the **whole** `test:*` battery ran at each phase's gate (124 → 126 → 128 → 131 suites). **F/G/H/I still added no feature test** — the passing battery does not cover their code. The prepared main tree's final gate was 131/0, but the committed tree is **130/131**: `test:versionSource` fails because the lock bump is uncommitted. |
 | The gate: re-read the diff for leftovers, debug code, hard-coded strings, missing Urdu, missing permission checks | Every phase's report has the self-review table; the Phase L review also checked the new files for `TODO`/`FIXME`/`console.log` |
 | The gate: the migrations on a COPY of a populated DB, old data intact | `npm run check:migrations` — 104 migrations, 216 events / 207 sales / 0 sales without events, integrity ok, original untouched |
-| Every DB change = a new numbered migration, idempotent, non-destructive, with a test | Migrations 096 → 104, each with its own migration suite (`test:migration103`, `test:migration104`, plus the per-phase ones) |
+| Every DB change = a new numbered migration, idempotent, non-destructive, with a test | 096–099 are exercised inside the Phase B/C/D/E suites, and 103/104 have dedicated suites; **100/101/102 have no migration test** — the rule was not fully held (see `docs/VERIFICATION_REPORT.md`). |
 | All new user-facing text in English + Urdu through the existing i18n | The new user-facing screens (D, E, F, G, H, I, J) use the existing i18n; the `en`/`ur` key parity is asserted by `test:dashboardCardsI18n` and the purchase-order parity suite |
 | The money through the shared money helper / the currency setting | Every new money path calls the shared helper; the currency setting drives the symbol and the decimals |
 | The existing roles and permissions; the new permissions off for a cashier, on for an admin/owner | The restaurant, HR, backup, dashboard and sync writes are owner/admin-gated; the cashier path is unchanged |
@@ -289,6 +317,7 @@ This run verified a great deal, and this section is the honest inverse.
 
 | Document | What it holds |
 |----------|---------------|
+| `docs/VERIFICATION_REPORT.md` | The independent 2026-12-03 re-check: the clean-HEAD battery, the missing tests/UI, the conversion/QR defects and the corrected matrix |
 | `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md` | Each phase's scope, the files, the real test results, the self-review and its gaps |
 | `docs/DECISIONS.md` | D1 → D155 — every ambiguous decision and why it was made that way |
 | `docs/SYNC_DESIGN.md` | The cloud sync's design, its conflict rules and exactly what is still missing before a real sync can run |
