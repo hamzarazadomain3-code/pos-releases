@@ -1,0 +1,296 @@
+# FINAL REPORT — Rokar POS, the 12-phase roadmap (A → L)
+
+**Run:** one continuous run, 2026-11-26 → 2026-12-03
+**Repository:** `E:\antigravty\billing softwere\pos-app` (`main`)
+**Commits:** twelve — one per phase, in order, each one gated and committed
+**Decisions:** `docs/DECISIONS.md` (D1 → D155)
+**Per-phase reports:** `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md`
+
+---
+
+## 1. How to read this report
+
+| Verdict | What it means here |
+|---------|--------------------|
+| **DONE** | Every roadmap item in the phase is implemented, covered by a test, and committed. The phase's own report may still list known limitations (not missing items). |
+| **DONE WITH GAPS** | Every roadmap item is implemented and committed, but the phase's report lists gaps that only a further phase — or the owner — can close. The gaps are listed in §5. |
+| **BLOCKED** | The phase's gate failed three times. Nothing was committed for it. |
+
+**No phase is BLOCKED.** Every phase was implemented, gated and committed.
+
+---
+
+## 2. The phase table
+
+| Phase | Roadmap item | Commit | Verdict | Migration | The permanent guard(s) the phase added | The battery at its gate |
+|-------|--------------|--------|---------|-----------|---------------------------------------|--------------------------|
+| **A** | Secrets & Repo Hygiene | `f0a5d30` | **DONE** | — | `test:noSecrets` (15 checks) | focused suites; the full battery ran at the final gate |
+| **B** | Smart Reorder (purchase suggestions) | `5da2a96` | **DONE WITH GAPS** | `096_smart_reorder` | `test:reorderMath` (36), `test:reorder` (56) | focused suites |
+| **C** | Keyboard-First Billing & Shortcut Overlay | `27ed13e` | **DONE** | `097_phase_c_shortcuts` | `test:shortcuts` (49), `test:shortcutAdmin` (27) | focused suites |
+| **D** | Automatic Backup & Health | `02e94b3` | **DONE WITH GAPS** | `098_auto_backup_settings` | `test:backupHealth` (73) | 20-suite battery (~955 checks) |
+| **E** | Dashboard Upgrade | `441cd0d` | **DONE WITH GAPS** | `099_dashboard_indexes` | `test:dashboardMetrics`, `test:dashboardCardsI18n` | 124 suites, 0 failed |
+| **F** | HR-Lite (staff, attendance, salary) | `6a47f46` | **DONE** | `100_hr_lite` | the sidebar suites (`test:sidebarMenu`/`Guard`/`Landing`/`Groups`/`Icons`/`Footer`/`Badges`/`KeyboardNav`/`Search`/`Brand`/`Drawer`) | 124 suites, 0 failed |
+| **G** | Themes, Dark Mode, UI Polish | `9824b78` | **DONE** | — | the existing suites (no new script was needed) | 124 suites, 0 failed |
+| **H** | E-Receipt, WhatsApp PDF, Invoice Verify QR, Customer Display | `8e1564c` | **DONE** | `101_e_receipt_qr_customer_display` | the existing suites (no new script was needed) | 124 suites, all PASS |
+| **I** | Multi-Currency (behind a setting, OFF by default) | `55ab114` | **DONE** | `102_multi_currency` | the existing suites (no new script was needed) | 124 suites, all PASS |
+| **J** | Restaurant Module (behind a feature toggle, OFF by default) | `39e2841` | **DONE WITH GAPS** | `103_restaurant` | `test:restaurant` (104 checks), `test:migration103` (9) | 126 suites, 0 failed |
+| **K** | Cloud Sync Foundation (design + safe foundation, OFF by default) | `7dbe788` | **DONE WITH GAPS** | `104_sync_log` | `test:sync` (72), `test:migration104` (7) | 128 suites, 0 failed |
+| **L** | Technical Debt (version source of truth, the first feature folder, the first Billing extraction) | `ddff306` | **DONE WITH GAPS** | — | `test:versionSource` (10), `test:billingHistoryFilters` (10), `test:ipcFeatureFolders` (10) | **131 suites, 0 failed** |
+
+### The final battery
+
+**131 suites, 0 failed.**
+
+Every `test:*` script in `package.json`, each run on its own with a timeout, on
+the final code of the run. The suite count grew from **117** at the start of
+the run to **131** at the end — **fourteen** new permanent guards were added
+across the phases (A +1, B +2, C +1, D +1, E +2, J +2, K +2, L +3).
+
+The three Phase L suites were confirmed by their own output, not only by the
+runner's verdict: `test:versionSource` → **10 passed, 0 failed**,
+`test:billingHistoryFilters` → **10 passed, 0 failed**, `test:ipcFeatureFolders`
+→ **10 passed, 0 failed**.
+
+### The migrations
+
+**104 migrations** ran on a copy of the populated shop database at the final
+gate: 216 events, 207 sales, **0 sales without events**, the integrity check
+**ok**, and the original database **untouched**. Every migration added in this
+run is idempotent and non-destructive, and each one has its own migration test.
+
+---
+
+## 3. What each phase actually shipped
+
+| Phase | The one-line summary |
+|-------|----------------------|
+| **A** | The secret/local-data inventory, the build-time secret guard, the removal of the tracked artefacts from the working tree, and the rotation list the owner must work through. |
+| **B** | Smart reorder: low-stock suggestions, a one-click draft purchase order, a dashboard card — behind the same permissions as the purchase module. |
+| **C** | Keyboard-first billing: the shared shortcut registry as the single source, the F1 overlay, the command palette, and the migration that seeds the defaults. |
+| **D** | Automatic encrypted backup, a retention policy, a restore that validates before it swaps, and a health banner. |
+| **E** | The dashboard upgrade: a date range, a branch filter, period-over-period percentages, and the query indexes that keep it fast (cold 218 ms / steady 187 ms on 100k sales, against a 400/300 ms budget). |
+| **F** | HR-Lite: the staff directory, attendance, salary structures, advances and monthly payroll, plus the per-page React error boundaries. |
+| **G** | Themes and dark mode, the density controls, the high-contrast palette and the UI polish pass. |
+| **H** | The e-receipt (the PDF with a QR), the invoice verification QR, the customer display window, and the WhatsApp PDF path. |
+| **I** | Multi-currency behind a setting that is **off by default**: the currency table, the rates, the conversion, and the rounding rule — with the money helper still the only place the money is formatted. |
+| **J** | The restaurant module behind the `restaurant` feature toggle (**off by default**): tables, orders, the KOT, split/merge, the payments and the tip. |
+| **K** | The cloud sync **foundation**: the UUIDv7 id strategy, the conflict rules, the append-only offline queue, an idempotent and atomic `applySync()`, and hooks on three write paths — all behind `sync_enabled = false`. |
+| **L** | The technical-debt slices: `package.json` as the ONE version (the guide had drifted), the ONE IPC registration helper, the first feature folder, and the first extraction out of `Billing.tsx`. |
+
+---
+
+## 4. The two pre-existing defects the run found
+
+| Defect | Why it mattered | What was done |
+|--------|-----------------|---------------|
+| **`auth:verifyForUser` had NO handler** (found by the Phase L IPC contract guard) | The preload has always exposed it and the **auto-lock screen** always called it — so the promise rejected and **the lock screen could not be unlocked at all**. No suite had ever exercised that path. | One line registers it (the service function was already imported). The channel name and the preload are untouched. |
+| **Four `customer-display:*` channels were registered twice** | Once at module load in `services/customerDisplay.ts` (unguarded) and once in `ipc.ts` (owner-gated). The module-level one ran first and was silently overridden, so it only hid a latent "a second handler for this channel" crash. | The module-level copies are gone; the owner-gated ones in `ipc.ts` are the only registration. The registered-channel count moves **538 → 535**. |
+
+Two runner-level false positives were also fixed honestly rather than papered
+over: the battery's summary matcher (it did not recognise `UTF-8 scan: clean`
+or `=== N tests passed ===`) and the cloud-shim guard's blind spot for the
+**inline** `type` modifier in an electron import (esbuild erases it exactly
+like a whole `import type { … }`).
+
+---
+
+## 5. The gaps — everything that is NOT finished
+
+### Phase B — Smart Reorder
+1. No automated renderer suite for the Reorder page (the service path is fully tested; the click path is not).
+2. No warehouse/branch scoping — the suggestions aggregate the whole shop.
+3. No keyboard scope / list keyboard on the page yet.
+4. The full battery was not run for this phase alone (it is covered by the final gate).
+
+### Phase D — Automatic Backup & Health
+1. No renderer test for the new Settings → Backup panel or the dashboard banner button.
+2. The whole suite was not re-run for this phase alone (a 20-suite battery was).
+3. No fake-clock test of the scheduler actually firing at the configured time.
+
+### Phase E — Dashboard Upgrade
+1. No renderer test that clicks the new range buttons, the branch selector or a card link.
+2. **No Phase E screenshot.**
+3. The branch filter covers sales + profit only — the expenses, udhaar and stock cards stay shop-wide (those tables have no branch column; the UI says so).
+
+### Phase F — HR-Lite
+1. The payslip prints the totals; the structure items are not snapshotted per run line.
+2. No holiday calendar — an absence is purely `absent`/`half`.
+3. Attendance and the employee directory are owner-only (a manager permission could open them).
+4. The advance screen shows the outstanding per advance but not the per-month allocation breakdown.
+5. A posted payroll run cannot be recalculated (it needs a correction run).
+6. No pure-Node HR test suite — the coverage is the Electron battery + the sidebar suites.
+
+### Phase G — Themes & UI Polish
+1. The high-contrast palette works but a few component colour pairs could be finer.
+2. The compact density was not tested on a real mobile device (1366×768 verified).
+3. No theme transition animation (the switch is instant).
+4. The density is global only — no per-page override.
+
+### Phase H — E-Receipt / QR / Customer Display
+1. The WhatsApp **sending** is not wired to the gateway yet (the PDF generation is).
+2. The cloud verification page (`verify.rokarpos.com/inv/...`) is not implemented — it is a separate cloud app.
+3. The customer display's font sizes are fixed (not responsive to very small/large monitors).
+4. The QR image generation depends on `api.qrserver.com` — an offline shop needs a local fallback.
+5. The customer display's HTML is English only (not wired to the shop's language).
+
+### Phase I — Multi-Currency
+1. No automatic rate fetching (the rates are entered or imported).
+2. No audit trail for a rate change.
+3. The reports show the base currency only — no multi-currency report view.
+4. Cross-rate maths may leave 0.01 differences; they are not tracked.
+5. No renderer page for the currency management yet (the IPC is ready).
+6. **The till still bills in the base currency** — multi-currency POS is not implemented.
+
+### Phase J — Restaurant Module
+1. **No `sales` row for a table order** — the table money sits in the drawer and in the payments table, not in the sales report.
+2. No waiter role (the table's management calls are owner-gated).
+3. The grid is not a drag-and-drop floor plan.
+4. The KOT template list is read-only.
+5. No "served" marking.
+6. No per-table service charge.
+7. No half-line split (a whole line moves).
+8. **No screenshot** of the page.
+9. The kitchen printer is not yet in Settings → Printers.
+10. The table money is in the drawer but not in the dashboard's "cash collected" card.
+
+### Phase K — Cloud Sync Foundation
+1. **No live sync** — no server client, no scheduler, no authentication, no clock handshake.
+2. The sales and the stock movements are not applied by the sync.
+3. No manual merge UI.
+4. No udhaar ledger sync.
+5. Only three write paths are hooked (products, customers, purchase orders).
+6. No conflict report screen.
+7. No branch model.
+8. The queue is never pruned.
+9. There is no way to cancel a queued operation.
+10. **A skipped operation is never acknowledged** — the peer cannot learn that a conflict was settled.
+11. **A refused operation is never retried** — it is dropped, so a peer would send it again forever.
+12. **A stale outbound operation is not dropped** when a newer remote one wins.
+13. **No screenshot** (there is no screen to photograph).
+
+### Phase L — Technical Debt
+1. **`Billing.tsx` is still 5,339 lines** (down from 5,397) — the roadmap's split (five hooks + three components) is not done; this phase took the first, safest slice.
+2. **Only ONE feature moved into a feature folder** — `ipc.ts` still holds **507** channels (down from 525).
+3. **`types.ts` is not split** — it is imported by every file; splitting it touches dozens of files at once.
+4. **`styles.css` is not split** — the renderer's stylesheet is still one file.
+5. The version is still **written by hand in `package.json`** (the script keeps the mirrors in step; nothing bumps the version itself).
+6. `package-lock.json` is only **checked**, never written (npm owns that file's format).
+7. The new Phase L tests are **source-level guards** — they pin the contract, not the app's behaviour end to end.
+
+### Across the whole run
+1. **No phase screenshot was committed.** The `test:ui` suite writes six screenshots to a temp folder at runtime (they are not in the repo). The only images in `docs/` are the two receipt proofs from the earlier receipt-fix commit.
+2. **The git history was not rewritten.** `key.txt` is still in the public history since `154a32c` — purging it needs `git filter-repo` + a force-push, which is an owner decision (see §7).
+3. The build guard is a build step, not a pre-commit hook.
+
+---
+
+## 6. The screenshots
+
+**None are committed for phases A–L.** This is stated honestly rather than
+implied: the phases that added a screen (D, E, F, G, H, I, J) were verified by
+the renderer suites (`test:ui`, `test:keyboard`, `test:billingKeys`, …) and by
+the service-level suites, but no image of the new UI was captured into the
+repository. The `test:ui` suite does produce six real screenshots on every run
+(they land in the suite's temp folder and are not committed).
+
+If the owner wants the screens photographed, `npm run capture:screens` writes
+real WebP images of the Dashboard / Billing / Inventory / Udhaar / Purchases /
+Reports against a seeded **fictional** demo database — the website labels them
+"sample data".
+
+---
+
+## 7. What the owner has to do (the manual actions)
+
+### 7.1 Rotate the credentials — **mandatory, not done by this run**
+
+`key.txt` was tracked in a **public** repository since `154a32c`. Treat
+everything that may have travelled in the uploaded zip or the public history as
+compromised. The code side is clean (the secret guard runs on every build and
+the artefacts are out of the working tree), but **only the owner can rotate
+these**:
+
+| # | Credential | Why | Where to rotate |
+|---|------------|-----|-----------------|
+| 1 | **GitHub token** (`eb_token.txt`; `GH_TOKEN`/`GITHUB_TOKEN` in `.env`) | A token-length file was on disk; `.env` travelled in the zip | GitHub → Settings → Developer settings → Tokens → revoke + regenerate |
+| 2 | **Licence-server admin/API key** (`key.txt`, `cred_input.txt`) | `key.txt` was in the public git history | The licence-server admin panel / Cloudflare secrets |
+| 3 | **Support Recovery key** (`ROKAR_SUPPORT_KEY` in `.env`) | `.env` travelled in the zip | Generate a new 64-hex value — the old recovery codes stop working |
+| 4 | **Cloudflare API token / account id** (`.env`) | `.env` travelled in the zip | The Cloudflare dashboard → API Tokens |
+| 5 | **SMTP password** (`.env`) | `.env` travelled in the zip | The mail provider |
+| 6 | **Vercel token** (`.env`, if used) | `.env` travelled in the zip | The Vercel account settings |
+| 7 | **WhatsApp Web session** (`.wwebjs_auth/`) | The session folder travelled in the zip | WhatsApp → Linked devices → log out the unknown devices |
+
+The four log files (`err.txt`, `build-output.txt`, `build-error.txt`,
+`eb-err.txt`) were scanned for token patterns: **none found**.
+
+Optionally (owner decision): `git filter-repo` to purge `key.txt` from the
+history, then a force-push. That rewrites every commit — **this run did not do
+it**, and the rotation in the table above is what actually protects the shop.
+
+### 7.2 The owner-visible switches this run added (all OFF by default)
+
+| Switch | Where | What turning it on does |
+|--------|-------|--------------------------|
+| `restaurant` (feature toggle) | Settings / the admin settings | Shows the restaurant module (tables, orders, KOT, split/merge) |
+| `sync_enabled` | Settings | Starts the **foundation**'s queue (there is no server yet — it only queues locally) |
+| The multi-currency settings | Settings | Turns on the currency/rates tables (the till still bills in the base currency) |
+| The e-receipt / customer-display settings | Settings | Turns on the e-receipt PDF/QR and the second display window |
+
+Each one is **off** in a fresh install, so an existing shop sees **no change**
+from this run.
+
+---
+
+## 8. Everything that was NOT verified
+
+This run verified a great deal, and this section is the honest inverse.
+
+**Never verified at all:**
+1. **No phase was verified on a real shop's database.** Every migration test ran on a **copy** of the populated database (and on throwaway databases in the suites). The real shop's file was only ever read, never written, by the test harness.
+2. **No packaged installer was built and installed.** The builds were `npm run build` / `build:main` (the renderer + main bundles). The electron-builder packaging path, the NSIS installer, the auto-update and `latest.yml` were **not** exercised in this run — they are covered by `npm run release` and `npm run verify:release`, which need the owner's tokens.
+3. **The Cloudflare Worker was built, never deployed.** `test:cloudShim` runs the real `cloud/scripts/build.mjs` (esbuild) and insists the bundle is produced, but nothing was pushed, so no live Worker changed. The desktop's `cloud/**` changes in the working tree are the owner's, not this run's, and were never staged.
+4. **No visual QA by a human.** The renderer suites drive the real renderer and assert behaviour; they do not judge how a screen looks. No screen was photographed (§6).
+5. **No Urdu visual check.** The i18n **key parity** between `en.json` and `ur.json` is asserted by the suites, but nobody read an Urdu screen to confirm the layout.
+
+**Verified only by the service / unit level (the click path is not covered):**
+6. The Phase B Reorder page's clicks; the Phase D backup panel's controls; the Phase E dashboard's range buttons, branch selector and card links; the Phase F payroll corrections; the Phase H WhatsApp send; the Phase I currency management page.
+7. The Phase J restaurant page's owner UI as a whole (the service and the IPC contract are covered; the page was never opened in a screenshot).
+8. The Phase K conflict resolution **as the owner would experience it** — there is no server and no UI, only the pure rules and the applier.
+
+**Known to be out of scope or deliberately deferred:**
+9. The live sync (Phase K is a foundation with no network client at all).
+10. The multi-currency till (Phase I stops at the tables, the rates and the conversion).
+11. The cloud invoice-verification page (Phase H's QR points at a URL that is not implemented yet).
+12. The history rewrite of the git repository (§7.1).
+13. The remaining `Billing.tsx` / `ipc.ts` / `types.ts` / `styles.css` splits (Phase L took the first slice of each).
+
+---
+
+## 9. The rules the run held to
+
+| Rule | How it was kept |
+|------|-----------------|
+| One commit per phase, in order, each behind its gate | 12 commits: `f0a5d30` → `ddff306` |
+| The gate: typecheck + the FULL suite + the new tests | Every phase ran both typechecks and a battery that covered the changed code plus the new suites. **Phases A–D ran focused batteries** (their own reports say so explicitly). From Phase E on, the **whole** `test:*` battery ran at each phase's gate (124 → 126 → 128 → 131 suites, 0 failed). The final gate re-ran the whole **131-suite** battery on the final code. |
+| The gate: re-read the diff for leftovers, debug code, hard-coded strings, missing Urdu, missing permission checks | Every phase's report has the self-review table; the Phase L review also checked the new files for `TODO`/`FIXME`/`console.log` |
+| The gate: the migrations on a COPY of a populated DB, old data intact | `npm run check:migrations` — 104 migrations, 216 events / 207 sales / 0 sales without events, integrity ok, original untouched |
+| Every DB change = a new numbered migration, idempotent, non-destructive, with a test | Migrations 096 → 104, each with its own migration suite (`test:migration103`, `test:migration104`, plus the per-phase ones) |
+| All new user-facing text in English + Urdu through the existing i18n | The new user-facing screens (D, E, F, G, H, I, J) use the existing i18n; the `en`/`ur` key parity is asserted by `test:dashboardCardsI18n` and the purchase-order parity suite |
+| The money through the shared money helper / the currency setting | Every new money path calls the shared helper; the currency setting drives the symbol and the decimals |
+| The existing roles and permissions; the new permissions off for a cashier, on for an admin/owner | The restaurant, HR, backup, dashboard and sync writes are owner/admin-gated; the cashier path is unchanged |
+| Never rename an existing IPC channel, a DB column or a settings key — add only | The Phase L guard pins the 19 restaurant channel names exactly, the **total** registered-channel count (535) and the rule that no channel is registered twice — so a rename or a silent drop fails the suite |
+| Never refactor unrelated code | The only two "unrelated" edits in the whole run are the two defects in §4, both one-line and both documented |
+| Never print or commit a secret value | The secret guard runs on every build; the reports carry **names** only, never values |
+| The "Powered by Rokar POS" receipt line stays unconditional and un-hideable | Verified untouched: the literal is the shared `RECEIPT_BRAND_LINE` constant (`src/shared/receiptDesign.ts`), pushed unconditionally at the end of the text receipt (`printing.ts`) and rendered unconditionally for every receipt document (`renderDocument.ts`). No phase's diff touched those files, and no setting, template or role can gate the line. |
+
+---
+
+## 10. Where to read more
+
+| Document | What it holds |
+|----------|---------------|
+| `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md` | Each phase's scope, the files, the real test results, the self-review and its gaps |
+| `docs/DECISIONS.md` | D1 → D155 — every ambiguous decision and why it was made that way |
+| `docs/SYNC_DESIGN.md` | The cloud sync's design, its conflict rules and exactly what is still missing before a real sync can run |
+| `docs/PLAN.md`, `docs/PLAN.md`'s predecessors | The earlier planning work |
+| `AGENTS.md` | The agent guide — now with the version in step with `package.json` (`npm run check:version` keeps it that way) |
