@@ -24,6 +24,12 @@ import { fileBytesFromResult } from '@shared/binaryTransfer';
 import { isExpiredOn } from '@shared/expiry';
 import { todayIso } from '@shared/calendarGrid';
 import { type AssistantBillCommand } from '@shared/assistant/billActions';
+import {
+  emptyHistoryUiFilters,
+  historyUiFromService,
+  historyUiToService,
+  type HistoryUiFilters,
+} from './Billing/historyFilters';
 import { downloadBytes } from '@utils/download';
 import {
   billEditReducer,
@@ -40,7 +46,6 @@ import {
   type HistoryDetail,
   type HistoryEventRow,
   type HistoryEventType,
-  type HistoryFilters,
   type HistorySummary,
   type HistoryTypeCount,
 } from '@shared/salesHistory';
@@ -110,69 +115,6 @@ const RETURN_REASONS = [
   'Expired',
   'Other',
 ];
-/** Renderer-side form state; converted to the shared HistoryFilters for IPC. */
-interface HistoryUiFilters {
-  from: string;
-  to: string;
-  types: HistoryEventType[];
-  search: string;
-  customer: string;
-  userId: string;
-  paymentMode: string;
-  product: string;
-  minAmount: string;
-  maxAmount: string;
-  onlyMySales: boolean;
-}
-
-function emptyHistoryUiFilters(): HistoryUiFilters {
-  return {
-    from: '',
-    to: '',
-    types: [...HISTORY_EVENT_TYPES],
-    search: '',
-    customer: '',
-    userId: '',
-    paymentMode: '',
-    product: '',
-    minAmount: '',
-    maxAmount: '',
-    onlyMySales: false,
-  };
-}
-
-function historyUiFromService(f: HistoryFilters): HistoryUiFilters {
-  return {
-    from: f.from ?? '',
-    to: f.to ?? '',
-    types: f.types && f.types.length ? f.types : [...HISTORY_EVENT_TYPES],
-    search: f.search ?? '',
-    customer: f.customer ?? '',
-    userId: f.userId != null ? String(f.userId) : '',
-    paymentMode: f.paymentMode ?? '',
-    product: f.product ?? '',
-    minAmount: f.minAmount != null ? String(f.minAmount) : '',
-    maxAmount: f.maxAmount != null ? String(f.maxAmount) : '',
-    onlyMySales: !!f.onlyMySales,
-  };
-}
-
-function historyUiToService(f: HistoryUiFilters): HistoryFilters {
-  return {
-    from: f.from || undefined,
-    to: f.to || undefined,
-    types: f.types,
-    search: f.search || undefined,
-    customer: f.customer || undefined,
-    userId: f.userId ? Number(f.userId) : null,
-    paymentMode: f.paymentMode || undefined,
-    product: f.product || undefined,
-    minAmount: f.minAmount ? Number(f.minAmount) : null,
-    maxAmount: f.maxAmount ? Number(f.maxAmount) : null,
-    onlyMySales: f.onlyMySales,
-  };
-}
-
 const RETURN_REFUND_MODES = [
   { value: 'cash', label: 'Cash' },
   { value: 'card', label: 'Card' },

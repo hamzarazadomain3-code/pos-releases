@@ -1,6 +1,4 @@
-import { ipcMain, BrowserWindow, dialog } from 'electron';
-import type { IpcMainInvokeEvent } from 'electron';
-import { wrapIpcHandler } from './ipcError';
+import { BrowserWindow, dialog } from 'electron';
 import {
   SECRET_MASK,
   SECRET_ADMIN_KEYS,
@@ -253,27 +251,6 @@ import {
   sendCartToDisplay,
   sendThankYouToDisplay,
 } from './services/customerDisplay';
-import {
-  createKotTemplate,
-  createTable,
-  createTableOrder,
-  addTableOrderItem,
-  deleteKotTemplate,
-  deleteTable,
-  getTableOrder,
-  getTableOrderItems,
-  isRestaurantEnabled,
-  listKotTemplates,
-  listTableOrders,
-  listTables,
-  mergeTableOrders,
-  payTableOrder,
-  splitTableOrder,
-  updateKotTemplate,
-  updateTableOrderStatus,
-  updateTable,
-} from './services/restaurant';
-import { printKot } from './services/restaurantKot';
 import { saveCsv, saveXlsx, exportProductsXlsx, exportSalesXlsx, exportCustomersXlsx, exportUdhaarStatementXlsx, exportPurchaseOrdersXlsx, exportExpensesXlsx, downloadProductTemplate, importProductsFromExcel, importProductsFromBuffer, exportUdhaarCatalogCsv, importUdhaarCatalogCsv, importUdhaarCatalogCsvFromData } from './services/export';
 import { getUdhaarLedger, getUdhaarAging, writeOffUdhaar, lookupUdhaarItem, searchUdhaarItems, createUdhaarEntry, getUdhaarEntry, listUdhaarCatalog, upsertUdhaarCatalog, deleteUdhaarCatalog } from './services/udhaar';
 import { printStatement, previewStatement, exportStatementPdf, statementText, printEntrySlip, entrySlipText, reminderText } from './services/udhaarPrinting';
@@ -402,18 +379,12 @@ import { paymentOutService } from './services/paymentOut';
 import { paymentInService } from './services/paymentIn';
 
 /**
- * Item 0.2 — the ONE registration helper. Every business handler is wrapped so
- * internal faults are logged with an id instead of leaking a stack trace into
- * a toast. Expected validation errors are rethrown unchanged.
+ * Item 0.2 — the ONE registration helper now lives in `ipc/handle.ts`, so the
+ * feature folders (`ipc/restaurant.ts`, …) wrap their channels exactly like
+ * the ones registered here.
  */
-function handle(
-  channel: string,
-  listener: (event: IpcMainInvokeEvent, ...args: any[]) => unknown
-): void {
-  // Remove any existing handler to allow idempotent registration (e.g. for tests)
-  ipcMain.removeHandler(channel);
-  ipcMain.handle(channel, wrapIpcHandler(channel, listener));
-}
+import { handle } from './ipc/handle';
+import { registerRestaurantIpc } from './ipc/restaurant';
 
 export function registerIpcHandlers(): void {
   handle('inventory:list', (_e, search?: string, includeInactive?: boolean, categoryId?: number, stockStatus?: 'in_stock' | 'low_stock' | 'out_of_stock' | 'negative_stock', supplierId?: number, expiryFrom?: string, expiryTo?: string) =>
@@ -1030,6 +1001,11 @@ export function registerIpcHandlers(): void {
   handle('auth:refreshSession', () => refreshSession());
   handle('auth:getSecurityPolicy', () => getSecurityPolicy());
   handle('auth:defaultPasswordActive', () => defaultPasswordActive());
+  // The auto-lock screen unlocks with the USER'S own password or PIN. The
+  // preload has always exposed this channel and the lock screen always called
+  // it — but no handler was ever registered, so the promise rejected and the
+  // lock screen could not be unlocked at all. Fixed in Phase L.
+  handle('auth:verifyForUser', (_e, userId: number, secret: string) => verifyForUser(userId, secret));
 
   // Password recovery — Option A (security answer) + Option B (support code)
   handle('recovery:getStatus', (_e, userId: number) => getRecoveryStatus(userId));
@@ -1277,87 +1253,10 @@ export function registerIpcHandlers(): void {
   });
 
   // ── Phase J — Restaurant Module (behind the `restaurant` feature toggle) ──
-  // The module is OFF by default: the toggle hides the menu, the route guard
-  // refuses the page and every service call refuses. The management calls are
-  // owner-gated (the owner owns the floor plan and the money rules).
-  const requireRestaurantOwner = (): void => {
-    if (!can('owner')) throw new Error('Only the owner can manage restaurant settings');
-  };
-  handle('restaurant:enabled', () => {
-    return { enabled: isRestaurantEnabled() };
-  });
-  handle('restaurant:tables:list', () => {
-    requireRestaurantOwner();
-    return listTables();
-  });
-  handle('restaurant:tables:create', (_e, input) => {
-    requireRestaurantOwner();
-    return createTable(input);
-  });
-  handle('restaurant:tables:update', (_e, id: number, input) => {
-    requireRestaurantOwner();
-    return updateTable(id, input);
-  });
-  handle('restaurant:tables:delete', (_e, id: number) => {
-    requireRestaurantOwner();
-    return deleteTable(id);
-  });
-  handle('restaurant:orders:list', (_e, status?: string, tableId?: number) => {
-    requireRestaurantOwner();
-    return listTableOrders(status, tableId);
-  });
-  handle('restaurant:orders:get', (_e, id: number) => {
-    requireRestaurantOwner();
-    return getTableOrder(id);
-  });
-  handle('restaurant:orders:items', (_e, orderId: number) => {
-    requireRestaurantOwner();
-    return getTableOrderItems(orderId);
-  });
-  handle('restaurant:orders:create', (_e, input) => {
-    requireRestaurantOwner();
-    return createTableOrder(input);
-  });
-  handle('restaurant:orders:addItem', (_e, orderId: number, input) => {
-    requireRestaurantOwner();
-    return addTableOrderItem(orderId, input);
-  });
-  handle('restaurant:orders:updateStatus', (_e, orderId: number, status: 'open' | 'held' | 'paid' | 'cancelled') => {
-    requireRestaurantOwner();
-    return updateTableOrderStatus(orderId, status);
-  });
-  handle('restaurant:orders:pay', (_e, orderId: number, payments: Array<{ mode: string; amount: number; reference?: string; tip_amount?: number }>) => {
-    requireRestaurantOwner();
-    return payTableOrder(orderId, payments);
-  });
-  handle('restaurant:orders:split', (_e, fromOrderId: number, itemsToMove: Array<{ item_id: number; new_table_id: number }>) => {
-    requireRestaurantOwner();
-    return splitTableOrder(fromOrderId, itemsToMove);
-  });
-  handle('restaurant:orders:merge', (_e, fromOrderId: number, toOrderId: number) => {
-    requireRestaurantOwner();
-    return mergeTableOrders(fromOrderId, toOrderId);
-  });
-  handle('restaurant:kot:list', () => {
-    requireRestaurantOwner();
-    return listKotTemplates();
-  });
-  handle('restaurant:kot:create', (_e, input) => {
-    requireRestaurantOwner();
-    return createKotTemplate(input);
-  });
-  handle('restaurant:kot:update', (_e, id: number, input) => {
-    requireRestaurantOwner();
-    return updateKotTemplate(id, input);
-  });
-  handle('restaurant:kot:delete', (_e, id: number) => {
-    requireRestaurantOwner();
-    return deleteKotTemplate(id);
-  });
-  handle('restaurant:kot:print', (_e, orderId: number, templateId?: number) => {
-    requireRestaurantOwner();
-    return printKot(orderId, templateId);
-  });
+  // The channels live in `ipc/restaurant.ts` (the feature-folder split). The
+  // names are unchanged — they are the contract with the preload and the
+  // renderer.
+  registerRestaurantIpc();
 
   // ── Renderer crash logging (Phase F, D99) ───────────────────────────────
   // Deliberately NOT owner-gated: a crash on the login screen must still

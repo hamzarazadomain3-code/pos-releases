@@ -8,7 +8,7 @@
  *
  * Syncs via IPC from Billing. Only opens when `enable_customer_display` is true.
  */
-import { BrowserWindow, screen, ipcMain } from 'electron';
+import { BrowserWindow, screen } from 'electron';
 import { getAdminSetting } from './admin';
 import { getDb } from '../db';
 
@@ -81,11 +81,15 @@ export function clearCustomerDisplay(): void {
   }
 }
 
-/** IPC: Billing asks to update the display. */
-ipcMain.handle('customer-display:updateCart', (_e, cart) => sendCartToDisplay(cart));
-ipcMain.handle('customer-display:showThankYou', (_e, sale) => sendThankYouToDisplay(sale));
-ipcMain.handle('customer-display:clear', () => clearCustomerDisplay());
-ipcMain.handle('customer-display:isEnabled', async () => isEnabled());
+/**
+ * The IPC channels live in `ipc.ts` (the owner-gated Phase H handlers).
+ *
+ * They used to be registered HERE as well — at module load, unguarded. The
+ * module-level registration ran first and was then silently overridden by
+ * ipc.ts's (the shared helper removes the old handler first), so the two
+ * registrations only ever hid a latent "a second handler for this channel"
+ * crash. Fixed in Phase L: there is now ONE registration per channel.
+ */
 
 /** Cleanup on app quit. */
 export function disposeCustomerDisplay(): void {

@@ -72,7 +72,12 @@ function electronImports() {
     let m;
     while ((m = re.exec(text)) !== null) {
       for (const raw of m[1].split(',')) {
-        const name = raw.trim().split(/\s+as\s+/)[0].trim();
+        const trimmed = raw.trim();
+        // An INLINE type modifier (`import { a, type B } from 'electron'`) is
+        // erased by esbuild exactly like a whole `import type { … }`, so it
+        // needs no runtime export in the shim either.
+        if (/^type\s/.test(trimmed)) continue;
+        const name = trimmed.split(/\s+as\s+/)[0].trim();
         if (!name) continue;
         if (!found.has(name)) found.set(name, []);
         found.get(name).push(path.relative(root, file));

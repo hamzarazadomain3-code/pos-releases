@@ -1,7 +1,7 @@
-import { BrowserWindow, ipcMain } from 'electron';
+import { BrowserWindow } from 'electron';
 import { getAllSettings, setSetting } from './settings';
 import { getDeviceId } from './recovery';
-import { wrapIpcHandler } from '../ipcError';
+import { handle } from '../ipc/handle';
 
 // Server URL is read at call time from the environment so it can be swapped without a rebuild
 function serverUrl(): string {
@@ -395,9 +395,8 @@ export function ensureLicenseValidSync(): void {
 }
 
 export function registerIpc(): void {
-  const handle = (channel: string, listener: (event: any, ...args: any[]) => unknown) =>
-    ipcMain.handle(channel, wrapIpcHandler(channel, listener));
-
+  // The ONE registration helper (Phase L) — the same one every other channel
+  // uses, so a licence channel is wrapped exactly like the rest.
   handle('licensing:activate', async (_event, key: string) => {
     await activateLicense(key);
     return 'License activated';

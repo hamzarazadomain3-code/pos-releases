@@ -423,7 +423,9 @@ async function run() {
   auth.setSessionUser(owner.id);
 
   // The static guard: every restaurant IPC channel is owner-gated.
-  const ipcSource = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main/ipc.ts'), 'utf8');
+  // The channels live in the feature folder `src/main/ipc/restaurant.ts`
+  // (Phase L moved them out of ipc.ts — the NAMES did not change).
+  const ipcSource = fs.readFileSync(path.join(PROJECT_ROOT, 'src/main/ipc/restaurant.ts'), 'utf8');
   const channelBlocks = ipcSource.split("handle('restaurant:").slice(1);
   check('the restaurant IPC has channels', channelBlocks.length >= 15, `${channelBlocks.length} channels`);
   const ungated = channelBlocks.filter((block) => {
