@@ -29,6 +29,10 @@ exports.up = function (db) {
     if (!row) {
       db.prepare("INSERT INTO admin_settings (key, value) VALUES ('qr_verify_base_url', 'https://verify.rokarpos.com/inv/')").run();
     }
+    const qrRow = db.prepare("SELECT value FROM admin_settings WHERE key = 'receipt_show_verify_qr'").get();
+    if (!qrRow) {
+      db.prepare("INSERT INTO admin_settings (key, value) VALUES ('receipt_show_verify_qr', 'true')").run();
+    }
   }
 
   // 3. The QR secret goes in secretVault, not admin_settings (it's a secret).
@@ -37,8 +41,11 @@ exports.up = function (db) {
 };
 
 exports.down = function (db) {
+  const hasTable = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
   if (hasTable('admin_settings')) {
-    db.prepare("DELETE FROM admin_settings WHERE key IN ('enable_customer_display', 'qr_verify_base_url')").run();
+    db.prepare(
+      "DELETE FROM admin_settings WHERE key IN ('enable_customer_display', 'qr_verify_base_url', 'receipt_show_verify_qr')"
+    ).run();
   }
   // Note: we don't delete the qr_secret from secretVault as it may be in use.
   // The secretVault is managed separately.

@@ -6,7 +6,7 @@
  */
 import { printJobToPdf } from './printService';
 import { buildReceiptJobAsync } from './printing';
-import { buildVerificationUrl } from './qr';
+import { buildVerificationQrDataUrl } from './qr';
 
 /** Generate a PDF for a sale (same as printed receipt) and return Uint8Array. */
 export async function generateSalePdf(saleId: number): Promise<Uint8Array | null> {
@@ -32,16 +32,25 @@ export async function generateSalePdfWithQr(saleId: number): Promise<Uint8Array 
     const sale = getSale(saleId);
     if (!sale) return null;
 
-    // Build verification URL
-    const verificationUrl = await buildVerificationUrl(
-      sale.invoice_no,
-      sale.total_amount,
-      sale.created_at?.split('T')[0] ?? '' // YYYY-MM-DD
-    );
-
-    // Inject QR code into the HTML (before </body>)
-    const qrHtml = `<div id="__qr" style="text-align:center;margin:8px 0;"><img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(verificationUrl)}" alt="Verify" style="max-width:120px;height:auto;" /></div>`;
-    const htmlWithQr = job.html.replace('</body>', `${qrHtml}</body>`);
+    // The normal receipt job already carries a local verification QR. Only
+    // inject one when the setting is off but the caller explicitly asked for
+    // the QR version — still fully offline (bwip-js, not an image web service).
+    let htmlWithQr = job.html;
+    if (!htmlWithQr.includes('data-rokar-verify-qr')) {
+      const src = await buildVerificationQrDataUrl(
+        sale.invoice_no,
+        sale.total_amount,
+        sale.created_at?.split('T')[0] ?? '' // YYYY-MM-DD
+      );
+      if (!src) return null;
+      const qrHtml =
+        `<div data-rokar-verify-qr="1" style="text-align:center;margin:8px 0;">` +
+        `<img src="${src}" alt="Verify" style="width:28mm;height:28mm;" />` +
+        `<div style="font:600 9px Arial,sans-serif;">SCAN TO VERIFY</div></div>`;
+      htmlWithQr = job.html.includes('</body>')
+        ? job.html.replace('</body>', `${qrHtml}</body>`)
+        : job.html + qrHtml;
+    }
 
     const pdf = await printJobToPdf({ ...job, html: htmlWithQr });
     return new Uint8Array(pdf.data);

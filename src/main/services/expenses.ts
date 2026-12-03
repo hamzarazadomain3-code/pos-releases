@@ -1,5 +1,6 @@
 import { getDb } from '../db';
 import { logError } from '../logger';
+import { documentCurrencySnapshot } from './currency';
 import { getBusinessDayStartHour, getShopTimezone } from './salesHistory';
 import { businessDayWhere } from '../../shared/salesHistory';
 
@@ -107,13 +108,16 @@ export function listExpenses(filters: { category_id?: number; user_id?: number; 
 export function createExpense(input: ExpenseInput): { ok: boolean; id?: number; message?: string } {
   try {
     const db = getDb();
+    // Phase I: explicit currency snapshot (expenses are entered in base money).
+    const currencySnapshot = documentCurrencySnapshot(null, input.expense_date);
     const res = db.prepare(`
-      INSERT INTO expenses (category_id, user_id, title, description, amount, expense_date, attachment_path, is_recurring, recurrence_type, recurrence_end)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO expenses (category_id, user_id, title, description, amount, expense_date, attachment_path, is_recurring, recurrence_type, recurrence_end, currency_code, exchange_rate, base_amount)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       input.category_id, input.user_id, input.title, input.description || null,
       input.amount, input.expense_date, input.attachment_path || null,
-      input.is_recurring ? 1 : 0, input.recurrence_type || null, input.recurrence_end || null
+      input.is_recurring ? 1 : 0, input.recurrence_type || null, input.recurrence_end || null,
+      currencySnapshot.currency_code, currencySnapshot.exchange_rate, input.amount
     );
     return { ok: true, id: Number(res.lastInsertRowid) };
   } catch (e) { logError('createExpense', e); return { ok: false, message: String(e) }; }

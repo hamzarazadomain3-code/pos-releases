@@ -4314,6 +4314,7 @@ body:has(.billing-page) {
   overflow: hidden;
   box-shadow: var(--shadow-sm);
   transition: box-shadow 0.2s ease;
+  padding: 16px;
 }
 
 .panel:hover {

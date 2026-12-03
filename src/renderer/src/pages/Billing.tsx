@@ -370,6 +370,8 @@ export default function Billing({
    * hidden instead of offering a button that cannot work.
    */
   const [whatsappAvailable, setWhatsappAvailable] = useState(true);
+  /** Phase H — the second-screen customer display is enabled in Settings. */
+  const [customerDisplayOn, setCustomerDisplayOn] = useState(false);
 
   // Enhancement: Favorites/pinned products
   const [favorites, setFavorites] = useState<number[]>([]);
@@ -1948,6 +1950,38 @@ useEffect(() => {
     [customerId, customers]
   );
 
+  // Phase H — drive the customer-facing second screen. The setting is read
+  // once; every cart/total/customer change is pushed as a complete snapshot,
+  // and an empty cart returns the display to its idle screen.
+  useEffect(() => {
+    window.api.customerDisplay
+      .isEnabled()
+      .then((on) => setCustomerDisplayOn(!!on))
+      .catch(() => setCustomerDisplayOn(false));
+  }, []);
+
+  useEffect(() => {
+    if (!customerDisplayOn) return;
+    window.api.customerDisplay.ensure().catch(() => undefined);
+  }, [customerDisplayOn]);
+
+  useEffect(() => {
+    if (!customerDisplayOn) return;
+    const cart = {
+      items: items.map((it) => ({
+        name: it.name,
+        qty: it.qty,
+        unit: (it.units?.[it.selected_unit_level ?? 0] ?? it.units?.[0])?.name ?? null,
+        price: it.price,
+        line_total:
+          (promoMap[it.product_id]?.effective_price ?? it.price) * it.qty - (it.line_discount || 0),
+      })),
+      total: finalTotal,
+      customer: selectedCustomer?.name,
+    };
+    window.api.customerDisplay.updateCart(cart).catch(() => undefined);
+  }, [customerDisplayOn, items, promoMap, finalTotal, selectedCustomer?.name]);
+
   // When a sale completes, pre-fill the WhatsApp phone box with the customer's
   // number so the cashier only has to press the button (same one-tap feel as
   // "Print Invoice"). The box stays editable: any number can be typed.
@@ -2243,6 +2277,17 @@ function openPay() {
         });
       setPayOpen(false);
       setSuccess(result);
+      // Phase H — the customer sees the thank-you screen while the cashier
+      // still has the receipt dialog open.
+      if (result.sale) {
+        window.api.customerDisplay
+          .showThankYou({
+            invoice_no: result.sale.invoice_no,
+            total: result.sale.total_amount,
+            payment_mode: rows.map((r) => r.mode).join(' + ') || 'Cash',
+          })
+          .catch(() => undefined);
+      }
       // Save for repeat last sale
       setLastSaleItems([...items]);
       setLastSaleCustomer(customerId);
@@ -4083,6 +4128,24 @@ const handleUnitChange = (newLevel: number) => {
                   }}
                 >
                   Print Receipt
+                </button>
+                <button
+                  className="btn"
+                  data-testid="e-receipt-qr"
+                  title="Download a PDF e-receipt with the offline verification QR"
+                  onClick={async () => {
+                    if (!success?.sale?.id) return;
+                    try {
+                      const bytes = await window.api.eReceipt.generatePdfWithQr(success.sale.id);
+                      if (!downloadBytes(bytes, `${success.sale.invoice_no}-e-receipt.pdf`, 'application/pdf')) {
+                        setNotice('Could not generate the e-receipt PDF.');
+                      }
+                    } catch (e) {
+                      setNotice(e instanceof Error ? e.message : String(e));
+                    }
+                  }}
+                >
+                  E-Receipt (QR)
                 </button>
                 <button
                   className="btn"

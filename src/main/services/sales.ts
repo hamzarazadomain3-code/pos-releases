@@ -26,6 +26,7 @@ import { businessDayWhere } from '../../shared/salesHistory';
 import { summarizeHeldBill } from '../../shared/cartMath';
 import { todayIso } from '../../shared/calendarGrid';
 import { assignSyncUuid, recordEntity } from './sync';
+import { documentCurrencySnapshot } from './currency';
 import { isExpiredOn } from '../../shared/expiry';
 import { effectiveBillState, type BillAmendPaymentRow, type BillAmendRecord, type BillAmendState } from '../../shared/billAmend';
 import type {
@@ -316,10 +317,14 @@ export function createSale(input: SaleInput): SaleCreateResult {
     }
     const invoiceNo = nextInvoiceNo();
     const nowIso = new Date().toISOString();
+    // Phase I: every sale stores an explicit currency snapshot. The till is
+    // base-currency today, so this is base/1; the columns no longer rely on
+    // nullable legacy defaults and reports can always read a real value.
+    const currencySnapshot = documentCurrencySnapshot(null, businessToday);
     const saleInfo = db
       .prepare(
-        `INSERT INTO sales (invoice_no, customer_id, user_id, shift_id, subtotal, tax_amount, discount_amount, total_amount, service_charge, service_charge_type, freight, price_overridden, bill_discount, discount_type, discount_source, customer_discount_amount, bill_discount_amount, status, notes, created_at, branch_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?)`
+        `INSERT INTO sales (invoice_no, customer_id, user_id, shift_id, subtotal, tax_amount, discount_amount, total_amount, service_charge, service_charge_type, freight, price_overridden, bill_discount, discount_type, discount_source, customer_discount_amount, bill_discount_amount, status, notes, created_at, branch_id, currency_code, exchange_rate, base_total_amount)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?)`
       )
       .run(
         invoiceNo,
@@ -345,7 +350,10 @@ export function createSale(input: SaleInput): SaleCreateResult {
         nowIso,
         // Phase E — attribute the sale to the branch it was rung up in, so the
         // dashboard's branch filter can scope the sales cards.
-        branchId
+        branchId,
+        currencySnapshot.currency_code,
+        currencySnapshot.exchange_rate,
+        finalTotal
       );
     const saleId = Number(saleInfo.lastInsertRowid);
 
@@ -501,8 +509,16 @@ export function createSale(input: SaleInput): SaleCreateResult {
       }
       db.prepare('UPDATE customers SET balance = balance + ? WHERE id = ?').run(balance, input.customer_id);
       db.prepare(
-        'INSERT INTO customer_transactions (customer_id, sale_id, amount, type) VALUES (?, ?, ?, ?)'
-      ).run(input.customer_id, saleId, balance, 'sale');
+        'INSERT INTO customer_transactions (customer_id, sale_id, amount, type, currency_code, exchange_rate, base_amount) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      ).run(
+        input.customer_id,
+        saleId,
+        balance,
+        'sale',
+        currencySnapshot.currency_code,
+        currencySnapshot.exchange_rate,
+        balance
+      );
     }
 
     // PHASE 3d: the sale is a timeline event, written in the SAME transaction

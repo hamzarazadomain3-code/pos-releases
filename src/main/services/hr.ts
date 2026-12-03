@@ -20,7 +20,7 @@
 import { getDb } from '../db';
 import { logActivity } from './activity';
 import { logError } from '../logger';
-import { todayLocal } from '../utils/timezone';
+import { getAdminSetting } from './admin';
 import { isValidIsoDate, normalizeStructureItems, round2 } from '../../shared/payrollMath';
 import type {
   HrAdvanceInput,
@@ -442,10 +442,19 @@ export function setAttendance(input: HrAttendanceInput): { ok: boolean; message?
   }
 }
 
-/** `HH:MM` in the shop's fixed timezone — the attendance clock. */
+/** The shop's configured timezone (fallback: historical Asia/Karachi). */
+function shopTimezone(): string {
+  try {
+    return getAdminSetting('shop_timezone') || 'Asia/Karachi';
+  } catch {
+    return 'Asia/Karachi';
+  }
+}
+
+/** `HH:MM` in the shop's timezone — the attendance clock. */
 function shopTimeNow(): string {
   const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Karachi',
+    timeZone: shopTimezone(),
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
@@ -453,6 +462,16 @@ function shopTimeNow(): string {
   const hour = parts.find((p) => p.type === 'hour')?.value ?? '00';
   const minute = parts.find((p) => p.type === 'minute')?.value ?? '00';
   return `${hour}:${minute}`;
+}
+
+/** The shop's calendar date — not the server's UTC date. */
+function shopToday(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: shopTimezone(),
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 }
 
 /**
@@ -468,7 +487,7 @@ export function markShiftOpen(userId: number, shiftId: number): void {
     const employee = employeeByUser(userId);
     if (!employee || employee.status !== 'active') return;
     const db = getDb();
-    const date = todayLocal();
+    const date = shopToday();
     const time = shopTimeNow();
     db.prepare(
       `INSERT INTO attendance (employee_id, date, status, in_time, shift_id)
@@ -497,7 +516,7 @@ export function markShiftClose(userId: number, shiftId: number): void {
           ORDER BY CASE WHEN shift_id = ? THEN 0 ELSE 1 END, date DESC
           LIMIT 1`
       )
-      .get(employee.id, shiftId, todayLocal(), shiftId) as
+      .get(employee.id, shiftId, shopToday(), shiftId) as
       | { id: number; out_time: string | null }
       | undefined;
     if (!row || row.out_time) return;

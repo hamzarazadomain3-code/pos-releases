@@ -9,13 +9,18 @@
  * Syncs via IPC from Billing. Only opens when `enable_customer_display` is true.
  */
 import { BrowserWindow, screen } from 'electron';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { getAdminSetting } from './admin';
-import { getDb } from '../db';
 
 let customerDisplayWin: BrowserWindow | null = null;
 let currentCart: { items: any[]; total: number; customer?: string } | null = null;
 
-const DISPLAY_URL = `file://${__dirname}/../../../dist/renderer/customer-display.html`;
+// `__dirname` at runtime is dist/main/services. The compiled preload lives in
+// dist/preload and the display HTML in dist/renderer (not dist/main/preload,
+// which is where the old path pointed — window.customerDisplay was undefined).
+const DISPLAY_URL = pathToFileURL(path.join(__dirname, '../../renderer/customer-display.html')).toString();
+const DISPLAY_PRELOAD = path.join(__dirname, '../../preload/customerDisplayPreload.js');
 
 async function isEnabled(): Promise<boolean> {
   const val = getAdminSetting('enable_customer_display');
@@ -38,7 +43,7 @@ function createWindow(): BrowserWindow {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: `${__dirname}/../preload/customerDisplayPreload.js`,
+      preload: DISPLAY_PRELOAD,
     },
   });
 
@@ -55,6 +60,13 @@ export async function ensureCustomerDisplay(): Promise<void> {
   }
   customerDisplayWin = createWindow();
   customerDisplayWin.once('ready-to-show', () => customerDisplayWin?.show());
+  // A cart can be scanned before the second window finishes loading; replay it
+  // once the renderer is ready instead of showing an empty display.
+  customerDisplayWin.webContents.once('did-finish-load', () => {
+    if (currentCart && customerDisplayWin && !customerDisplayWin.isDestroyed()) {
+      customerDisplayWin.webContents.send('customer-display:cart', currentCart);
+    }
+  });
   customerDisplayWin.on('closed', () => { customerDisplayWin = null; });
 }
 

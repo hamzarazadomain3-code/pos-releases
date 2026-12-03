@@ -42,7 +42,7 @@
   </style>
 </head>
 <body>
-  <header class="header">
+  <header class="header" id="header">
     <div class="shop-name" id="shopName">Rokar POS</div>
     <div class="tagline">Thank you for shopping with us!</div>
   </header>
@@ -78,20 +78,36 @@
 
     // Cart state
     window.customerDisplay.onCart((cart) => {
+      const items = Array.isArray(cart.items) ? cart.items : [];
       $('thankyouScreen').classList.remove('visible');
       $('cartArea').classList.remove('hidden');
       $('header').classList.remove('hidden');
+
+      if (items.length === 0) {
+        $('totalRow').style.display = 'none';
+        $('cartTable').style.display = 'none';
+        $('emptyState').style.display = 'block';
+        return;
+      }
+
       $('totalRow').style.display = 'flex';
       $('cartTable').style.display = 'table';
       $('emptyState').style.display = 'none';
 
       const tbody = $('cartBody');
       tbody.innerHTML = '';
-      for (const item of cart.items) {
+      for (const item of items) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td>${item.name}${item.unit ? ` (${item.unit})` : ''}</td>
-          <td class="qty">${item.qty}</td>
-          <td class="price">${fmt(item.line_total ?? item.total ?? item.price * item.qty)}</td>`;
+        const name = document.createElement('td');
+        // textContent, never innerHTML: a product name is shop data, not markup.
+        name.textContent = `${item.name ?? ''}${item.unit ? ` (${item.unit})` : ''}`;
+        const qty = document.createElement('td');
+        qty.className = 'qty';
+        qty.textContent = String(item.qty ?? '');
+        const price = document.createElement('td');
+        price.className = 'price';
+        price.textContent = fmt(item.line_total ?? item.total ?? item.price * item.qty);
+        tr.append(name, qty, price);
         tbody.appendChild(tr);
       }
       $('totalAmount').textContent = fmt(cart.total);

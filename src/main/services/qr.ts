@@ -67,5 +67,23 @@ export async function verifyQrSignature(invoiceNo: string, total: number, date: 
   const secret = await getOrCreateQrSecret();
   const payload = buildPayload(invoiceNo, total, date);
   const expected = computeQrHmac(secret, payload);
-  return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  // timingSafeEqual THROWS when the buffers differ in length. A malformed QR
+  // must be a clean "false", never an exception on the verification page.
+  if (typeof sig !== 'string' || sig.length !== expected.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(sig, 'utf8'), Buffer.from(expected, 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+/** Local QR image for receipts — no network, works fully offline. */
+export async function buildVerificationQrDataUrl(
+  invoiceNo: string,
+  total: number,
+  date: string
+): Promise<string> {
+  const url = await buildVerificationUrl(invoiceNo, total, date);
+  const { toDataUrl } = await import('./printDocs');
+  return toDataUrl({ bcid: 'qrcode', text: url, scale: 3, parsefnc: false });
 }

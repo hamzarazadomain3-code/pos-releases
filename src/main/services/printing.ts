@@ -46,6 +46,7 @@ import { buildLabelBatchHtml, type LabelProduct } from './labelTemplates';
 import { getProduct } from './inventory';
 import { getAdminSetting } from './admin';
 import { amendmentStamp } from './billAmendments';
+import { buildVerificationQrDataUrl } from './qr';
 import {
   printDocument,
   previewDocument,
@@ -131,6 +132,40 @@ export function buildReceiptJob(
   };
 }
 
+/** Default ON; only an explicit 'false' removes the verification QR. */
+function verifyQrEnabled(): boolean {
+  try {
+    return getAdminSetting('receipt_show_verify_qr') !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Put the invoice verification QR on the paper itself. The image is generated
+ * locally with bwip-js, so this works offline (the old e-receipt path pointed
+ * an <img> at api.qrserver.com and simply vanished without internet).
+ */
+async function appendVerificationQr(html: string, saleId: number): Promise<string> {
+  if (!verifyQrEnabled() || html.includes('data-rokar-verify-qr')) return html;
+  const sale = getSale(saleId);
+  if (!sale) return html;
+  try {
+    const date = String(sale.created_at ?? '').slice(0, 10);
+    const src = await buildVerificationQrDataUrl(sale.invoice_no, Number(sale.total_amount ?? 0), date);
+    if (!src) return html;
+    const block =
+      `<div data-rokar-verify-qr="1" style="text-align:center;margin:2mm 0 0;">` +
+      `<img src="${src}" alt="Invoice verification QR" style="width:28mm;height:28mm;image-rendering:pixelated;" />` +
+      `<div style="font:600 9px Arial,sans-serif;letter-spacing:.3px;margin-top:.5mm;">SCAN TO VERIFY</div>` +
+      `</div>`;
+    return html.includes('</body>') ? html.replace('</body>', `${block}</body>`) : html + block;
+  } catch (e) {
+    log(`verification QR skipped: ${e instanceof Error ? e.message : e}`);
+    return html;
+  }
+}
+
 /**
  * The receipt job the REAL print/preview path uses. When a Receipt Design has
  * been applied (`receipt_design_enabled`), it renders through the designer's
@@ -154,13 +189,21 @@ export async function buildReceiptJobAsync(
     try {
       const html = await renderAppliedReceipt(saleId, paper, duplicate, amendmentLabel);
       if (html) {
-        return { html, paper, printerKey: 'receipt', jobName: 'Receipt', warnings: [] };
+        return {
+          html: await appendVerificationQr(html, saleId),
+          paper,
+          printerKey: 'receipt',
+          jobName: 'Receipt',
+          warnings: [],
+        };
       }
     } catch (e) {
       log(`receipt design render failed, falling back to the shipped layout: ${e instanceof Error ? e.message : e}`);
     }
   }
-  return buildReceiptJob(saleId, template, duplicate, amendmentLabel);
+  const job = buildReceiptJob(saleId, template, duplicate, amendmentLabel);
+  job.html = await appendVerificationQr(job.html, saleId);
+  return job;
 }
 
 export async function printSale(

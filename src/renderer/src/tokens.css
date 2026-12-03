@@ -117,9 +117,35 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════
-   COMPACT DENSITY — activated by [density="compact"] on <html>  ════════════ */
-[density="compact"] {
+   COMPACT DENSITY — activated by [data-density="compact"] on <html>  ════════ */
+[data-density="compact"] {
   --density-multiplier: 0.75;
+}
+
+/* The multiplier above is available to new components. These overrides make
+   the setting visibly useful on the existing screens too (they used fixed
+   padding before, so switching density appeared to do nothing). */
+[data-density="compact"] .panel {
+  padding: 10px 12px;
+}
+[data-density="compact"] .data-table th,
+[data-density="compact"] .data-table td {
+  padding: 4px 8px;
+}
+[data-density="compact"] .cart-row {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+[data-density="compact"] .nav-btn {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+[data-density="compact"] .settings-form {
+  gap: 6px;
+}
+[data-density="compact"] .btn {
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════

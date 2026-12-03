@@ -3,6 +3,9 @@ import { Trans, useTranslation } from 'react-i18next';
 import type {
   ActivityRow,
   BackupSchedule,
+  Currency,
+  CurrencySettings,
+  ExchangeRate,
   PrinterInfo,
   PrinterSettingsSnapshot,
   ScalePluMapping,
@@ -10,6 +13,7 @@ import type {
   TrialStatus,
   WhatsAppStatus,
 } from '../../../shared/types';
+import { useTheme } from '../context/ThemeContext';
 import { formatTimestamp, formatDateTimeAdmin } from '../utils/dateUtils';
 import { Modal } from '../components/Modal';
 import { KeyboardInput } from '../components/KeyboardInput';
@@ -22,6 +26,7 @@ export default function Settings() {
   // Phase 4, item 4 — the printer + receipt-template surface is bilingual
   // (English + Urdu), like the Purchases surface became in Phase 3.
   const { t } = useTranslation();
+  const { theme, density, highContrast, setTheme, setDensity, setHighContrast } = useTheme();
   const [settings, setSettings] = useState<SettingsMap>({});
   // Null = not a trial, so the panel is hidden entirely for licensed shops.
   const [trial, setTrial] = useState<TrialStatus | null>(null);
@@ -59,6 +64,22 @@ export default function Settings() {
   const [printBusy, setPrintBusy] = useState(false);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [branches, setBranches] = useState<Array<{ id: number; name: string }>>([]);
+
+  // Phase H — customer display + invoice verification QR.
+  const [customerDisplayEnabled, setCustomerDisplayEnabled] = useState(false);
+  const [qrVerifyBaseUrl, setQrVerifyBaseUrl] = useState('https://verify.rokarpos.com/inv/');
+  const [receiptShowVerifyQr, setReceiptShowVerifyQr] = useState(true);
+
+  // Phase I — currencies / rates (owner-only; the whole card is hidden for a
+  // cashier because the IPC calls are owner-gated).
+  const [currencies, setCurrencies] = useState<Currency[]>([]);
+  const [currencySettings, setCurrencySettings] = useState<CurrencySettings | null>(null);
+  const [exchangeRates, setExchangeRates] = useState<ExchangeRate[]>([]);
+  const [rateFrom, setRateFrom] = useState('USD');
+  const [rateTo, setRateTo] = useState('PKR');
+  const [rateValue, setRateValue] = useState('');
+  const [rateDate, setRateDate] = useState(new Date().toISOString().slice(0, 10));
+  const [currencyBusy, setCurrencyBusy] = useState(false);
 
   useEffect(() => {
     window.api.settings.getAll().then(setSettings).catch((e) => setNotice(e.message));
@@ -116,6 +137,96 @@ export default function Settings() {
     const trialPoll = setInterval(loadTrial, 60_000);
     return () => clearInterval(trialPoll);
   }, []);
+
+  useEffect(() => {
+    window.api.admin.settings.get('enable_customer_display').then((v) => setCustomerDisplayEnabled(v === 'true' || v === '1')).catch(() => undefined);
+    window.api.admin.settings.get('qr_verify_base_url').then((v) => { if (v) setQrVerifyBaseUrl(v); }).catch(() => undefined);
+    window.api.admin.settings.get('receipt_show_verify_qr').then((v) => setReceiptShowVerifyQr(v !== 'false')).catch(() => undefined);
+
+    Promise.all([window.api.currency.settings(), window.api.currency.list(), window.api.currency.rates()])
+      .then(([cfg, list, rates]) => {
+        setCurrencySettings(cfg);
+        setCurrencies(list);
+        setExchangeRates(rates.slice(0, 20));
+        const base = list.find((c) => c.is_base === 1)?.code ?? cfg.base_currency;
+        setRateFrom(list.find((c) => c.is_active === 1 && c.code !== base)?.code ?? 'USD');
+        setRateTo(base);
+      })
+      .catch(() => {
+        // A cashier cannot manage currencies; the card simply stays empty.
+      });
+  }, []);
+
+  async function saveCustomerDisplay() {
+    try {
+      await window.api.admin.settings.set('enable_customer_display', customerDisplayEnabled ? 'true' : 'false');
+      await window.api.admin.settings.set('qr_verify_base_url', qrVerifyBaseUrl.trim());
+      await window.api.admin.settings.set('receipt_show_verify_qr', receiptShowVerifyQr ? 'true' : 'false');
+      if (customerDisplayEnabled) await window.api.customerDisplay.ensure();
+      else await window.api.customerDisplay.clear();
+      setNotice('Customer display and QR settings saved.');
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function reloadCurrency() {
+    const [cfg, list, rates] = await Promise.all([
+      window.api.currency.settings(),
+      window.api.currency.list(),
+      window.api.currency.rates(),
+    ]);
+    setCurrencySettings(cfg);
+    setCurrencies(list);
+    setExchangeRates(rates.slice(0, 20));
+  }
+
+  async function saveCurrencySettings(patch: Partial<CurrencySettings>) {
+    setCurrencyBusy(true);
+    try {
+      const res = await window.api.currency.updateSettings(patch);
+      if (!res.ok) throw new Error(res.message || 'Could not save currency settings');
+      await reloadCurrency();
+      setNotice('Currency settings saved.');
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : String(e));
+    } finally {
+      setCurrencyBusy(false);
+    }
+  }
+
+  async function saveRate() {
+    setCurrencyBusy(true);
+    try {
+      const res = await window.api.currency.setRate({
+        from_code: rateFrom,
+        to_code: rateTo,
+        rate: Number(rateValue),
+        date: rateDate,
+      });
+      if (!res.ok) throw new Error(res.message || 'Could not save the exchange rate');
+      setRateValue('');
+      await reloadCurrency();
+      setNotice(`Rate saved: 1 ${rateFrom} = ${rateValue} ${rateTo}`);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : String(e));
+    } finally {
+      setCurrencyBusy(false);
+    }
+  }
+
+  async function toggleCurrency(code: string, active: boolean) {
+    setCurrencyBusy(true);
+    try {
+      const res = await window.api.currency.update(code, { is_active: active ? 1 : 0 });
+      if (!res.ok) throw new Error(res.message || 'Could not update the currency');
+      await reloadCurrency();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : String(e));
+    } finally {
+      setCurrencyBusy(false);
+    }
+  }
 
   async function saveShop() {
     for (const [k, v] of Object.entries(settings)) {
@@ -1022,35 +1133,224 @@ export default function Settings() {
           </div>
         </div>
 
-        <div className="panel">
+        <div className="panel" data-testid="settings-appearance">
           <div className="panel-title">Appearance</div>
           <div className="settings-form">
             <label className="field">
               <span>Theme</span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
-                  className={`btn btn-sm ${!document.body.classList.contains('theme-dark') ? 'btn-primary' : ''}`}
-                  onClick={() => {
-                    document.body.classList.remove('theme-dark');
-                    localStorage.setItem('theme', 'light');
-                    window.api.admin.settings.set('theme', 'light').catch(() => undefined);
-                  }}
+                  data-testid="theme-light"
+                  className={`btn btn-sm ${theme === 'light' ? 'btn-primary' : ''}`}
+                  onClick={() => setTheme('light')}
                 >
                   ☀ Light
                 </button>
                 <button
-                  className={`btn btn-sm ${document.body.classList.contains('theme-dark') ? 'btn-primary' : ''}`}
-                  onClick={() => {
-                    document.body.classList.add('theme-dark');
-                    localStorage.setItem('theme', 'dark');
-                    window.api.admin.settings.set('theme', 'dark').catch(() => undefined);
-                  }}
+                  data-testid="theme-dark"
+                  className={`btn btn-sm ${theme === 'dark' ? 'btn-primary' : ''}`}
+                  onClick={() => setTheme('dark')}
                 >
                   ☾ Dark
                 </button>
               </div>
-              <span className="muted small">Switch between light and dark mode. Your choice is saved and applied app-wide.</span>
+              <span className="muted small">
+                Applied app-wide and remembered on this device. Follows your OS choice until you pick one.
+              </span>
             </label>
+            <label className="field">
+              <span>Density</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  data-testid="density-comfortable"
+                  className={`btn btn-sm ${density === 'comfortable' ? 'btn-primary' : ''}`}
+                  onClick={() => setDensity('comfortable')}
+                >
+                  Comfortable
+                </button>
+                <button
+                  data-testid="density-compact"
+                  className={`btn btn-sm ${density === 'compact' ? 'btn-primary' : ''}`}
+                  onClick={() => setDensity('compact')}
+                >
+                  Compact
+                </button>
+              </div>
+              <span className="muted small">Compact fits more rows on a small screen.</span>
+            </label>
+            <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <input
+                data-testid="high-contrast"
+                type="checkbox"
+                checked={highContrast}
+                onChange={(e) => setHighContrast(e.target.checked)}
+              />
+              <span>High contrast</span>
+            </label>
+            <span className="muted small">Stronger borders and no shadows for bright shop lighting.</span>
+          </div>
+        </div>
+
+        <div className="panel" data-testid="settings-customer-display">
+          <div className="panel-title">Customer Display &amp; QR</div>
+          <div className="settings-form">
+            <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <input
+                data-testid="customer-display-enabled"
+                type="checkbox"
+                checked={customerDisplayEnabled}
+                onChange={(e) => setCustomerDisplayEnabled(e.target.checked)}
+              />
+              <span>Show a live customer display on the second screen</span>
+            </label>
+            <p className="muted small" style={{ marginTop: 0 }}>
+              The second window shows the live cart, total and a thank-you screen. It stays closed while this is off.
+            </p>
+            <label className="field">
+              <span>Invoice verification URL</span>
+              <input
+                data-testid="qr-verify-url"
+                value={qrVerifyBaseUrl}
+                onChange={(e) => setQrVerifyBaseUrl(e.target.value)}
+                placeholder="https://verify.rokarpos.com/inv/"
+              />
+            </label>
+            <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <input
+                data-testid="receipt-verify-qr"
+                type="checkbox"
+                checked={receiptShowVerifyQr}
+                onChange={(e) => setReceiptShowVerifyQr(e.target.checked)}
+              />
+              <span>Print a verification QR on receipts and e-receipt PDFs</span>
+            </label>
+            <p className="muted small">
+              QR images are generated on this device, so verification works offline. The URL is only opened when the
+              customer scans the code.
+            </p>
+            <button className="btn btn-primary" data-testid="save-customer-display" onClick={saveCustomerDisplay}>
+              Save display &amp; QR settings
+            </button>
+          </div>
+        </div>
+
+        <div className="panel" data-testid="settings-currency">
+          <div className="panel-title">Multi-Currency</div>
+          <div className="settings-form">
+            <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <input
+                data-testid="multi-currency-enabled"
+                type="checkbox"
+                checked={currencySettings?.enable_multi_currency === 1}
+                disabled={currencyBusy || !currencySettings}
+                onChange={(e) => saveCurrencySettings({ enable_multi_currency: e.target.checked ? 1 : 0 })}
+              />
+              <span>Enable multi-currency</span>
+            </label>
+            <p className="muted small" style={{ marginTop: 0 }}>
+              Reports and ledgers stay in the base currency. Exchange rates are manual and date-based; the till keeps
+              using the base currency until a document currency is chosen at billing.
+            </p>
+            {currencySettings && (
+              <label className="field">
+                <span>Base currency</span>
+                <select
+                  data-testid="base-currency"
+                  value={currencySettings.base_currency}
+                  disabled={currencyBusy}
+                  onChange={(e) => saveCurrencySettings({ base_currency: e.target.value })}
+                >
+                  {currencies.filter((c) => c.is_active === 1).map((c) => (
+                    <option key={c.code} value={c.code}>{c.code} — {c.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <div className="field">
+              <span>Currencies</span>
+              <div className="data-table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr><th>Code</th><th>Name</th><th>Symbol</th><th>Active</th></tr>
+                  </thead>
+                  <tbody>
+                    {currencies.map((c) => (
+                      <tr key={c.code}>
+                        <td>{c.code}{c.is_base === 1 ? ' (base)' : ''}</td>
+                        <td>{c.name}</td>
+                        <td>{c.symbol}</td>
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={c.is_active === 1}
+                            disabled={currencyBusy || c.is_base === 1}
+                            onChange={(e) => toggleCurrency(c.code, e.target.checked)}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="inline-row">
+              <input
+                data-testid="rate-from"
+                value={rateFrom}
+                onChange={(e) => setRateFrom(e.target.value.toUpperCase().slice(0, 3))}
+                placeholder="USD"
+                style={{ width: 70 }}
+              />
+              <span className="muted">→</span>
+              <input
+                data-testid="rate-to"
+                value={rateTo}
+                onChange={(e) => setRateTo(e.target.value.toUpperCase().slice(0, 3))}
+                placeholder="PKR"
+                style={{ width: 70 }}
+              />
+              <input
+                data-testid="rate-value"
+                value={rateValue}
+                onChange={(e) => setRateValue(e.target.value)}
+                placeholder="1 USD = ? PKR"
+                inputMode="decimal"
+              />
+              <input
+                data-testid="rate-date"
+                type="date"
+                value={rateDate}
+                onChange={(e) => setRateDate(e.target.value)}
+              />
+              <button
+                className="btn btn-primary btn-sm"
+                data-testid="save-rate"
+                disabled={currencyBusy || !rateValue}
+                onClick={saveRate}
+              >
+                Save rate
+              </button>
+            </div>
+            <p className="muted small" style={{ marginTop: 0 }}>
+              Rates are `1 from = X to` and apply to the chosen date and earlier until a newer rate is entered.
+            </p>
+            <div className="data-table-wrap">
+              <table className="data-table">
+                <thead><tr><th>Date</th><th>Rate</th><th>Source</th></tr></thead>
+                <tbody>
+                  {exchangeRates.map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.date}</td>
+                      <td>1 {r.from_code} = {r.rate} {r.to_code}</td>
+                      <td>{r.source}</td>
+                    </tr>
+                  ))}
+                  {exchangeRates.length === 0 && (
+                    <tr><td colSpan={3} className="muted">No exchange rates yet.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 

@@ -276,32 +276,104 @@ function getRateOnOrBefore(fromCode: string, toCode: string, date: string): numb
   return row?.rate ?? null;
 }
 
-/** Convert amount from one currency to another using the rate on a given date. */
+/**
+ * Read a rate in either direction. A shop may enter only `USD -> PKR`; asking
+ * for `PKR -> USD` must still work (and vice versa). The inverse is computed,
+ * never guessed.
+ */
+function getRate(fromCode: string, toCode: string, date: string): number | null {
+  const direct = getRateOnOrBefore(fromCode, toCode, date);
+  if (direct !== null && direct > 0) return direct;
+  const inverse = getRateOnOrBefore(toCode, fromCode, date);
+  if (inverse !== null && inverse > 0) return 1 / inverse;
+  return null;
+}
+
+/** The shop's calendar date (not the server's UTC date) for rate lookup. */
+export function getShopDate(date: Date = new Date()): string {
+  let tz = 'Asia/Karachi';
+  try {
+    const configured = getAdminSetting('shop_timezone');
+    if (configured) tz = configured;
+  } catch {
+    /* settings may not be ready during very early startup */
+  }
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  } catch {
+    // An invalid setting must never stop billing; fall back to the historical
+    // shop timezone instead of throwing.
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Karachi',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  }
+}
+
+/**
+ * Convert amount from one currency to another using the rate on a given date.
+ *
+ * Rates are always stored as `1 from_code = rate to_code`. Therefore:
+ *   base -> foreign : multiply by the base->foreign rate
+ *   foreign -> base : multiply by the foreign->base rate
+ *   foreign -> foreign : multiply by both legs (NOT divide)
+ */
 export function convertCurrency(amount: number, fromCode: string, toCode: string, date?: string): { amount: number; rate: number } | null {
-  const base = getBaseCurrency();
+  const base = getBaseCurrency().toUpperCase();
   fromCode = fromCode.toUpperCase();
   toCode = toCode.toUpperCase();
-  const convDate = date ?? new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+  const convDate = date ?? getShopDate();
 
   if (fromCode === toCode) return { amount, rate: 1 };
 
-  // If one is base, use direct rate
   if (fromCode === base) {
-    const rate = getRateOnOrBefore(base, toCode, convDate);
+    const rate = getRate(base, toCode, convDate);
     if (rate === null) return null;
     return { amount: amount * rate, rate };
   }
   if (toCode === base) {
-    const rate = getRateOnOrBefore(fromCode, base, convDate);
+    const rate = getRate(fromCode, base, convDate);
     if (rate === null) return null;
-    return { amount: amount / rate, rate };
+    return { amount: amount * rate, rate };
   }
-  // Cross rate: from -> base -> to
-  const rateToBase = getRateOnOrBefore(fromCode, base, convDate);
-  const rateBaseTo = getRateOnOrBefore(base, toCode, convDate);
+  // Cross rate: from -> base -> to. Both legs are "1 unit = X units", so they
+  // multiply. The old code divided the second leg by the first, which turned
+  // 100 USD into 0.0047 AED instead of 364.18 AED.
+  const rateToBase = getRate(fromCode, base, convDate);
+  const rateBaseTo = getRate(base, toCode, convDate);
   if (rateToBase === null || rateBaseTo === null) return null;
-  const crossRate = rateBaseTo / rateToBase;
+  const crossRate = rateToBase * rateBaseTo;
   return { amount: amount * crossRate, rate: crossRate };
+}
+
+// ── Document snapshots ───────────────────────────────────────────────────────
+
+/**
+ * The currency snapshot every new document stores. Today the till and the
+ * purchase/expense screens enter money in the base currency, so the snapshot
+ * is explicit (PKR/1) instead of relying on nullable legacy defaults. When a
+ * caller supplies a foreign code, the rate is resolved on the document date
+ * and the base amount can be computed with `convertCurrency`.
+ */
+export function documentCurrencySnapshot(
+  code?: string | null,
+  date?: string
+): { currency_code: string; exchange_rate: number } {
+  const base = getBaseCurrency().toUpperCase();
+  const doc = String(code || base).trim().toUpperCase() || base;
+  if (doc === base) return { currency_code: base, exchange_rate: 1 };
+  const rate = getRate(doc, base, date ?? getShopDate());
+  if (rate === null) {
+    throw new Error(`No exchange rate for ${doc} -> ${base} on ${date ?? getShopDate()}`);
+  }
+  return { currency_code: doc, exchange_rate: rate };
 }
 
 // ── Settings ──────────────────────────────────────────────────────────────────

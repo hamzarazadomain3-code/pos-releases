@@ -6,6 +6,7 @@ import { can, getSessionUserId } from './auth';
 import { requirePurchasePermission } from './purchasePermission';
 import { recordPaymentOut } from './paymentOut';
 import { assignSyncUuid, recordEntity } from './sync';
+import { documentCurrencySnapshot } from './currency';
 import {
   baseQty,
   computeTotals,
@@ -233,14 +234,17 @@ export function insertPurchaseOrderCore(
   });
   const total = isDraft ? 0 : totals.grandTotal;
   const paid = isDraft ? 0 : totals.paid;
+  // Phase I: explicit currency snapshot (base currency on the purchase screen).
+  const currencySnapshot = documentCurrencySnapshot(null, opts.invoice_date ?? undefined);
 
   const info = db
     .prepare(
       `INSERT INTO purchase_orders
          (supplier_id, status, total_amount, reference_no, document_type, import_id, invoice_date,
           delivery_date, notes, subtotal, tax_total, discount_type, discount_value, discount_amount,
-          freight, paid_amount, payment_method, branch_id, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`
+          freight, paid_amount, payment_method, branch_id, currency_code, exchange_rate,
+          base_total_amount, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`
     )
     .run(
       supplierId,
@@ -263,7 +267,10 @@ export function insertPurchaseOrderCore(
       // Phase 3, item 9 — the branch the order was made at. The column
       // existed (migration 038) but was never written, so every PO looked
       // like it belonged to no branch.
-      currentBranchId()
+      currentBranchId(),
+      currencySnapshot.currency_code,
+      currencySnapshot.exchange_rate,
+      total
     );
   const poId = Number(info.lastInsertRowid);
   // Phase 1, item 1.10 — the line snapshot is COMPLETE.
@@ -315,8 +322,16 @@ export function insertPurchaseOrderCore(
   // row (the payment) that comes off the balance — the caller adds it.
   db.prepare('UPDATE suppliers SET balance = balance + ? WHERE id = ?').run(total, supplierId);
   db.prepare(
-    'INSERT INTO supplier_transactions (supplier_id, purchase_order_id, amount, type) VALUES (?, ?, ?, ?)'
-  ).run(supplierId, poId, total, docType === 'purchase_invoice' ? 'purchase_invoice' : 'purchase');
+    'INSERT INTO supplier_transactions (supplier_id, purchase_order_id, amount, type, currency_code, exchange_rate, base_amount) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    supplierId,
+    poId,
+    total,
+    docType === 'purchase_invoice' ? 'purchase_invoice' : 'purchase',
+    currencySnapshot.currency_code,
+    currencySnapshot.exchange_rate,
+    total
+  );
   return { id: poId, total };
 }
 

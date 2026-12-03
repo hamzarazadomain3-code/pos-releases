@@ -869,12 +869,9 @@ export default function App() {
         const settings = await window.api.admin.settings.getAll();
         if (!mounted || !settings) return;
 
-        // Theme (dark/light) — admin setting is the DEFAULT; user choice in localStorage wins
-        const adminTheme = (settings.theme as 'light' | 'dark') || 'light';
-        const userTheme = localStorage.getItem('user_theme') as 'light' | 'dark' | null;
-        const effectiveTheme = userTheme ?? adminTheme;
-        document.documentElement.dataset.theme = effectiveTheme;
-
+        // Theme is owned by ThemeContext. Do NOT write data-theme here: this
+        // async effect can resolve after the user clicks a theme button and
+        // would overwrite the newer choice with the stale admin default.
         // Primary color from admin settings
         const primaryColor = settings.primary_color;
         if (primaryColor) {

@@ -174,6 +174,7 @@ import {
   verifyCredentials,
   verifyForUser,
   can,
+  getSessionUserId,
   defaultPasswordActive,
   getSecurityPolicy,
 } from './services/auth';
@@ -1163,22 +1164,28 @@ export function registerIpcHandlers(): void {
     requirePhaseHOwner();
     return generateSalePdfWithQr(saleId);
   });
+  // The display is an operational till feature, not an owner-only management
+  // screen: a cashier must be able to drive it. Management (QR/e-receipt) stays
+  // owner-gated above.
+  const requireTillUser = (): void => {
+    if (!getSessionUserId()) throw new Error('Sign in to use the customer display');
+  };
   handle('customer-display:ensure', () => {
-    requirePhaseHOwner();
+    requireTillUser();
     return ensureCustomerDisplay();
   });
   handle('customer-display:updateCart', (_e, cart: { items: any[]; total: number; customer?: string }) => {
-    requirePhaseHOwner();
+    requireTillUser();
     sendCartToDisplay(cart);
     return true;
   });
   handle('customer-display:showThankYou', (_e, sale: { invoice_no: string; total: number; payment_mode: string }) => {
-    requirePhaseHOwner();
+    requireTillUser();
     sendThankYouToDisplay(sale);
     return true;
   });
   handle('customer-display:clear', () => {
-    requirePhaseHOwner();
+    requireTillUser();
     clearCustomerDisplay();
     return true;
   });
