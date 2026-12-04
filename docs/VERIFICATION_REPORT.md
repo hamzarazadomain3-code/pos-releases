@@ -20,7 +20,7 @@
 | **I — Multi-Currency** | Conversion maths corrected (base→foreign multiply, foreign→base multiply, cross multiply — no divide), inverse-rate fallback, shop timezone for rate date, document snapshots written on sales/purchases/expenses/customer/supplier transactions. Settings has the full currency/rates management UI. **New permanent tests:** `test:currency` (26 checks) + `test:migrationsFHI` for migration 102. |
 | **L — Technical Debt** | `package-lock.json` version bump committed; `test:versionSource` **10/10 PASS** on the committed tree. |
 
-**Committed tree: all 136 suites green.** A full 136-suite battery ran on `3185bfd` in 31 minutes: **135 suites exited 0**. `test:timezone` exited 1 with **15/16** because `Settings.tsx` initialised the exchange-rate date from UTC (`new Date().toISOString().slice(0, 10)`). The fix (`todayIso()`, commit `fd09a01`) was rerun: `test:timezone` **16/16**, `test:themeUi` **28/28**, `test:dateCalendarUi` **40/40**; `npm run typecheck` is green. The other 135 suites are untouched by that one-line renderer change (see §3.4).
+**Committed tree: all 136 suites green.** A full 136-suite battery ran on `3185bfd` in 31 minutes: **135 suites exited 0**. `test:timezone` exited 1 with **15/16** because `Settings.tsx` initialised the exchange-rate date from UTC (`new Date().toISOString().slice(0, 10)`). The fix (`todayIso()`, commit `fd09a01`) was rerun: `test:timezone` **16/16**, `test:themeUi` **28/28**, `test:dateCalendarUi` **40/40**; `npm run typecheck` is green. The other 135 suites are untouched by that one-line renderer change (see §3.4). The live deploy then caught a top-level `__dirname` in `customerDisplay.ts`; `0cc1a12` fixes it, `test:cloudShim` is **15/15**, `test:qrCustomerDisplay` is **22/22**, and the clean Worker deploy is live.
 
 ---
 
@@ -60,7 +60,7 @@ The main tree's 131/0 is **now a property of the committed HEAD** because:
 
 | Suite | Re-run | Result |
 |-------|--------|--------|
-| `test:cloudShim` | after linking `cloud/node_modules` | **14/14 PASS** |
+| `test:cloudShim` | after linking `cloud/node_modules` | **15/15 PASS** |
 | `test:audit` | after copying the migration-check DB to `pos.db` | **48/48 PASS** (`ALL PASSED`) |
 | `test:recovery:ui` | with a temporary 64-hex `ROKAR_SUPPORT_KEY` | **26/26 PASS** (`ALL PASSED`) |
 | `test:versionSource` | with the 2-line lock bump committed | **10/10 PASS** |
@@ -72,6 +72,7 @@ The main tree's 131/0 is **now a property of the committed HEAD** because:
 - **Result:** **135 suites exit 0 in 31 minutes.** `test:timezone` exited 1 with **15/16**: the raw log showed `[FAIL] no new Date().toISOString() date slices in src/ -- Settings.tsx:82` and `1 check(s) FAILED`. The first battery runner's broad `N/M checks passed` heuristic mislabelled this suite as PASS; the raw log caught it.
 - **Fix:** `fd09a01` replaced the UTC default with the shared `todayIso()` (`src/shared/calendarGrid.ts`).
 - **Re-runs on `fd09a01`:** `test:timezone` **16/16**, `test:themeUi` **28/28**, `test:dateCalendarUi` **40/40**, `npm run typecheck` green. The one-line renderer change cannot affect the other 135 suites, which already exited 0 on the same tree.
+- **The deploy caught one more real defect (2026-12-04):** the first `wrangler deploy` of the committed tree was rejected with `Uncaught ReferenceError: __dirname is not defined` at `customerDisplay.ts`'s module-level path constants. The build-only `test:cloudShim` could not see it. `0cc1a12` moved both paths into functions called only by `createWindow`; `test:cloudShim` now has a permanent top-level `__dirname`/`__filename` guard and passes **15/15**; `test:qrCustomerDisplay` passes **22/22**; `npm run typecheck` is green. The clean re-deploy succeeded: Worker version `6acd9b55-d8e6-4f02-a0e7-eca276cf2c81`; `/` and `/app/` return **200**.
 
 ---
 
@@ -113,7 +114,8 @@ What the reports claim vs what the tests do:
 | Migration 101 `down()` throws `hasTable is not defined` | `101_e_receipt_qr_customer_display.js` | Local `hasTable` helper in `down` |
 | Customer display preload path wrong (`dist/main/preload` vs `dist/preload`) | `customerDisplay.ts` line 41 | `path.join(__dirname, '../../preload/...')` |
 | Customer display HTML `$('header')` missing id | `customer-display.html` | Added `id="header"` to `<header>` |
-| Customer display imported `node:url`, which the Cloudflare Worker bundle cannot resolve | `customerDisplay.ts` | Use `BrowserWindow.loadFile()` (no `node:url`); `test:cloudShim` 14/14 |
+| Customer display imported `node:url`, which the Cloudflare Worker bundle cannot resolve | `customerDisplay.ts` | Use `BrowserWindow.loadFile()` (no `node:url`); `test:cloudShim` 15/15 |
+| Customer-display paths evaluated `__dirname` at module load | `customerDisplay.ts` | Lazy `displayHtmlPath()` / `displayPreloadPath()` called only by `createWindow`; `test:cloudShim` now rejects top-level `__dirname`/`__filename` (15/15) |
 | Settings used a native `<input type="date">`, forbidden by the renderer audit | `Settings.tsx` | Use the shared `DateInput` (themed calendar); `test:audit` 48/48 |
 | Exchange-rate default date used UTC (`new Date().toISOString()`) | `Settings.tsx` line 82 | Use the shared `todayIso()` (local date); `test:timezone` 16/16 |
 | E-receipt QR used external `api.qrserver.com` | `eReceipt.ts` | Local `bwip-js` QR via `buildVerificationQrDataUrl` |
@@ -175,5 +177,5 @@ What the reports claim vs what the tests do:
 
 ---
 
-**Verification performed by:** independent agent in a clean worktree (`fix/all-gaps`); final full battery on `3185bfd`, final date fix and re-runs on `fd09a01`.  
-**All 136 suites are green on the final tree** (135 in the full battery + the fixed suite and its UI neighbours rerun; the fix is one renderer line).
+**Verification performed by:** independent agent in a clean worktree (`fix/all-gaps`); final full battery on `3185bfd`, date fix and re-runs on `fd09a01`, deploy fix and re-runs on `0cc1a12`.
+**All 136 suites are green on the final tree** (135 in the full battery + the fixed suites and their neighbours rerun; the fixes are a one-line renderer change and a lazy-path change in the Electron-only customer display).

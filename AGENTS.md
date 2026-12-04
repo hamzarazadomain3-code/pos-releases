@@ -646,16 +646,23 @@ The rules now:
   (no key store on a Worker: `isEncryptionAvailable()` is false, a value
   encrypted on the desktop reads as empty) and `powerMonitor` (no power
   events on a Worker) are both there.
-- **`npm run test:cloudShim`** (13 checks) is the permanent guard: it scans
+- **`npm run test:cloudShim`** (15 checks) is the permanent guard: it scans
   `src/main/**` for the electron imports, compares them with the shim's
-  exports, and then runs the **real** `cloud/scripts/build.mjs` (esbuild) and
-  insists the bundle is produced. Run it after ANY change that imports
-  something new from 'electron'.
+  exports, then runs the **real** `cloud/scripts/build.mjs` (esbuild) and
+  insists the bundle is produced. It also rejects any **top-level**
+  `__dirname`/`__filename` in the bundle: the Worker has neither, and
+  `customerDisplay.ts`'s module-level path killed the 2026-12-04 deploy with
+  `__dirname is not defined`. Resolve such paths lazily inside the
+  Electron-only function. Run it after ANY change that imports something new
+  from 'electron'.
 - The Worker is deployed by the **`.git/hooks/pre-push`** hook
   (`scripts/deploy-cloud.ps1`) when `main` is pushed; its output is in
   `.git/deploy-cloud.log`. A failed deploy leaves the **previous** Worker
   live, so always read that log after a push — a silent failure is a stale
   web app, not a broken one.
+- **The hook deploys the WORKING TREE, not the pushed commit.** Never push
+  with uncommitted `cloud/**` changes unless you intend to deploy them: use
+  `git push --no-verify`, then run `npm run deploy` from a clean worktree.
 
 
 ## Components

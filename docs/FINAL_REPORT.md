@@ -2,11 +2,11 @@
 
 **Run:** one continuous run, 2026-11-26 → 2026-12-03
 **Repository:** `E:\antigravty\billing softwere\pos-app` (`main`)
-**Commits:** twelve phase commits, plus the gap-closure and final-fix commits (`327071b`, `3185bfd`, `fd09a01`)
+**Commits:** twelve phase commits, plus the gap-closure and final-fix commits (`327071b`, `3185bfd`, `fd09a01`, `0cc1a12`)
 **Decisions:** `docs/DECISIONS.md` (D1 → D155)
 **Per-phase reports:** `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md`
 
-> **Post-run verification (2026-12-03):** an independent re-check of `c7125ce` found that the F/G/H/I verdicts below are too strong and that the final battery is not 131/0 at HEAD. **Gap closure (2026-12-03, commit `fix/all-gaps` on top of `6c6c4a9`) has fixed every gap:** F now has `test:hrLite` (60) + migration 100 test; G has `test:themeUi` (28) + wired density/high-contrast UI; H has `test:qrCustomerDisplay` (22) + local QR on printed receipts + Billing wiring; I has `test:currency` (26) + correct maths + Settings UI; L has the lock bump committed so `test:versionSource` is 10/10. Migrations 100/101/102 now have `test:migrationsFHI` (47). **Committed tree: all 136 suites green.** The final full battery (31 min) had 135 suites exit 0; `test:timezone` exposed a UTC date default in Settings (15/16), fixed in `fd09a01` and rerun 16/16, with `test:themeUi` 28/28 and `test:dateCalendarUi` 40/40. Full evidence: **`docs/VERIFICATION_REPORT.md`**.
+> **Post-run verification (2026-12-03):** an independent re-check of `c7125ce` found that the F/G/H/I verdicts below are too strong and that the final battery is not 131/0 at HEAD. **Gap closure (2026-12-03, commit `fix/all-gaps` on top of `6c6c4a9`) has fixed every gap:** F now has `test:hrLite` (60) + migration 100 test; G has `test:themeUi` (28) + wired density/high-contrast UI; H has `test:qrCustomerDisplay` (22) + local QR on printed receipts + Billing wiring; I has `test:currency` (26) + correct maths + Settings UI; L has the lock bump committed so `test:versionSource` is 10/10. Migrations 100/101/102 now have `test:migrationsFHI` (47). **Committed tree: all 136 suites green.** The final full battery (31 min) had 135 suites exit 0; `test:timezone` exposed a UTC date default in Settings (15/16), fixed in `fd09a01` and rerun 16/16, with `test:themeUi` 28/28 and `test:dateCalendarUi` 40/40. The live Worker deploy then caught a top-level `__dirname` in `customerDisplay.ts`; `0cc1a12` fixes it, `test:cloudShim` is 15/15, `test:qrCustomerDisplay` is 22/22, and the clean deploy is live. Full evidence: **`docs/VERIFICATION_REPORT.md`**.
 
 ---
 
@@ -52,6 +52,17 @@ final battery supplied them (linked `cloud/node_modules`, a temporary 64-hex
 The suite count grew from **117** at the start of the run to **136** at the end —
 **nineteen** new permanent suites (the original fourteen plus five for the
 F/G/H/I gap closure). Raw logs: `E:\tmp-opencode\verify-logs-136b\`.
+
+**The deploy was part of the verification, and it found a real defect.** After
+the push, `wrangler deploy` rejected the committed Worker with
+`Uncaught ReferenceError: __dirname is not defined` at `customerDisplay.ts`'s
+top-level path constants. The build-only `test:cloudShim` could not see it.
+`0cc1a12` resolves both paths lazily inside `createWindow`, and the suite now
+rejects any top-level `__dirname`/`__filename` in the bundle (**15/15**).
+`test:qrCustomerDisplay` is **22/22**, and the clean deploy is live:
+Worker version `6acd9b55-d8e6-4f02-a0e7-eca276cf2c81`; `/` and `/app/` return
+**200**. The previous Worker stayed live during the failed attempt, so no
+outage was created.
 
 The Phase L suites at HEAD: `test:versionSource` → **10/10 PASS**,
 `test:billingHistoryFilters` → **10/10 PASS**, `test:ipcFeatureFolders`
@@ -271,7 +282,7 @@ This run verified a great deal, and this section is the honest inverse.
 **Never verified at all:**
 1. **No phase was verified on a real shop's database.** Every migration test ran on a **copy** of the populated database (and on throwaway databases in the suites). The real shop's file was only ever read, never written, by the test harness.
 2. **No packaged installer was built and installed.** The builds were `npm run build` / `build:main` (the renderer + main bundles). The electron-builder packaging path, the NSIS installer, the auto-update and `latest.yml` were **not** exercised in this run — they are covered by `npm run release` and `npm run verify:release`, which need the owner's tokens.
-3. **The Cloudflare Worker was built, never deployed.** `test:cloudShim` runs the real `cloud/scripts/build.mjs` (esbuild) and insists the bundle is produced, but nothing was pushed, so no live Worker changed. The desktop's `cloud/**` changes in the working tree are the owner's, not this run's, and were never staged.
+3. **The Cloudflare Worker was built, never deployed** during the original 12-phase run. `test:cloudShim` runs the real `cloud/scripts/build.mjs` (esbuild) and insists the bundle is produced, but nothing was pushed then, so no live Worker changed. The desktop's `cloud/**` changes in the working tree are the owner's, not this run's, and were never staged. (The gap-closure run later deployed the **committed** tree from a clean worktree; see “The final battery” above.)
 4. **No visual QA by a human.** The renderer suites drive the real renderer and assert behaviour; they do not judge how a screen looks. No screen was photographed (§6).
 5. **No Urdu visual check.** The i18n **key parity** between `en.json` and `ur.json` is asserted by the suites, but nobody read an Urdu screen to confirm the layout.
 
