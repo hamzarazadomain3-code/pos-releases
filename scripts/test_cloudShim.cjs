@@ -13,13 +13,19 @@
 // and the deploy died (`.git/deploy-cloud.log`: "DEPLOY FAILED"). The 103
 // suite battery could not see it: it never builds the Worker.
 //
-// This suite has two halves:
+// This suite has three parts:
 //
 //   1. the SOURCE check — every named import the desktop takes from
 //      'electron' / 'electron/main' must exist in the server shim. It is
 //      fast, and it names the exact missing export;
 //   2. the REAL build — `cloud/scripts/build.mjs` is run (esbuild), and the
-//      bundle must be produced. This is the check that actually failed.
+//      bundle must be produced. This is the check that actually failed;
+//   3. the TOP-LEVEL Node-global check — the Worker has no `__dirname` /
+//      `__filename`, so any bundle line at column 0 that reads either one
+//      kills the deploy. `customerDisplay.ts` did exactly that on 2026-12-04:
+//      the build passed, then the Cloudflare API rejected the upload with
+//      "__dirname is not defined". Resolve such paths lazily inside the
+//      Electron-only function instead.
 //
 // Run: npm run test:cloudShim
 
@@ -131,7 +137,19 @@ if (buildOk) {
   const bundle = path.join(cloudDir, 'dist', 'index.js');
   const size = fs.existsSync(bundle) ? fs.statSync(bundle).size : 0;
   check(size > 1000, 'the Worker bundle exists and is not empty', `${size} bytes`);
-  check(/safeStorage|isEncryptionAvailable/.test(fs.readFileSync(bundle, 'utf8')), 'the bundle carries the safeStorage shim');
+  const bundleText = fs.readFileSync(bundle, 'utf8');
+  check(/safeStorage|isEncryptionAvailable/.test(bundleText), 'the bundle carries the safeStorage shim');
+  // A top-level Node global is evaluated when the Worker loads the bundle.
+  // Indented occurrences are inside functions (e.g. the guarded voice helper)
+  // and are safe until that function is actually called.
+  const topLevelNodeGlobals = bundleText
+    .split('\n')
+    .filter((line) => /^\S/.test(line) && /\b__(?:dirname|filename)\b/.test(line));
+  check(
+    topLevelNodeGlobals.length === 0,
+    'the bundle has no top-level __dirname/__filename (the Worker has neither)',
+    topLevelNodeGlobals.slice(0, 3).join(' | ')
+  );
 }
 
 console.log(`\n${passed}/${passed + failed} checks passed.`);

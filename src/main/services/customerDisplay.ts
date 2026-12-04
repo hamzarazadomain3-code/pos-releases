@@ -20,8 +20,16 @@ let currentCart: { items: any[]; total: number; customer?: string } | null = nul
 // which is where the old path pointed — window.customerDisplay was undefined).
 // `loadFile` is used instead of `pathToFileURL` so the Worker bundle (which has
 // no `node:url`) still resolves this module — see test:cloudShim.
-const DISPLAY_HTML = path.join(__dirname, '../../renderer/customer-display.html');
-const DISPLAY_PRELOAD = path.join(__dirname, '../../preload/customerDisplayPreload.js');
+// Resolve lazily: the Worker bundle evaluates this module at startup, and a
+// top-level `__dirname` there kills the deploy ("__dirname is not defined").
+// In Electron these functions run inside createWindow, where `__dirname` is
+// dist/main/services, so the paths are unchanged.
+function displayHtmlPath(): string {
+  return path.join(__dirname, '../../renderer/customer-display.html');
+}
+function displayPreloadPath(): string {
+  return path.join(__dirname, '../../preload/customerDisplayPreload.js');
+}
 
 async function isEnabled(): Promise<boolean> {
   const val = getAdminSetting('enable_customer_display');
@@ -44,11 +52,11 @@ function createWindow(): BrowserWindow {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: DISPLAY_PRELOAD,
+      preload: displayPreloadPath(),
     },
   });
 
-  win.loadFile(DISPLAY_HTML).catch(console.error);
+  win.loadFile(displayHtmlPath()).catch(console.error);
   return win;
 }
 
