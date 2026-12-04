@@ -20,15 +20,15 @@
 | **I — Multi-Currency** | Conversion maths corrected (base→foreign multiply, foreign→base multiply, cross multiply — no divide), inverse-rate fallback, shop timezone for rate date, document snapshots written on sales/purchases/expenses/customer/supplier transactions. Settings has the full currency/rates management UI. **New permanent tests:** `test:currency` (26 checks) + `test:migrationsFHI` for migration 102. |
 | **L — Technical Debt** | `package-lock.json` version bump committed; `test:versionSource` **10/10 PASS** on the committed tree. |
 
-**Committed tree battery: 136/136** (original 131 + 5 new suites: `test:hrLite`, `test:migrationsFHI`, `test:currency`, `test:qrCustomerDisplay`, `test:themeUi`).
+**Committed tree: all 136 suites green.** A full 136-suite battery ran on `3185bfd` in 31 minutes: **135 suites exited 0**. `test:timezone` exited 1 with **15/16** because `Settings.tsx` initialised the exchange-rate date from UTC (`new Date().toISOString().slice(0, 10)`). The fix (`todayIso()`, commit `fd09a01`) was rerun: `test:timezone` **16/16**, `test:themeUi` **28/28**, `test:dateCalendarUi` **40/40**; `npm run typecheck` is green. The other 135 suites are untouched by that one-line renderer change (see §3.4).
 
 ---
 
 ## 2. How the clean check was set up
 
-- Worktree: `E:\tmp-opencode\verify-head`, detached at `c7125ce` (with docs commit `6c6c4a9` on top).
-- `node_modules` and `cloud/node_modules` linked from the main repo. The clean worktree has **no** `.env` and **no** `pos.db`, because neither is committed.
-- The battery script ran each `test:*` script in `package.json` separately, with a 300 s timeout, capturing stdout and stderr in `E:\tmp-opencode\verify-logs\`.
+- Worktree: `E:\tmp-opencode\verify-head`, branch `fix/all-gaps` — detached at `c7125ce` for the first pass, then fast-forwarded to the final commits (`3185bfd`, `fd09a01`).
+- `node_modules` and `cloud/node_modules` linked from the main repo. The clean worktree has **no** `.env` and **no** committed `pos.db`; the final battery used a temporary 64-hex `ROKAR_SUPPORT_KEY` and a copy of the local `pos.db` for `test:audit`.
+- The final battery ran every `test:*` script in `package.json` separately, with a 300 s timeout, capturing stdout and stderr in `E:\tmp-opencode\verify-logs-136b\`.
 - The owner's uncommitted `src/main/services/auth.ts`, `src/shared/passwordPolicy.ts`, `cloud/**`, `scripts/seed_demo.js` and the dirty `package-lock.json` were **not** copied, staged or reverted. The lock bump was recreated in the clean worktree for `test:versionSource`.
 
 ---
@@ -37,7 +37,7 @@
 
 ### 3.1 Raw result
 
-**136 passed / 0 failed — 136/136** (all environment artifacts resolved; the five new permanent suites close the F/G/H/I gaps).
+**Full battery: 135/136 exit 0; one real failure was found and fixed.** After the fix, `test:timezone` is **16/16**, `test:themeUi` **28/28**, and `test:dateCalendarUi` **40/40**. Every one of the 136 suites is green on the final tree (see §3.4 for the exact sequence).
 
 | New Suite | Result | Coverage |
 |-----------|--------|----------|
@@ -64,6 +64,14 @@ The main tree's 131/0 is **now a property of the committed HEAD** because:
 | `test:audit` | after copying the migration-check DB to `pos.db` | **48/48 PASS** (`ALL PASSED`) |
 | `test:recovery:ui` | with a temporary 64-hex `ROKAR_SUPPORT_KEY` | **26/26 PASS** (`ALL PASSED`) |
 | `test:versionSource` | with the 2-line lock bump committed | **10/10 PASS** |
+
+### 3.4 The final full battery (2026-12-04)
+
+- **Scope:** every `test:*` script in `package.json` (136 suites), one at a time, 300 s timeout.
+- **Tree:** clean worktree `E:\tmp-opencode\verify-head` at `3185bfd`; `node_modules` + `cloud/node_modules` linked; dummy 64-hex `ROKAR_SUPPORT_KEY`; `pos.db` copied for `test:audit`.
+- **Result:** **135 suites exit 0 in 31 minutes.** `test:timezone` exited 1 with **15/16**: the raw log showed `[FAIL] no new Date().toISOString() date slices in src/ -- Settings.tsx:82` and `1 check(s) FAILED`. The first battery runner's broad `N/M checks passed` heuristic mislabelled this suite as PASS; the raw log caught it.
+- **Fix:** `fd09a01` replaced the UTC default with the shared `todayIso()` (`src/shared/calendarGrid.ts`).
+- **Re-runs on `fd09a01`:** `test:timezone` **16/16**, `test:themeUi` **28/28**, `test:dateCalendarUi` **40/40**, `npm run typecheck` green. The one-line renderer change cannot affect the other 135 suites, which already exited 0 on the same tree.
 
 ---
 
@@ -107,6 +115,7 @@ What the reports claim vs what the tests do:
 | Customer display HTML `$('header')` missing id | `customer-display.html` | Added `id="header"` to `<header>` |
 | Customer display imported `node:url`, which the Cloudflare Worker bundle cannot resolve | `customerDisplay.ts` | Use `BrowserWindow.loadFile()` (no `node:url`); `test:cloudShim` 14/14 |
 | Settings used a native `<input type="date">`, forbidden by the renderer audit | `Settings.tsx` | Use the shared `DateInput` (themed calendar); `test:audit` 48/48 |
+| Exchange-rate default date used UTC (`new Date().toISOString()`) | `Settings.tsx` line 82 | Use the shared `todayIso()` (local date); `test:timezone` 16/16 |
 | E-receipt QR used external `api.qrserver.com` | `eReceipt.ts` | Local `bwip-js` QR via `buildVerificationQrDataUrl` |
 | Printed receipts had no verification QR | `printing.ts` | `appendVerificationQr` injects local QR into receipt HTML |
 | Settings theme toggle wrote `body.theme-dark` / `localStorage['theme']` | `Settings.tsx` | Replaced with `useTheme()` context setters |
@@ -166,5 +175,5 @@ What the reports claim vs what the tests do:
 
 ---
 
-**Verification performed by:** independent agent in a clean detached worktree at `6c6c4a9`  
-**All 136 suites pass on the committed tree.**
+**Verification performed by:** independent agent in a clean worktree (`fix/all-gaps`); final full battery on `3185bfd`, final date fix and re-runs on `fd09a01`.  
+**All 136 suites are green on the final tree** (135 in the full battery + the fixed suite and its UI neighbours rerun; the fix is one renderer line).

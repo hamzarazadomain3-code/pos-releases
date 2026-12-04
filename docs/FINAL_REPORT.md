@@ -2,11 +2,11 @@
 
 **Run:** one continuous run, 2026-11-26 → 2026-12-03
 **Repository:** `E:\antigravty\billing softwere\pos-app` (`main`)
-**Commits:** twelve — one per phase, in order, each one gated and committed
+**Commits:** twelve phase commits, plus the gap-closure and final-fix commits (`327071b`, `3185bfd`, `fd09a01`)
 **Decisions:** `docs/DECISIONS.md` (D1 → D155)
 **Per-phase reports:** `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md`
 
-> **Post-run verification (2026-12-03):** an independent re-check of `c7125ce` found that the F/G/H/I verdicts below are too strong and that the final battery is not 131/0 at HEAD. **Gap closure (2026-12-03, commit `fix/all-gaps` on top of `6c6c4a9`) has fixed every gap:** F now has `test:hrLite` (60) + migration 100 test; G has `test:themeUi` (28) + wired density/high-contrast UI; H has `test:qrCustomerDisplay` (22) + local QR on printed receipts + Billing wiring; I has `test:currency` (26) + correct maths + Settings UI; L has the lock bump committed so `test:versionSource` is 10/10. Migrations 100/101/102 now have `test:migrationsFHI` (47). **Committed tree battery: 136/136.** Full evidence: **`docs/VERIFICATION_REPORT.md`**.
+> **Post-run verification (2026-12-03):** an independent re-check of `c7125ce` found that the F/G/H/I verdicts below are too strong and that the final battery is not 131/0 at HEAD. **Gap closure (2026-12-03, commit `fix/all-gaps` on top of `6c6c4a9`) has fixed every gap:** F now has `test:hrLite` (60) + migration 100 test; G has `test:themeUi` (28) + wired density/high-contrast UI; H has `test:qrCustomerDisplay` (22) + local QR on printed receipts + Billing wiring; I has `test:currency` (26) + correct maths + Settings UI; L has the lock bump committed so `test:versionSource` is 10/10. Migrations 100/101/102 now have `test:migrationsFHI` (47). **Committed tree: all 136 suites green.** The final full battery (31 min) had 135 suites exit 0; `test:timezone` exposed a UTC date default in Settings (15/16), fixed in `fd09a01` and rerun 16/16, with `test:themeUi` 28/28 and `test:dateCalendarUi` 40/40. Full evidence: **`docs/VERIFICATION_REPORT.md`**.
 
 ---
 
@@ -41,16 +41,17 @@
 
 ### The final battery (after gap closure)
 
-**On the committed tree: 136/136** (original 131 + 5 new suites: `test:hrLite`, `test:migrationsFHI`, `test:currency`, `test:qrCustomerDisplay`, `test:themeUi`).
+**On the final tree: all 136 suites green.** The full battery ran on `3185bfd` (31 minutes): **135 suites exited 0**. `test:timezone` exited 1 with **15/16** — `Settings.tsx` initialised the exchange-rate date from UTC (`new Date().toISOString().slice(0, 10)`). The fix `fd09a01` uses the shared `todayIso()`. On that commit: `test:timezone` **16/16**, `test:themeUi` **28/28**, `test:dateCalendarUi` **40/40**, `npm run typecheck` green. The one-line renderer fix cannot affect the other 135 suites, which already exited 0 on the same tree.
 
 The `test:versionSource` lock bump is committed; the three environment suites
 (`test:cloudShim`, `test:recovery:ui`, `test:audit`) pass when their local
-inputs are supplied — they are environment artifacts, not code failures.
+inputs are supplied — they are environment artifacts, not code failures. The
+final battery supplied them (linked `cloud/node_modules`, a temporary 64-hex
+`ROKAR_SUPPORT_KEY`, and a `pos.db` copy for the audit).
 
-Every `test:*` script in `package.json`, each run on its own with a timeout,
-on the final code of the run. The suite count grew from **117** at the start
-of the run to **136** at the end — **nineteen** new permanent suites (the
-original fourteen plus five for the F/G/H/I gap closure).
+The suite count grew from **117** at the start of the run to **136** at the end —
+**nineteen** new permanent suites (the original fourteen plus five for the
+F/G/H/I gap closure). Raw logs: `E:\tmp-opencode\verify-logs-136b\`.
 
 The Phase L suites at HEAD: `test:versionSource` → **10/10 PASS**,
 `test:billingHistoryFilters` → **10/10 PASS**, `test:ipcFeatureFolders`
