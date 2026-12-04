@@ -16,4 +16,11 @@ export interface Env {
    * /api/assistant endpoint adds it to the provider request server-side.
    */
   ASSISTANT_API_KEY?: string;
+  /**
+   * The admin panel's shared secret, held as a Cloudflare secret binding
+   * (`wrangler secret put ADMIN_SECRET`). It is never committed and never sent
+   * to the browser; the admin panel asks for it and sends it as a header.
+   * When it is unset, every /api/admin/* route is closed (503).
+   */
+  ADMIN_SECRET?: string;
 }

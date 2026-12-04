@@ -174,6 +174,7 @@ async function seedDemo(opts = {}) {
     // screenshots would carry a licence warning across the top of every page,
     // which is noise for a demo database and nothing else. Demo DB only.
     license_expires: '2099-12-31',
+    license_lifetime: '1',
   })) {
     settings.setSetting(key, value);
   }

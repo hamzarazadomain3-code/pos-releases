@@ -56,7 +56,10 @@ async function main() {
           // both). It is a FAKE key here — nothing ever calls a provider with
           // it, because every turn in this suite stops at the budget gate
           // before the provider is reached.
-          vars: { ASSISTANT_API_KEY: 'nvapi-test-key-not-real' },
+          vars: {
+            ASSISTANT_API_KEY: 'nvapi-test-key-not-real',
+            ADMIN_SECRET: 'TestAdminSecret123!',
+          },
         },
       },
     ],
@@ -173,7 +176,7 @@ async function main() {
     console.log('== signup shop 1 (Cafe Roast) ==');
     const s1 = await api('/api/signup', {
       method: 'POST',
-      body: { shopName: 'Cafe Roast', username: 'admin', password: 'shop-pass-1' },
+      body: { shopName: 'Cafe Roast', username: 'admin', password: 'ShopPass1' },
     });
     const s1b = await s1.json();
     check('signup 201 + ok', s1.status === 201 && s1b.ok === true, `status=${s1.status}`);
@@ -192,7 +195,7 @@ async function main() {
     console.log('== signup slug collision ==');
     const s1b2 = await api('/api/signup', {
       method: 'POST',
-      body: { shopName: 'Cafe Roast', username: 'admin', password: 'shop-pass-2' },
+      body: { shopName: 'Cafe Roast', username: 'admin2', password: 'ShopPass2' },
     });
     const s1b2_json = await s1b2.json();
     check('collision gets -2 suffix', s1b2_json.shop?.slug === 'cafe-roast-2', `slug=${s1b2_json.shop?.slug}`);
@@ -200,7 +203,7 @@ async function main() {
     console.log('== login ==');
     const lgood = await api('/api/login', {
       method: 'POST',
-      body: { shop: 'cafe-roast', username: 'admin', password: 'shop-pass-1' },
+      body: { shop: 'cafe-roast', username: 'admin', password: 'ShopPass1' },
     });
     const lgoodb = await lgood.json();
     check('login success', lgood.status === 200 && lgoodb.ok === true && typeof lgoodb.token === 'string');
@@ -300,12 +303,12 @@ async function main() {
     const g2b = await g2.json();
     check('settings updated', g2b.data?.shop_name === 'Cafe Roast HQ');
 
-    const mkCashier = await rpc(token1b, 'users:create', [{ username: 'cashier1', password: 'pin-pass', pin: '1234', role: 'cashier' }]);
+    const mkCashier = await rpc(token1b, 'users:create', [{ username: 'cashier1', password: 'PinPass1', pin: '1234', role: 'cashier' }]);
     const mkCashierb = await mkCashier.json();
     check('users:create cashier ok', mkCashierb.ok === true, `err=${mkCashierb.error}`);
     const cashierLogin = await api('/api/login', {
       method: 'POST',
-      body: { shop: 'cafe-roast', username: 'cashier1', password: 'pin-pass' },
+      body: { shop: 'cafe-roast', username: 'cashier1', password: 'PinPass1' },
     });
     const cashierLoginb = await cashierLogin.json();
     check('cashier login ok', cashierLoginb.ok === true);
@@ -500,6 +503,36 @@ async function main() {
       `provider=${serverStatusBody.data?.provider} err=${serverStatusBody.error}`
     );
 
+    console.log('== admin panel (ADMIN_SECRET bound) ==');
+    // Admin endpoints are owner-gated and require the ADMIN_SECRET binding.
+    // With the binding set, they require the x-admin-secret header (403 if missing/wrong).
+    const adminNoSecret = await worker.fetch('/api/admin/shops');
+    check('admin without secret header -> 403', adminNoSecret.status === 403, `status=${adminNoSecret.status}`);
+    const adminWrongSecret = await worker.fetch('/api/admin/shops', { headers: { 'x-admin-secret': 'wrong' } });
+    check('admin with wrong secret -> 403', adminWrongSecret.status === 403, `status=${adminWrongSecret.status}`);
+    const adminRightSecret = await worker.fetch('/api/admin/shops', { headers: { 'x-admin-secret': 'TestAdminSecret123!' } });
+    const adminRightBody = await adminRightSecret.json();
+    check('admin with correct secret -> 200 + array', adminRightSecret.status === 200 && adminRightBody.ok === true && Array.isArray(adminRightBody.shops), `status=${adminRightSecret.status} ok=${adminRightBody.ok}`);
+    const adminDeleteBad = await worker.fetch('/api/admin/shops/delete', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-admin-secret': 'TestAdminSecret123!' },
+      body: JSON.stringify({ slug: 'does-not-exist' }),
+    });
+    check('admin delete non-existent -> 404', adminDeleteBad.status === 404, `status=${adminDeleteBad.status}`);
+    const adminResetBad = await worker.fetch('/api/admin/reset-password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-admin-secret': 'TestAdminSecret123!' },
+      body: JSON.stringify({ shop: 'cafe-roast', username: 'admin', password: 'Short1' }),
+    });
+    check('admin reset with weak password -> 400', adminResetBad.status === 400, `status=${adminResetBad.status}`);
+    const adminResetOk = await worker.fetch('/api/admin/reset-password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-admin-secret': 'TestAdminSecret123!' },
+      body: JSON.stringify({ shop: 'cafe-roast', username: 'admin', password: 'NewPass123' }),
+    });
+    const adminResetBody = await adminResetOk.json();
+    check('admin reset with strong password -> 200', adminResetOk.status === 200 && adminResetBody.ok === true, `status=${adminResetOk.status} ok=${adminResetBody.ok}`);
+
     console.log('== web printing (cloud:print bridge) ==');
     // A browser cannot run Electron's hidden print window, so printing is served
     // by src/print-bridge.ts: the SAME document builders the desktop handlers use
@@ -562,13 +595,13 @@ async function main() {
     console.log('== shop 2 (isolation + fresh-shop admin rename) ==');
     const s2 = await api('/api/signup', {
       method: 'POST',
-      body: { shopName: 'Kebab House', username: 'kebab', password: 'kebab-pass-1' },
+      body: { shopName: 'Kebab House', username: 'kebab', password: 'KebabPass1' },
     });
     const s2b = await s2.json();
     check('signup 2 slug', s2b.shop?.slug === 'kebab-house', `slug=${s2b.shop?.slug}`);
     const l2 = await api('/api/login', {
       method: 'POST',
-      body: { shop: 'kebab-house', username: 'kebab', password: 'kebab-pass-1' },
+      body: { shop: 'kebab-house', username: 'kebab', password: 'KebabPass1' },
     });
     const l2b = await l2.json();
     check('login as renamed owner works', l2b.ok === true && l2b.user?.id === 1, `err=${l2b.error}`);
@@ -608,7 +641,7 @@ async function main() {
 
     const loginAfterExpiry = await api('/api/login', {
       method: 'POST',
-      body: { shop: 'cafe-roast', username: 'admin', password: 'shop-pass-1' },
+      body: { shop: 'cafe-roast', username: 'admin', password: 'ShopPass1' },
     });
     const loginAfterExpiryb = await loginAfterExpiry.json();
     check('login still allowed after trial end', loginAfterExpiryb.ok === true && typeof loginAfterExpiryb.token === 'string');

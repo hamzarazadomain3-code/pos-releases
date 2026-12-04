@@ -98,7 +98,7 @@
         <form id="auth-form">
           <div class="field"><label>Shop name</label><input name="shopName" required placeholder="e.g. Cafe Roast" autocomplete="off" /></div>
           <div class="field"><label>Owner username</label><input name="username" required placeholder="owner" autocomplete="username" /></div>
-          <div class="field"><label>Password</label><input name="password" type="password" required autocomplete="new-password" /></div>
+          <div class="field"><label>Password</label><input name="password" type="password" required autocomplete="new-password" /><p class="small muted" style="margin:.25rem 0 0">Kam az kam 8 characters, 1 uppercase, 1 lowercase, 1 number</p></div>
           <div class="field"><label>Confirm password</label><input name="confirm" type="password" required autocomplete="new-password" /></div>
           <button class="btn block" type="submit">Create my shop</button>
         </form>
@@ -135,9 +135,13 @@
         let res;
         if (type === 'signup') {
           const p = String(fd.get('password') || '');
+          if (p.length < 8) throw new Error('Password must be at least 8 characters');
+          if (!/[A-Z]/.test(p)) throw new Error('Password must contain an uppercase letter');
+          if (!/[a-z]/.test(p)) throw new Error('Password must contain a lowercase letter');
+          if (!/[0-9]/.test(p)) throw new Error('Password must contain a number');
           if (String(fd.get('confirm')) !== p) throw new Error('Passwords do not match');
           res = await api('/api/signup', { method: 'POST', body: { shopName: fd.get('shopName'), username: fd.get('username'), password: p } });
-          if (!res.data || !res.data.ok) throw new Error((res.data && res.data.error) || 'Signup failed');
+          if (!res || !res.data || !res.data.ok) throw new Error((res && res.data && res.data.error) || 'Signup failed');
         } else {
           res = await api('/api/login', { method: 'POST', body: { shop: fd.get('shop'), username: fd.get('username'), password: fd.get('password') } });
           if (!res.data || !res.data.ok) throw new Error((res.data && res.data.error) || 'Sign in failed');
@@ -155,6 +159,201 @@
         submitBtn.disabled = false;
       }
     });
+  }
+
+  function renderAdmin() {
+    const secret = localStorage.getItem('rokar_admin_secret') || '';
+    setView(`
+      <div class="auth-wrap">
+        <div class="auth-card" style="max-width:1100px">
+          <div class="brand"><span class="logo">R</span> Rokar Admin Panel</div>
+          <p class="tagline">Manage all client shops</p>
+          <div id="admin-alert"></div>
+          <div style="display:flex;gap:.5rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap">
+            <input id="admin-secret" type="password" placeholder="Admin secret" value="${esc(secret)}" style="flex:1;min-width:200px;padding:.5rem" />
+            <button class="btn" id="admin-load">Load</button>
+            <button class="btn" id="admin-refresh">Refresh</button>
+            <button class="btn" id="admin-export">Export CSV</button>
+            <button class="btn" id="admin-create-toggle">+ New shop</button>
+          </div>
+          <div id="admin-create" style="display:none;margin-bottom:1rem;padding:.75rem;border:1px solid #ddd;border-radius:.5rem">
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+              <input id="new-shopname" placeholder="Shop name" style="flex:1;min-width:160px;padding:.5rem" />
+              <input id="new-username" placeholder="Owner username" style="flex:1;min-width:160px;padding:.5rem" />
+              <input id="new-password" type="password" placeholder="Password" style="flex:1;min-width:160px;padding:.5rem" />
+              <button class="btn" id="admin-create-btn">Create</button>
+            </div>
+          </div>
+          <div id="admin-stats" style="display:flex;gap:1rem;margin-bottom:1rem;flex-wrap:wrap"></div>
+          <div style="margin-bottom:.5rem;display:flex;gap:.5rem;align-items:center">
+            <input id="admin-search" placeholder="Search slug / name / owner" style="flex:1;padding:.5rem" />
+            <select id="admin-filter" style="padding:.5rem"><option value="">All</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="trial">Trial</option></select>
+          </div>
+          <div id="admin-pageinfo" class="small muted" style="margin-bottom:.5rem"></div>
+          <div id="admin-table">Enter secret and click Load.</div>
+          <div id="admin-pager" style="margin-top:.5rem;display:flex;gap:.5rem"></div>
+        </div>
+      </div>`);
+    const secretInput = document.getElementById('admin-secret');
+    const loadBtn = document.getElementById('admin-load');
+    const tableBox = document.getElementById('admin-table');
+    const statsBox = document.getElementById('admin-stats');
+    const searchInput = document.getElementById('admin-search');
+    let allShops = [];
+    function showMsg(msg, kind) { const b=document.getElementById('admin-alert'); if(b) b.innerHTML = `<div class="alert ${kind||'err'}">${esc(msg)}</div>`; }
+    function renderStats(rows) {
+      const total = rows.length;
+      const active = rows.filter(r=>r.status==='active').length;
+      const trial = rows.filter(r=>r.plan==='trial').length;
+      const suspended = rows.filter(r=>r.status!=='active').length;
+      statsBox.innerHTML = `
+        <div class="card" style="padding:.75rem;min-width:120px"><div class="small muted">Total</div><div style="font-size:1.5rem;font-weight:700">${total}</div></div>
+        <div class="card" style="padding:.75rem;min-width:120px"><div class="small muted">Active</div><div style="font-size:1.5rem;font-weight:700">${active}</div></div>
+        <div class="card" style="padding:.75rem;min-width:120px"><div class="small muted">Trial</div><div style="font-size:1.5rem;font-weight:700">${trial}</div></div>
+        <div class="card" style="padding:.75rem;min-width:120px"><div class="small muted">Suspended</div><div style="font-size:1.5rem;font-weight:700">${suspended}</div></div>`;
+    }
+    let pageSize = 15;
+    let currentPage = 1;
+    function filteredShops() {
+      const q = (searchInput.value || '').toLowerCase();
+      const f = (document.getElementById('admin-filter') || {}).value || '';
+      return allShops.filter(sh => {
+        if (q && !(sh.slug+' '+sh.name+' '+sh.owner_username).toLowerCase().includes(q)) return false;
+        if (f === 'active' && sh.status !== 'active') return false;
+        if (f === 'suspended' && sh.status === 'active') return false;
+        if (f === 'trial' && sh.plan !== 'trial') return false;
+        return true;
+      });
+    }
+    function renderTable() {
+      const rows = filteredShops();
+      const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * pageSize;
+      const pageRows = rows.slice(start, start + pageSize);
+      const pageInfo = document.getElementById('admin-pageinfo');
+      const pager = document.getElementById('admin-pager');
+      if (pageInfo) pageInfo.textContent = `Showing ${pageRows.length} of ${rows.length} (page ${currentPage}/${totalPages})`;
+      tableBox.innerHTML = `
+        <div style="overflow:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:.9rem">
+          <thead><tr style="text-align:left;border-bottom:1px solid #ddd"><th>Slug</th><th>Name</th><th>Owner</th><th>Plan</th><th>Status</th><th>Trial ends</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${pageRows.map(sh => `
+              <tr style="border-bottom:1px solid #eee">
+                <td>${esc(sh.slug)}</td>
+                <td>${esc(sh.name)}</td>
+                <td>${esc(sh.owner_username)}</td>
+                <td>${esc(sh.plan)}</td>
+                <td>${esc(sh.status)}</td>
+                <td>${esc(sh.trial_ends_at || '-')}</td>
+                <td style="white-space:nowrap">
+                  <button class="btn small" data-reset="${esc(sh.slug)}" data-user="${esc(sh.owner_username)}">Reset pwd</button>
+                  <button class="btn small" data-toggle="${esc(sh.slug)}" data-status="${esc(sh.status)}">${sh.status==='active'?'Suspend':'Activate'}</button>
+                  <button class="btn small" data-trial="${esc(sh.slug)}">+7d trial</button>
+                  <button class="btn small danger" data-del="${esc(sh.slug)}">Delete</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+        </div>`;
+      // delete
+      tableBox.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Delete shop "' + btn.dataset.del + '"? This cannot be undone.')) return;
+          const s = secretInput.value.trim();
+          const rr = await fetch('/api/admin/shops/delete', { method:'POST', headers:{'content-type':'application/json','x-admin-secret':s}, body: JSON.stringify({slug: btn.dataset.del}) });
+          const dd = await rr.json().catch(()=>null);
+          if (!rr.ok || !dd || !dd.ok) showMsg((dd && dd.error) || 'Delete failed','err');
+          else { showMsg('Deleted '+btn.dataset.del,'ok'); await loadShops(); }
+        });
+      });
+      // reset password
+      tableBox.querySelectorAll('[data-reset]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const np = prompt('New password for ' + btn.dataset.user + ' (min 8 chars, upper+lower+digit):');
+          if (!np) return;
+          const s = secretInput.value.trim();
+          const rr = await fetch('/api/admin/reset-password', { method:'POST', headers:{'content-type':'application/json','x-admin-secret':s}, body: JSON.stringify({shop: btn.dataset.reset, username: btn.dataset.user, password: np}) });
+          const dd = await rr.json().catch(()=>null);
+          if (!rr.ok || !dd || !dd.ok) showMsg((dd && dd.error) || 'Reset failed','err');
+          else showMsg('Password reset OK','ok');
+        });
+      });
+      // toggle status
+      tableBox.querySelectorAll('[data-toggle]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const s = secretInput.value.trim();
+          const newStatus = btn.dataset.status === 'active' ? 'suspended' : 'active';
+          const rr = await fetch('/api/admin/shops/update', { method:'POST', headers:{'content-type':'application/json','x-admin-secret':s}, body: JSON.stringify({slug: btn.dataset.toggle, status: newStatus}) });
+          const dd = await rr.json().catch(()=>null);
+          if (!rr.ok || !dd || !dd.ok) showMsg((dd && dd.error) || 'Update failed','err');
+          else { showMsg('Status updated','ok'); await loadShops(); }
+        });
+      });
+      // extend trial
+      tableBox.querySelectorAll('[data-trial]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const s = secretInput.value.trim();
+          const rr = await fetch('/api/admin/shops/update', { method:'POST', headers:{'content-type':'application/json','x-admin-secret':s}, body: JSON.stringify({slug: btn.dataset.trial, trialDays: 7}) });
+          const dd = await rr.json().catch(()=>null);
+          if (!rr.ok || !dd || !dd.ok) showMsg((dd && dd.error) || 'Update failed','err');
+          else { showMsg('Trial extended 7 days','ok'); await loadShops(); }
+        });
+      });
+      // pager
+      const pagerEl = document.getElementById('admin-pager');
+      if (pagerEl) {
+        pagerEl.innerHTML = '';
+        const totalPages = Math.max(1, Math.ceil(filteredShops().length / pageSize));
+        if (totalPages > 1) {
+          const prev = document.createElement('button'); prev.className='btn small'; prev.textContent='Prev'; prev.disabled = currentPage<=1; prev.onclick=()=>{currentPage--;renderTable();}; pagerEl.appendChild(prev);
+          const next = document.createElement('button'); next.className='btn small'; next.textContent='Next'; next.disabled = currentPage>=totalPages; next.onclick=()=>{currentPage++;renderTable();}; pagerEl.appendChild(next);
+        }
+      }
+    }
+    async function loadShops() {
+      const s = secretInput.value.trim();
+      localStorage.setItem('rokar_admin_secret', s);
+      tableBox.innerHTML = 'Loading...';
+      const r = await fetch('/api/admin/shops', { headers: { 'x-admin-secret': s } });
+      const data = await r.json().catch(() => null);
+      if (!r.ok || !data || !data.ok) { tableBox.innerHTML = `<div class="alert err">${esc((data && data.error) || 'Failed')}</div>`; return; }
+      allShops = data.shops || [];
+      renderStats(allShops);
+      renderTable();
+    }
+    loadBtn.addEventListener('click', loadShops);
+    const refreshBtn = document.getElementById('admin-refresh');
+    if (refreshBtn) refreshBtn.addEventListener('click', loadShops);
+    searchInput.addEventListener('input', renderTable);
+    const filterSel = document.getElementById('admin-filter');
+    if (filterSel) filterSel.addEventListener('change', renderTable);
+    // create shop toggle
+    const createToggle = document.getElementById('admin-create-toggle');
+    const createBox = document.getElementById('admin-create');
+    if (createToggle && createBox) createToggle.addEventListener('click', () => { createBox.style.display = createBox.style.display === 'none' ? 'block' : 'none'; });
+    const createBtn = document.getElementById('admin-create-btn');
+    if (createBtn) createBtn.addEventListener('click', async () => {
+      const s = secretInput.value.trim();
+      const body = { shopName: document.getElementById('new-shopname').value, username: document.getElementById('new-username').value, password: document.getElementById('new-password').value };
+      const rr = await fetch('/api/signup', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) });
+      const dd = await rr.json().catch(()=>null);
+      if (!rr.ok || !dd || !dd.ok) showMsg((dd && dd.error) || 'Create failed','err');
+      else { showMsg('Shop created: ' + (dd.shop && dd.shop.slug),'ok'); await loadShops(); }
+    });
+    // export CSV
+    const exportBtn = document.getElementById('admin-export');
+    if (exportBtn) exportBtn.addEventListener('click', () => {
+      const rows = filteredShops();
+      const csv = ['slug,name,owner,plan,status,trial_ends,created']
+        .concat(rows.map(r => [r.slug,r.name,r.owner_username,r.plan,r.status,r.trial_ends_at||'',r.created_at].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')))
+        .join('\\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='shops.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+    if (secret) loadShops();
   }
 
   function renderLanding() {
@@ -637,6 +836,7 @@
     if (hash === '#/') return renderLanding();
     if (hash === '#/signup') return renderAuth('signup');
     if (hash === '#/login') return renderAuth('login');
+    if (hash === '#/admin') return renderAdmin();
     const m = hash.match(/^#\/app(?:\/(\w+))?$/);
     if (m) {
       const s = session.get();

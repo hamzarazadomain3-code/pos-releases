@@ -67,9 +67,10 @@ async function run() {
   );
 
   check(
-    'defaults: 8 chars, uppercase, numbers, no special',
+    'defaults: 8 chars, uppercase, lowercase, numbers, no special',
     DEFAULT_PASSWORD_POLICY.min_password_length === 8 &&
       DEFAULT_PASSWORD_POLICY.require_uppercase === true &&
+      DEFAULT_PASSWORD_POLICY.require_lowercase === true &&
       DEFAULT_PASSWORD_POLICY.require_numbers === true &&
       DEFAULT_PASSWORD_POLICY.require_special_chars === false,
     JSON.stringify(DEFAULT_PASSWORD_POLICY)
@@ -87,6 +88,15 @@ async function run() {
     checkPassword('rokar2026').message
   );
   check(
+    'no lowercase is rejected',
+    !checkPassword('ROKAR2026').ok && checkPassword('ROKAR2026').message.includes('lowercase'),
+    checkPassword('ROKAR2026').message
+  );
+  check(
+    'lowercase can be disabled',
+    checkPassword('ROKAR2026', { ...DEFAULT_PASSWORD_POLICY, require_lowercase: false }).ok
+  );
+  check(
     'no number is rejected',
     !checkPassword('RokarPOS').ok && checkPassword('RokarPOS').message.includes('number'),
     checkPassword('RokarPOS').message
@@ -98,7 +108,7 @@ async function run() {
   );
   check(
     'the rules can be relaxed by the owner',
-    checkPassword('rokar', { min_password_length: 4, require_uppercase: false, require_numbers: false, require_special_chars: false }).ok
+    checkPassword('rokar', { min_password_length: 4, require_uppercase: false, require_lowercase: false, require_numbers: false, require_special_chars: false }).ok
   );
   check(
     'a PIN is exempt from the complexity rules',
@@ -116,6 +126,11 @@ async function run() {
   const auth = require('../dist/main/services/auth.js');
 
   auth.setSessionUser(1); // seeded owner
+
+  check('security policy defaults lowercase to on', auth.getSecurityPolicy().require_lowercase === true);
+  admin.setAdminSetting('require_lowercase', 'false');
+  check('owner can disable the lowercase rule', auth.getSecurityPolicy().require_lowercase === false);
+  admin.setAdminSetting('require_lowercase', 'true');
 
   check('the vault knows its credential keys', vault.isVaultKey('email_smtp_pass') && vault.isVaultKey('sms_api_key'));
   check('a normal setting is not a vault key', !vault.isVaultKey('email_smtp_host'));

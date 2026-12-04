@@ -23,6 +23,7 @@
 import type { Env } from './env';
 import { json, readJson } from './http';
 import { providerForApiKey } from '../../src/shared/assistant/provider';
+import { checkPassword, DEFAULT_PASSWORD_POLICY } from '../../src/shared/passwordPolicy';
 
 const TRIAL_DAYS = 7;
 const SESSION_DAYS = 30;
@@ -116,62 +117,127 @@ export function handleHealth(): Response {
 }
 
 export async function handleSignup(env: Env, request: Request): Promise<Response> {
-  await ensureSchema(env);
-  let body: Record<string, unknown>;
   try {
-    body = await readJson(request);
+    await ensureSchema(env);
+    let body: Record<string, unknown>;
+    try {
+      body = await readJson(request);
+    } catch (e) {
+      return json({ ok: false, error: e instanceof Error ? e.message : 'Invalid JSON body', field: 'body' }, 400);
+    }
+
+    const shopName = typeof body.shopName === 'string' ? body.shopName.trim() : '';
+    const username = typeof body.username === 'string' && body.username.trim() ? body.username.trim() : 'admin';
+    const password = typeof body.password === 'string' ? body.password : '';
+
+    if (!shopName) {
+      return json({ ok: false, error: 'Shop name is required', field: 'shopName' }, 400);
+    }
+
+    const pwCheck = checkPassword(password, DEFAULT_PASSWORD_POLICY);
+    if (!pwCheck.ok) {
+      return json({ ok: false, error: pwCheck.message, field: 'password' }, 400);
+    }
+
+    // Duplicate username check (friendly 409 instead of a 500 from a unique
+    // constraint bubbling up from the store).
+    try {
+      const existing = await env.ACCOUNTS.prepare('SELECT slug FROM shops WHERE owner_username = ?').bind(username).first();
+      if (existing) {
+        return json({ ok: false, error: 'Yeh username pehle se maujood hai', field: 'username' }, 409);
+      }
+    } catch (e) {
+      console.error('handleSignup duplicate-check error:', e);
+    }
+
+    // Boot the shop first (runs migrations + bootstrap) so we never persist an
+    // accounts row for a shop that could not actually initialise. If the slug
+    // happens to map to a leftover Durable Object from a deleted shop, retry
+    // with a numeric suffix instead of resurrecting stale data.
+    let slug = await uniqueSlug(env, slugify(shopName));
+    let bootstrap: { ok?: boolean; adminUserId?: number; error?: string; field?: string; code?: string } = {};
+    let bootstrapRes: Response | null = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const stub = env.SHOP.get(env.SHOP.idFromName(slug));
+      try {
+        bootstrapRes = await stub.fetch('https://shop/bootstrap', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ username, password, shopName }),
+        });
+      } catch (e) {
+        console.error('handleSignup bootstrap fetch error:', e);
+        return json({ ok: false, error: 'Failed to initialise shop' }, 500);
+      }
+      try {
+        bootstrap = (await bootstrapRes.json()) as { ok?: boolean; adminUserId?: number; error?: string; field?: string; code?: string };
+      } catch (e) {
+        console.error('handleSignup bootstrap parse error:', e);
+        bootstrap = {};
+      }
+      if (bootstrap.ok) break;
+      const code = bootstrap.code;
+      const status = bootstrapRes.status;
+      if (code === 'shop_exists' || status === 409) {
+        slug = `${slugify(shopName)}-${attempt + 2}`;
+        // ensure not already in D1
+        const existing = await env.ACCOUNTS.prepare('SELECT slug FROM shops WHERE slug = ?').bind(slug).first();
+        if (existing) continue;
+        continue;
+      }
+      const finalStatus = status >= 400 && status < 600 ? status : 500;
+      return json(
+        { ok: false, error: bootstrap.error || 'Failed to initialise shop', field: bootstrap.field },
+        finalStatus
+      );
+    }
+    if (!bootstrap.ok) {
+      return json({ ok: false, error: bootstrap.error || 'Failed to initialise shop', field: bootstrap.field }, 500);
+    }
+
+    const trialEndsAt = isoDaysFromNow(TRIAL_DAYS);
+    const nowIso = new Date().toISOString();
+    try {
+      await env.ACCOUNTS.prepare(
+        `INSERT INTO shops (slug, name, owner_username, plan, status, trial_ends_at, created_at)
+         VALUES (?, ?, ?, 'trial', 'active', ?, ?)`
+      )
+        .bind(slug, shopName, username, trialEndsAt, nowIso)
+        .run();
+    } catch (e) {
+      console.error('handleSignup shop insert error:', e);
+      if (String(e).includes('UNIQUE')) {
+        return json({ ok: false, error: 'Yeh username pehle se maujood hai', field: 'username' }, 409);
+      }
+      return json({ ok: false, error: 'Failed to create shop' }, 500);
+    }
+
+    const token = crypto.randomUUID();
+    try {
+      await env.ACCOUNTS.prepare(
+        `INSERT INTO web_sessions (token, shop_slug, user_id, username, created_at, expires_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+        .bind(token, slug, bootstrap.adminUserId ?? 1, username, nowIso, isoDaysFromNow(SESSION_DAYS))
+        .run();
+    } catch (e) {
+      console.error('handleSignup session insert error:', e);
+      return json({ ok: false, error: 'Failed to create session' }, 500);
+    }
+
+    return json(
+      {
+        ok: true,
+        token,
+        shop: { slug, name: shopName, plan: 'trial', trial_ends_at: trialEndsAt },
+        user: { id: bootstrap.adminUserId ?? 1, username },
+      },
+      201
+    );
   } catch (e) {
-    return json({ ok: false, error: e instanceof Error ? e.message : 'Invalid JSON body' }, 400);
+    console.error('handleSignup error:', e);
+    return json({ ok: false, error: 'Internal server error' }, 500);
   }
-
-  const shopName = typeof body.shopName === 'string' ? body.shopName.trim() : '';
-  const username = typeof body.username === 'string' && body.username.trim() ? body.username.trim() : 'admin';
-  const password = typeof body.password === 'string' ? body.password : '';
-
-  if (!shopName) return json({ ok: false, error: 'shopName is required' }, 400);
-  if (password.length < 4) return json({ ok: false, error: 'Password must be at least 4 characters' }, 400);
-
-  const slug = await uniqueSlug(env, slugify(shopName));
-
-  // Boot the shop first (runs migrations + bootstrap) so we never persist an
-  // accounts row for a shop that could not actually initialise.
-  const stub = env.SHOP.get(env.SHOP.idFromName(slug));
-  const bootstrapRes = await stub.fetch('https://shop/bootstrap', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username, password, shopName }),
-  });
-  const bootstrap = (await bootstrapRes.json()) as { ok?: boolean; adminUserId?: number; error?: string };
-  if (!bootstrap.ok) {
-    return json({ ok: false, error: bootstrap.error || 'Failed to initialise shop' }, 500);
-  }
-
-  const trialEndsAt = isoDaysFromNow(TRIAL_DAYS);
-  const nowIso = new Date().toISOString();
-  await env.ACCOUNTS.prepare(
-    `INSERT INTO shops (slug, name, owner_username, plan, status, trial_ends_at, created_at)
-     VALUES (?, ?, ?, 'trial', 'active', ?, ?)`
-  )
-    .bind(slug, shopName, username, trialEndsAt, nowIso)
-    .run();
-
-  const token = crypto.randomUUID();
-  await env.ACCOUNTS.prepare(
-    `INSERT INTO web_sessions (token, shop_slug, user_id, username, created_at, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  )
-    .bind(token, slug, bootstrap.adminUserId ?? 1, username, nowIso, isoDaysFromNow(SESSION_DAYS))
-    .run();
-
-  return json(
-    {
-      ok: true,
-      token,
-      shop: { slug, name: shopName, plan: 'trial', trial_ends_at: trialEndsAt },
-      user: { id: bootstrap.adminUserId ?? 1, username },
-    },
-    201
-  );
 }
 
 /**
@@ -211,22 +277,30 @@ export async function handleLogin(env: Env, request: Request): Promise<Response>
     return json({ ok: false, error: e instanceof Error ? e.message : 'Invalid JSON body' }, 400);
   }
 
-  const shopSlug = typeof body.shop === 'string' ? body.shop.trim() : '';
+  const shopInput = typeof body.shop === 'string' ? body.shop.trim() : '';
   const username = typeof body.username === 'string' ? body.username.trim() : '';
   const password = typeof body.password === 'string' ? body.password : '';
 
-  if (!shopSlug || !username || !password) {
+  if (!shopInput || !username || !password) {
     return json({ ok: false, error: 'shop, username and password are required' }, 400);
   }
 
-  const shop = (await env.ACCOUNTS.prepare('SELECT * FROM shops WHERE slug = ?').bind(shopSlug).first()) as
-    | ShopRow
-    | null;
+  // Accept either the slug or the original shop name so a mistyped slug does
+  // not look like a missing shop.
+  const candidates = [shopInput, slugify(shopInput)];
+  let shop: ShopRow | null = null;
+  for (const c of candidates) {
+    shop = (await env.ACCOUNTS.prepare('SELECT * FROM shops WHERE slug = ?').bind(c).first()) as ShopRow | null;
+    if (shop) break;
+  }
+  if (!shop) {
+    shop = (await env.ACCOUNTS.prepare('SELECT * FROM shops WHERE name = ? COLLATE NOCASE').bind(shopInput).first()) as ShopRow | null;
+  }
   if (!shop) return json({ ok: false, error: 'Shop not found' }, 404);
 
   // Credentials verify against the real POS service in the shop's DO. No trial
   // gate here: login stays possible so users can see an honest "trial ended".
-  const stub = env.SHOP.get(env.SHOP.idFromName(shopSlug));
+  const stub = env.SHOP.get(env.SHOP.idFromName(shop.slug));
   const rpcRes = await stub.fetch('https://shop/rpc', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -243,7 +317,7 @@ export async function handleLogin(env: Env, request: Request): Promise<Response>
     `INSERT INTO web_sessions (token, shop_slug, user_id, username, created_at, expires_at)
      VALUES (?, ?, ?, ?, ?, ?)`
   )
-    .bind(token, shopSlug, data.user.id, data.user.username, new Date().toISOString(), isoDaysFromNow(SESSION_DAYS))
+    .bind(token, shop.slug, data.user.id, data.user.username, new Date().toISOString(), isoDaysFromNow(SESSION_DAYS))
     .run();
 
   return json({
@@ -390,4 +464,99 @@ export async function handleActivate(env: Env, request: Request): Promise<Respon
     ok: true,
     shop: { slug: shop.slug, name: shop.name, plan: 'active', trial_ends_at: null },
   });
+}
+function adminOk(env: Env, request: Request): boolean {
+  const expected = env.ADMIN_SECRET;
+  if (!expected) return false;
+  return (request.headers.get('x-admin-secret') || '') === expected;
+}
+
+function adminDenied(env: Env): Response {
+  return json(
+    { ok: false, error: env.ADMIN_SECRET ? 'Forbidden' : 'Admin access is not configured' },
+    env.ADMIN_SECRET ? 403 : 503
+  );
+}
+
+export async function handleAdminListShops(env: Env, request: Request): Promise<Response> {
+  if (!adminOk(env, request)) return adminDenied(env);
+  await ensureSchema(env);
+  const res = await env.ACCOUNTS.prepare(
+    'SELECT slug, name, owner_username, plan, status, trial_ends_at, created_at FROM shops ORDER BY created_at DESC'
+  ).all();
+  const rows = (res as { results?: unknown[] }).results ?? [];
+  return json({ ok: true, shops: rows });
+}
+
+export async function handleAdminDeleteShop(env: Env, request: Request): Promise<Response> {
+  if (!adminOk(env, request)) return adminDenied(env);
+  await ensureSchema(env);
+  let body: Record<string, unknown>;
+  try { body = await readJson(request); }
+  catch (e) { return json({ ok: false, error: e instanceof Error ? e.message : 'Invalid JSON body' }, 400); }
+  const slug = typeof body.slug === 'string' ? body.slug.trim() : '';
+  if (!slug) return json({ ok: false, error: 'slug required' }, 400);
+  const existing = await env.ACCOUNTS.prepare('SELECT slug FROM shops WHERE slug = ?').bind(slug).first();
+  if (!existing) return json({ ok: false, error: 'Shop not found' }, 404);
+  try {
+    await env.ACCOUNTS.prepare('DELETE FROM web_sessions WHERE shop_slug = ?').bind(slug).run();
+    await env.ACCOUNTS.prepare('DELETE FROM shops WHERE slug = ?').bind(slug).run();
+  } catch (e) {
+    console.error('admin delete shop error:', e);
+    return json({ ok: false, error: e instanceof Error ? e.message : 'Delete failed' }, 500);
+  }
+  return json({ ok: true });
+}
+
+export async function handleAdminResetPassword(env: Env, request: Request): Promise<Response> {
+  if (!adminOk(env, request)) return adminDenied(env);
+  let body: Record<string, unknown>;
+  try { body = await readJson(request); }
+  catch (e) { return json({ ok: false, error: e instanceof Error ? e.message : 'Invalid JSON body' }, 400); }
+  const shop = typeof body.shop === 'string' ? body.shop.trim() : '';
+  const username = typeof body.username === 'string' ? body.username.trim() : '';
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (!shop || !username || !password) return json({ ok: false, error: 'shop, username, password required' }, 400);
+  const stub = env.SHOP.get(env.SHOP.idFromName(shop));
+  const res = await stub.fetch('https://shop/reset-password', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-admin-secret': env.ADMIN_SECRET || '' },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await res.json().catch(() => null);
+  return json(data ?? { ok: res.ok }, res.status);
+}
+
+export async function handleAdminUpdateShop(env: Env, request: Request): Promise<Response> {
+  if (!adminOk(env, request)) return adminDenied(env);
+  await ensureSchema(env);
+  let body: Record<string, unknown>;
+  try { body = await readJson(request); }
+  catch (e) { return json({ ok: false, error: e instanceof Error ? e.message : 'Invalid JSON body' }, 400); }
+  const slug = typeof body.slug === 'string' ? body.slug.trim() : '';
+  if (!slug) return json({ ok: false, error: 'slug required' }, 400);
+  const status = typeof body.status === 'string' ? body.status.trim() : '';
+  const plan = typeof body.plan === 'string' ? body.plan.trim() : '';
+  const trialDays = typeof body.trialDays === 'number' ? body.trialDays : null;
+  try {
+    if (status) {
+      await env.ACCOUNTS.prepare('UPDATE shops SET status = ? WHERE slug = ?').bind(status, slug).run();
+    }
+    if (plan) {
+      if (plan === 'active') {
+        await env.ACCOUNTS.prepare("UPDATE shops SET plan = 'active', trial_ends_at = NULL WHERE slug = ?").bind(slug).run();
+      } else {
+        await env.ACCOUNTS.prepare("UPDATE shops SET plan = ? WHERE slug = ?").bind(plan, slug).run();
+      }
+    }
+    if (trialDays !== null && trialDays > 0) {
+      const ends = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toISOString();
+      await env.ACCOUNTS.prepare("UPDATE shops SET plan = 'trial', trial_ends_at = ? WHERE slug = ?").bind(ends, slug).run();
+    }
+  } catch (e) {
+    console.error('admin update shop error:', e);
+    return json({ ok: false, error: e instanceof Error ? e.message : 'Update failed' }, 500);
+  }
+  const shop = await env.ACCOUNTS.prepare('SELECT slug, name, owner_username, plan, status, trial_ends_at, created_at FROM shops WHERE slug = ?').bind(slug).first();
+  return json({ ok: true, shop });
 }

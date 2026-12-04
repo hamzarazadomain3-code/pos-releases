@@ -72,7 +72,7 @@ async function main() {
   const signupRes = await fetch(BASE + '/api/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ shopName: SHOP_NAME, username: 'admin', password: 'live-import-pass' }),
+    body: JSON.stringify({ shopName: SHOP_NAME, username: 'admin', password: 'LiveImport1' }),
   });
   const session = await signupRes.json();
   if (!session.ok) {

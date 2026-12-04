@@ -99,6 +99,7 @@ export function logout(): void {
 export function getSecurityPolicy(): {
   min_password_length: number;
   require_uppercase: boolean;
+  require_lowercase: boolean;
   require_numbers: boolean;
   require_special_chars: boolean;
   password_expiry_days: number;
@@ -126,6 +127,7 @@ export function getSecurityPolicy(): {
   return {
     min_password_length: Math.max(1, getNum('min_password_length', 8)),
     require_uppercase: getBool('require_uppercase', true),
+    require_lowercase: getBool('require_lowercase', true),
     require_numbers: getBool('require_numbers', true),
     require_special_chars: getBool('require_special_chars', false),
     password_expiry_days: Math.max(0, getNum('password_expiry_days', 90)),

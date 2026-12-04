@@ -22,6 +22,7 @@ import { setWebDb, runMigrations } from './web-db';
 import { dispatch, ensureDispatchInit } from './dispatch';
 import { json } from './http';
 import * as auth from '../../src/main/services/auth';
+import { checkPassword } from '../../src/shared/passwordPolicy';
 import * as settings from '../../src/main/services/settings';
 import { getAssistantSettings, getAssistantSettingsView } from '../../src/main/services/assistant/settings';
 import { runAssistantTurn } from '../../src/main/services/assistant/agent';
@@ -73,6 +74,10 @@ export class ShopObject {
       if (request.method === 'POST' && url.pathname === '/rpc') {
         return this.handleRpc(db, request);
       }
+      if (request.method === 'POST' && url.pathname === '/reset-password') {
+        return this.handleResetPassword(db, request);
+      }
+
       if (request.method === 'POST' && url.pathname === '/assistant') {
         return this.handleAssistant(db, request);
       }
@@ -95,16 +100,28 @@ export class ShopObject {
     const shopName = typeof body.shopName === 'string' ? body.shopName.trim() : '';
 
     if (!username || !password) {
-      return json({ ok: false, error: 'username and password are required' }, 400);
+      return json({ ok: false, error: 'username and password are required', field: !username ? 'username' : 'password' }, 400);
     }
 
     // Migration 011 seeds admin(admin123, owner) only-if-missing; migration 007
     // promoted the seeded user to owner. This is the fresh-shop owner row.
-    const admin = db
+    let admin = db
       .prepare("SELECT id, username, role FROM users WHERE username = 'admin' AND role = 'owner' ORDER BY id LIMIT 1")
       .get() as { id: number; username: string; role: string } | undefined;
     if (!admin) {
-      return json({ ok: false, error: 'Seeded admin owner not found' }, 500);
+      const anyOwner = db
+        .prepare("SELECT id, username, role FROM users WHERE role = 'owner' ORDER BY id LIMIT 1")
+        .get() as { id: number; username: string; role: string } | undefined;
+      const userCount = (db.prepare('SELECT COUNT(*) AS c FROM users').get() as { c: number } | undefined)?.c ?? 0;
+      if (userCount > 0) {
+        // This Durable Object already belongs to a previous shop (e.g. a deleted
+        // account). Refuse to reuse it so we never resurrect stale data.
+        return json({ ok: false, error: 'Shop already exists, choose a different name', code: 'shop_exists' }, 409);
+      }
+      if (anyOwner) admin = anyOwner;
+      if (!admin) {
+        return json({ ok: false, error: 'Seeded admin owner not found' }, 500);
+      }
     }
 
     try {
@@ -114,7 +131,7 @@ export class ShopObject {
         try {
           // updateUser has no username field (desktop account rows are immutable
           // usernames); this one direct UPDATE is the fresh-shop rename only.
-          if (username !== 'admin') {
+          if (username !== admin.username) {
             db.prepare('UPDATE users SET username = ? WHERE id = ?').run(username, admin.id);
           }
           auth.updateUser(admin.id, { password });
@@ -126,8 +143,45 @@ export class ShopObject {
       });
       return json({ ok: true, adminUserId });
     } catch (e) {
-      return json({ ok: false, error: e instanceof Error ? e.message : String(e) }, 500);
+      const msg = e instanceof Error ? e.message : String(e);
+      console.error('handleBootstrap error:', e);
+      if (/UNIQUE/i.test(msg)) {
+        return json({ ok: false, error: 'Yeh username pehle se maujood hai', field: 'username' }, 409);
+      }
+      if (/password must/i.test(msg)) {
+        return json({ ok: false, error: msg, field: 'password' }, 400);
+      }
+      return json({ ok: false, error: msg }, 500);
     }
+  }
+
+  private adminOk(request: Request): boolean {
+    const expected = this.env.ADMIN_SECRET;
+    if (!expected) return false;
+    return (request.headers.get('x-admin-secret') || '') === expected;
+  }
+
+  private adminDenied(): Response {
+    return json(
+      { ok: false, error: this.env.ADMIN_SECRET ? 'Forbidden' : 'Admin access is not configured' },
+      this.env.ADMIN_SECRET ? 403 : 503
+    );
+  }
+
+  private async handleResetPassword(db: SqliteCompat, request: Request): Promise<Response> {
+    if (!this.adminOk(request)) return this.adminDenied();
+    let body: { username?: unknown; password?: unknown };
+    try { body = (await request.json()) as { username?: unknown; password?: unknown }; }
+    catch { return json({ ok: false, error: 'Invalid JSON body' }, 400); }
+    const username = typeof body.username === 'string' ? body.username.trim() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!username || !password) return json({ ok: false, error: 'username and password required' }, 400);
+    const policyCheck = checkPassword(password, auth.getSecurityPolicy());
+    if (!policyCheck.ok) return json({ ok: false, error: policyCheck.message, field: 'password' }, 400);
+    const user = db.prepare('SELECT id FROM users WHERE username = ?').get(username) as { id: number } | undefined;
+    if (!user) return json({ ok: false, error: 'User not found' }, 404);
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(auth.hashSecret(password), user.id);
+    return json({ ok: true });
   }
 
   /**
@@ -215,7 +269,9 @@ export class ShopObject {
       }
       return json({ ok: true, data });
     } catch (e) {
-      return json({ ok: false, error: e instanceof Error ? e.message : String(e) }, 500);
+      const msg = e instanceof Error ? e.message : String(e);
+      console.error('handleRpc error:', e);
+      return json({ ok: false, error: msg }, 500);
     }
   }
 }

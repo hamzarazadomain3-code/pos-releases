@@ -5,7 +5,7 @@
 //   exported ShopObject is the per-shop Durable Object class that wrangler
 //                  instantiates via the SHOP binding.
 
-import { handleSignup, handleLogin, handleRpc, handleActivate, handleHealth, handleAssistant } from './accounts';
+import { handleSignup, handleLogin, handleRpc, handleActivate, handleHealth, handleAssistant, handleAdminListShops, handleAdminDeleteShop, handleAdminResetPassword, handleAdminUpdateShop } from './accounts';
 import { json } from './http';
 import { serveApp } from './web';
 import type { Env } from './env';
@@ -47,6 +47,18 @@ export default {
     }
     if (request.method === 'POST' && url.pathname === '/api/activate') {
       return handleActivate(env, request);
+    }
+    if (request.method === 'GET' && url.pathname === '/api/admin/shops') {
+      return handleAdminListShops(env, request);
+    }
+    if (request.method === 'POST' && url.pathname === '/api/admin/shops/delete') {
+      return handleAdminDeleteShop(env, request);
+    }
+    if (request.method === 'POST' && url.pathname === '/api/admin/reset-password') {
+      return handleAdminResetPassword(env, request);
+    }
+    if (request.method === 'POST' && url.pathname === '/api/admin/shops/update') {
+      return handleAdminUpdateShop(env, request);
     }
     return json({ ok: false, error: 'Not found' }, 404);
   },

@@ -13,6 +13,7 @@
 export interface PasswordPolicy {
   min_password_length: number;
   require_uppercase: boolean;
+  require_lowercase: boolean;
   require_numbers: boolean;
   require_special_chars: boolean;
 }
@@ -21,6 +22,7 @@ export interface PasswordPolicy {
 export const DEFAULT_PASSWORD_POLICY: PasswordPolicy = {
   min_password_length: 8,
   require_uppercase: true,
+  require_lowercase: true,
   require_numbers: true,
   require_special_chars: false,
 };
@@ -61,6 +63,9 @@ export function checkPassword(
 
   if (policy.require_uppercase && !/[A-Z]/.test(value)) {
     return { ok: false, message: 'Password must contain an uppercase letter' };
+  }
+  if (policy.require_lowercase && !/[a-z]/.test(value)) {
+    return { ok: false, message: 'Password must contain a lowercase letter' };
   }
   if (policy.require_numbers && !/[0-9]/.test(value)) {
     return { ok: false, message: 'Password must contain a number' };

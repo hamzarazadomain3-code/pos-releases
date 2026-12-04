@@ -37,7 +37,7 @@ function coerceParam(value: unknown): string | number | null | ArrayBuffer {
 // and whitespace tolerated). Multi-statement strings (eg. migration 031's
 // CREATE TRIGGER body) never match and pass straight through.
 const TRANSACTION_ONLY =
-  /^\s*(?:begin(?:\s+(?:transaction|deferred|immediate|exclusive))?|commit|end|rollback(?:\s+to(?:\s+savepoint)?\s+\S+)?|savepoint\s+\S+|release\s+\S+|abort)\s*;?\s*$/i;
+  /^\s*(?:begin(?:\s+(?:transaction|deferred|immediate|exclusive))?|commit|end|rollback(?:\s+to(?:\s+savepoint)?\s+\S+)?|savepoint\s+\S+|release(?:\s+savepoint)?\s+\S+|abort)\s*;?\s*$/i;
 
 // `PRAGMA journal_mode...` throws SQLITE_AUTH inside DO SQLite; harmless here.
 const JOURNAL_MODE_PRAGMA = /^\s*PRAGMA\s+journal_mode\b[\s\S]*;?\s*$/i;

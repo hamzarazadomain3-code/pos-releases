@@ -2498,6 +2498,7 @@ export interface PosBridge {
     getSecurityPolicy: () => Promise<{
       min_password_length: number;
       require_uppercase: boolean;
+      require_lowercase: boolean;
       require_numbers: boolean;
       require_special_chars: boolean;
       password_expiry_days: number;

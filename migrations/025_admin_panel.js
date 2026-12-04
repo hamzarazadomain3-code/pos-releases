@@ -273,6 +273,7 @@ exports.up = function (db) {
     // Security
     ['min_password_length', '8'],
     ['require_uppercase', 'true'],
+    ['require_lowercase', 'true'],
     ['require_numbers', 'true'],
     ['require_special_chars', 'false'],
     ['password_expiry_days', '90'],

@@ -130,6 +130,7 @@ const SECTIONS: Section[] = [
     settings: [
       { key: 'min_password_length', label: 'Min Password Length', type: 'number' },
       { key: 'require_uppercase', label: 'Require Uppercase Letters', type: 'toggle' },
+      { key: 'require_lowercase', label: 'Require Lowercase Letters', type: 'toggle' },
       { key: 'require_numbers', label: 'Require Numbers', type: 'toggle' },
       { key: 'require_special_chars', label: 'Require Special Characters', type: 'toggle' },
       { key: 'password_expiry_days', label: 'Password Expiry (days)', type: 'number' },
@@ -231,6 +232,15 @@ function saveValueFor(key: string, value: string): string {
   return value;
 }
 
+/**
+ * Existing databases predate `require_lowercase`. The main process defaults it
+ * to true, so the screen must show the same default instead of an unchecked
+ * toggle. A stored value always wins.
+ */
+function withPolicyDefaults(map: AdminSettingsMap): AdminSettingsMap {
+  return { require_lowercase: 'true', ...map };
+}
+
 export default function SystemSettings({ onNavigate }: { onNavigate?: (key: string) => void }) {
   const [settings, setSettings] = useState<AdminSettingsMap>({});
   const [activeSection, setActiveSection] = useState(SECTIONS[0].key);
@@ -249,7 +259,7 @@ export default function SystemSettings({ onNavigate }: { onNavigate?: (key: stri
   const [testAck, setTestAck] = useState(false);
 
   useEffect(() => {
-    window.api.admin.settings.getAll().then(setSettings).catch((e) => setNotice(String(e)));
+    window.api.admin.settings.getAll().then((all) => setSettings(withPolicyDefaults(all))).catch((e) => setNotice(String(e)));
   }, []);
 
   const updateSetting = (key: string, value: string) => {
@@ -286,7 +296,7 @@ export default function SystemSettings({ onNavigate }: { onNavigate?: (key: stri
     try {
       await window.api.admin.settings.resetDefaults();
       const fresh = await window.api.admin.settings.getAll();
-      setSettings(fresh);
+      setSettings(withPolicyDefaults(fresh));
       setDirtyKeys(new Set());
       setNotice('All settings reset to defaults');
       setTimeout(() => setNotice(null), 2000);
@@ -302,7 +312,7 @@ export default function SystemSettings({ onNavigate }: { onNavigate?: (key: stri
     try {
       await window.api.backup.run();
       const fresh = await window.api.admin.settings.getAll();
-      setSettings(fresh);
+      setSettings(withPolicyDefaults(fresh));
       setNotice('Backup completed successfully');
     } catch (e) {
       setNotice(e instanceof Error ? e.message : String(e));

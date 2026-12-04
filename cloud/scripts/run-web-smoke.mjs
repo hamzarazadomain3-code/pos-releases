@@ -40,7 +40,7 @@ async function signup(base) {
   const res = await fetch(base + '/api/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ shopName: SMOKE_SHOP_NAME, username: 'admin', password: 'smoke-pass' }),
+    body: JSON.stringify({ shopName: SMOKE_SHOP_NAME, username: 'admin', password: 'SmokePass1' }),
   });
   return res.json();
 }
@@ -80,7 +80,7 @@ if (liveBase) {
     const res = await worker.fetch('/api/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ shopName: SMOKE_SHOP_NAME, username: 'admin', password: 'smoke-pass' }),
+      body: JSON.stringify({ shopName: SMOKE_SHOP_NAME, username: 'admin', password: 'SmokePass1' }),
     });
     return res.json();
   })();
