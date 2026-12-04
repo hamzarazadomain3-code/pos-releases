@@ -13,6 +13,7 @@ import type {
   TrialStatus,
   WhatsAppStatus,
 } from '../../../shared/types';
+import { todayIso } from '../../../shared/calendarGrid';
 import { useTheme } from '../context/ThemeContext';
 import { formatTimestamp, formatDateTimeAdmin } from '../utils/dateUtils';
 import { Modal } from '../components/Modal';
@@ -79,7 +80,7 @@ export default function Settings() {
   const [rateFrom, setRateFrom] = useState('USD');
   const [rateTo, setRateTo] = useState('PKR');
   const [rateValue, setRateValue] = useState('');
-  const [rateDate, setRateDate] = useState(new Date().toISOString().slice(0, 10));
+  const [rateDate, setRateDate] = useState(todayIso());
   const [currencyBusy, setCurrencyBusy] = useState(false);
 
   useEffect(() => {
