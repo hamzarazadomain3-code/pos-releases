@@ -16,6 +16,7 @@ import type {
 import { useTheme } from '../context/ThemeContext';
 import { formatTimestamp, formatDateTimeAdmin } from '../utils/dateUtils';
 import { Modal } from '../components/Modal';
+import { DateInput } from '../components/DateInput';
 import { KeyboardInput } from '../components/KeyboardInput';
 import { ImageField } from '../components/ImageField';
 import { useKeyboardScope } from '../hooks/useKeyboardScope';
@@ -1316,11 +1317,10 @@ export default function Settings() {
                 placeholder="1 USD = ? PKR"
                 inputMode="decimal"
               />
-              <input
+              <DateInput
                 data-testid="rate-date"
-                type="date"
                 value={rateDate}
-                onChange={(e) => setRateDate(e.target.value)}
+                onChange={setRateDate}
               />
               <button
                 className="btn btn-primary btn-sm"

@@ -6,7 +6,7 @@
 **Decisions:** `docs/DECISIONS.md` (D1 → D155)
 **Per-phase reports:** `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md`
 
-> **Post-run verification (2026-12-03):** an independent re-check of `c7125ce` found that the F/G/H/I verdicts below are too strong and that the final battery is not 131/0 at HEAD. **Gap closure (2026-12-03, commit `fix/all-gaps` on top of `6c6c4a9`) has fixed every gap:** F now has `test:hrLite` (60) + migration 100 test; G has `test:themeUi` (26) + wired density/high-contrast UI; H has `test:qrCustomerDisplay` (22) + local QR on printed receipts + Billing wiring; I has `test:currency` (26) + correct maths + Settings UI; L has the lock bump committed so `test:versionSource` is 10/10. Migrations 100/101/102 now have `test:migrationsFHI` (47). **Committed tree battery: 135/135.** Full evidence: **`docs/VERIFICATION_REPORT.md`**.
+> **Post-run verification (2026-12-03):** an independent re-check of `c7125ce` found that the F/G/H/I verdicts below are too strong and that the final battery is not 131/0 at HEAD. **Gap closure (2026-12-03, commit `fix/all-gaps` on top of `6c6c4a9`) has fixed every gap:** F now has `test:hrLite` (60) + migration 100 test; G has `test:themeUi` (28) + wired density/high-contrast UI; H has `test:qrCustomerDisplay` (22) + local QR on printed receipts + Billing wiring; I has `test:currency` (26) + correct maths + Settings UI; L has the lock bump committed so `test:versionSource` is 10/10. Migrations 100/101/102 now have `test:migrationsFHI` (47). **Committed tree battery: 136/136.** Full evidence: **`docs/VERIFICATION_REPORT.md`**.
 
 ---
 
@@ -31,17 +31,17 @@
 | **C** | Keyboard-First Billing & Shortcut Overlay | `27ed13e` | **DONE** | `097_phase_c_shortcuts` | `test:shortcuts` (49), `test:shortcutAdmin` (27) | focused suites |
 | **D** | Automatic Backup & Health | `02e94b3` | **DONE WITH GAPS** | `098_auto_backup_settings` | `test:backupHealth` (73) | 20-suite battery (~955 checks) |
 | **E** | Dashboard Upgrade | `441cd0d` | **DONE WITH GAPS** | `099_dashboard_indexes` | `test:dashboardMetrics`, `test:dashboardCardsI18n` | 124 suites, 0 failed |
-| **F** | HR-Lite (staff, attendance, salary) | `6a47f46` + gap closure | **DONE** | `100_hr_lite` | `test:hrLite` (60), `test:migrationsFHI` (migration 100) | 135 suites, 0 failed |
-| **G** | Themes, Dark Mode, UI Polish | `9824b78` + gap closure | **DONE** | — | `test:themeUi` (26), Settings Appearance card wired to ThemeContext | 135 suites, 0 failed |
-| **H** | E-Receipt, WhatsApp PDF, Invoice Verify QR, Customer Display | `8e1564c` + gap closure | **DONE** | `101_e_receipt_qr_customer_display` | `test:qrCustomerDisplay` (22), `test:migrationsFHI` (migration 101), local QR on receipts, Billing wiring | 135 suites, 0 failed |
-| **I** | Multi-Currency (behind a setting, OFF by default) | `55ab114` + gap closure | **DONE** | `102_multi_currency` | `test:currency` (26), `test:migrationsFHI` (migration 102), corrected maths, Settings currency card | 135 suites, 0 failed |
-| **J** | Restaurant Module (behind a feature toggle, OFF by default) | `39e2841` | **DONE** | `103_restaurant` | `test:restaurant` (104), `test:migration103` (10) | 135 suites, 0 failed |
-| **K** | Cloud Sync Foundation (design + safe foundation, OFF by default) | `7dbe788` | **DONE** | `104_sync_log` | `test:sync` (72), `test:migration104` (7) | 135 suites, 0 failed |
-| **L** | Technical Debt (version source of truth, the first feature folder, the first Billing extraction) | `ddff306` + gap closure | **DONE** | — | `test:versionSource` (10/10), `test:billingHistoryFilters` (10), `test:ipcFeatureFolders` (10) | 135 suites, 0 failed |
+| **F** | HR-Lite (staff, attendance, salary) | `6a47f46` + gap closure | **DONE** | `100_hr_lite` | `test:hrLite` (60), `test:migrationsFHI` (migration 100) | 136 suites, 0 failed |
+| **G** | Themes, Dark Mode, UI Polish | `9824b78` + gap closure | **DONE** | — | `test:themeUi` (28), Settings Appearance card wired to ThemeContext | 136 suites, 0 failed |
+| **H** | E-Receipt, WhatsApp PDF, Invoice Verify QR, Customer Display | `8e1564c` + gap closure | **DONE** | `101_e_receipt_qr_customer_display` | `test:qrCustomerDisplay` (22), `test:migrationsFHI` (migration 101), local QR on receipts, Billing wiring | 136 suites, 0 failed |
+| **I** | Multi-Currency (behind a setting, OFF by default) | `55ab114` + gap closure | **DONE** | `102_multi_currency` | `test:currency` (26), `test:migrationsFHI` (migration 102), corrected maths, Settings currency card | 136 suites, 0 failed |
+| **J** | Restaurant Module (behind a feature toggle, OFF by default) | `39e2841` | **DONE** | `103_restaurant` | `test:restaurant` (104), `test:migration103` (10) | 136 suites, 0 failed |
+| **K** | Cloud Sync Foundation (design + safe foundation, OFF by default) | `7dbe788` | **DONE** | `104_sync_log` | `test:sync` (72), `test:migration104` (7) | 136 suites, 0 failed |
+| **L** | Technical Debt (version source of truth, the first feature folder, the first Billing extraction) | `ddff306` + gap closure | **DONE** | — | `test:versionSource` (10/10), `test:billingHistoryFilters` (10), `test:ipcFeatureFolders` (10) | 136 suites, 0 failed |
 
 ### The final battery (after gap closure)
 
-**On the committed tree: 135/135** (original 131 + 4 new suites: `test:hrLite`, `test:migrationsFHI`, `test:currency`, `test:qrCustomerDisplay`, `test:themeUi`).
+**On the committed tree: 136/136** (original 131 + 5 new suites: `test:hrLite`, `test:migrationsFHI`, `test:currency`, `test:qrCustomerDisplay`, `test:themeUi`).
 
 The `test:versionSource` lock bump is committed; the three environment suites
 (`test:cloudShim`, `test:recovery:ui`, `test:audit`) pass when their local
@@ -49,9 +49,8 @@ inputs are supplied — they are environment artifacts, not code failures.
 
 Every `test:*` script in `package.json`, each run on its own with a timeout,
 on the final code of the run. The suite count grew from **117** at the start
-of the run to **135** at the end — **eighteen** new permanent guards were
-added across the phases (A +1, B +2, C +1, D +1, E +2, F +2, G +1, H +2,
-I +2, J +2, K +2, L +3).
+of the run to **136** at the end — **nineteen** new permanent suites (the
+original fourteen plus five for the F/G/H/I gap closure).
 
 The Phase L suites at HEAD: `test:versionSource` → **10/10 PASS**,
 `test:billingHistoryFilters` → **10/10 PASS**, `test:ipcFeatureFolders`
@@ -79,7 +78,7 @@ found that 101's `down()` throws `hasTable is not defined`.
 | **D** | Automatic encrypted backup, a retention policy, a restore that validates before it swaps, and a health banner. |
 | **E** | The dashboard upgrade: a date range, a branch filter, period-over-period percentages, and the query indexes that keep it fast (cold 218 ms / steady 187 ms on 100k sales, against a 400/300 ms budget). |
 | **F** | HR-Lite: the staff directory, attendance, salary structures, advances and monthly payroll, plus the per-page React error boundaries. **Implemented; permanent test `test:hrLite` (60 checks) + migration 100 test in `test:migrationsFHI`.** |
-| **G** | Themes and dark mode, the density controls, the high-contrast palette and the UI polish pass. **Token/dark CSS + ThemeContext fully wired; Settings Appearance card has theme/density/high-contrast; permanent test `test:themeUi` (26 checks).** |
+| **G** | Themes and dark mode, the density controls, the high-contrast palette and the UI polish pass. **Token/dark CSS + ThemeContext fully wired; Settings Appearance card has theme/density/high-contrast; permanent test `test:themeUi` (28 checks).** |
 | **H** | The e-receipt (the PDF with a QR), the invoice verification QR, the customer display window, and the WhatsApp PDF path. **Services + Settings card + Billing wiring + local QR on printed receipts/e-receipts; permanent test `test:qrCustomerDisplay` (22) + migration 101 test.** |
 | **I** | Multi-currency behind a setting that is **off by default**: the currency table, the rates, the conversion, and the rounding rule. **Conversion maths corrected (multiply for both legs), inverse-rate fallback, shop timezone, document snapshots written; Settings currency card; permanent test `test:currency` (26) + migration 102 test.** |
 | **J** | The restaurant module behind the `restaurant` feature toggle (**off by default**): tables, orders, the KOT, split/merge, the payments and the tip. |
@@ -134,7 +133,7 @@ like a whole `import type { … }`).
 2. The compact density was not tested on a real mobile device (1366×768 verified).
 3. No theme transition animation (the switch is instant).
 4. The density is global only — no per-page override.
-5. **GAP CLOSED:** Settings Appearance card wired to ThemeContext; density/high-contrast UI + visible CSS effect; permanent test `test:themeUi` (26).
+5. **GAP CLOSED:** Settings Appearance card wired to ThemeContext; density/high-contrast UI + visible CSS effect; permanent test `test:themeUi` (28).
 
 ### Phase H — E-Receipt / QR / Customer Display
 1. The WhatsApp **sending** is not wired to the gateway yet (the PDF generation is).

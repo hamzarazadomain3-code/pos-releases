@@ -10,7 +10,6 @@
  */
 import { BrowserWindow, screen } from 'electron';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { getAdminSetting } from './admin';
 
 let customerDisplayWin: BrowserWindow | null = null;
@@ -19,7 +18,9 @@ let currentCart: { items: any[]; total: number; customer?: string } | null = nul
 // `__dirname` at runtime is dist/main/services. The compiled preload lives in
 // dist/preload and the display HTML in dist/renderer (not dist/main/preload,
 // which is where the old path pointed — window.customerDisplay was undefined).
-const DISPLAY_URL = pathToFileURL(path.join(__dirname, '../../renderer/customer-display.html')).toString();
+// `loadFile` is used instead of `pathToFileURL` so the Worker bundle (which has
+// no `node:url`) still resolves this module — see test:cloudShim.
+const DISPLAY_HTML = path.join(__dirname, '../../renderer/customer-display.html');
 const DISPLAY_PRELOAD = path.join(__dirname, '../../preload/customerDisplayPreload.js');
 
 async function isEnabled(): Promise<boolean> {
@@ -47,7 +48,7 @@ function createWindow(): BrowserWindow {
     },
   });
 
-  win.loadURL(DISPLAY_URL).catch(console.error);
+  win.loadFile(DISPLAY_HTML).catch(console.error);
   return win;
 }
 

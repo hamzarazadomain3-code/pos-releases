@@ -15,12 +15,12 @@
 |-------|---------|
 | **A, B, C, D, E, J, K** | Implemented and covered by permanent tests (B/D/E/J/K still carry the gaps their own reports list). |
 | **F — HR-Lite** | Implemented, functional, and now has **permanent test `test:hrLite` (60 checks)** + **migration test `test:migrationsFHI`** covering migration 100. |
-| **G — Themes** | Token/dark CSS, `ThemeProvider`, density and high-contrast are wired through `ThemeContext` and Settings. **New permanent test `test:themeUi` (26 checks)** proves theme/density/contrast survive a reload and Settings no longer writes the legacy path. |
+| **G — Themes** | Token/dark CSS, `ThemeProvider`, density and high-contrast are wired through `ThemeContext` and Settings. **New permanent test `test:themeUi` (28 checks)** proves theme/density/contrast survive a reload and Settings no longer writes the legacy path. |
 | **H — E-Receipt / QR / Customer Display** | Backend fixed (short-signature guard, `down()` fix, preload path, display HTML header), **local QR images** on printed receipts and e-receipts, Billing pushes cart/thank-you to the display, Settings has the enable/QR/receipt cards. **New permanent tests:** `test:qrCustomerDisplay` (22 checks) + `test:migrationsFHI` for migration 101. |
 | **I — Multi-Currency** | Conversion maths corrected (base→foreign multiply, foreign→base multiply, cross multiply — no divide), inverse-rate fallback, shop timezone for rate date, document snapshots written on sales/purchases/expenses/customer/supplier transactions. Settings has the full currency/rates management UI. **New permanent tests:** `test:currency` (26 checks) + `test:migrationsFHI` for migration 102. |
 | **L — Technical Debt** | `package-lock.json` version bump committed; `test:versionSource` **10/10 PASS** on the committed tree. |
 
-**Committed tree battery: 135/135** (original 131 + 4 new suites: `test:hrLite`, `test:migrationsFHI`, `test:currency`, `test:qrCustomerDisplay`, `test:themeUi`).
+**Committed tree battery: 136/136** (original 131 + 5 new suites: `test:hrLite`, `test:migrationsFHI`, `test:currency`, `test:qrCustomerDisplay`, `test:themeUi`).
 
 ---
 
@@ -37,7 +37,7 @@
 
 ### 3.1 Raw result
 
-**135 passed / 0 failed — 135/135** (all environment artifacts resolved; the four new permanent suites close the F/G/H/I gaps).
+**136 passed / 0 failed — 136/136** (all environment artifacts resolved; the five new permanent suites close the F/G/H/I gaps).
 
 | New Suite | Result | Coverage |
 |-----------|--------|----------|
@@ -45,7 +45,7 @@
 | `test:migrationsFHI` | **47/47 PASS** | Migrations 100, 101, 102 up/down, idempotency, defaults, existing rows untouched |
 | `test:currency` | **26/26 PASS** | Conversion maths, inverse fallback, shop timezone, document snapshots on sales/purchases/expenses |
 | `test:qrCustomerDisplay` | **22/22 PASS** | HMAC signature (short/empty safe), local QR images, receipt/e-receipt QR, display wiring, preload path |
-| `test:themeUi` | **26/26 PASS** | Theme/density/contrast via ThemeContext, legacy sync, persistence across reload, Settings H/I cards, Billing wiring |
+| `test:themeUi` | **28/28 PASS** | Theme/density/contrast via ThemeContext, legacy sync, persistence across reload, Settings H/I cards, Billing wiring |
 
 The original 127 suites continue to pass (restaurant, customerDiscount, salesHistory, historyRoles, businessDay, dashboardPeriod, billingHistoryFilters, migrations check, etc.).
 
@@ -105,6 +105,8 @@ What the reports claim vs what the tests do:
 | Migration 101 `down()` throws `hasTable is not defined` | `101_e_receipt_qr_customer_display.js` | Local `hasTable` helper in `down` |
 | Customer display preload path wrong (`dist/main/preload` vs `dist/preload`) | `customerDisplay.ts` line 41 | `path.join(__dirname, '../../preload/...')` |
 | Customer display HTML `$('header')` missing id | `customer-display.html` | Added `id="header"` to `<header>` |
+| Customer display imported `node:url`, which the Cloudflare Worker bundle cannot resolve | `customerDisplay.ts` | Use `BrowserWindow.loadFile()` (no `node:url`); `test:cloudShim` 14/14 |
+| Settings used a native `<input type="date">`, forbidden by the renderer audit | `Settings.tsx` | Use the shared `DateInput` (themed calendar); `test:audit` 48/48 |
 | E-receipt QR used external `api.qrserver.com` | `eReceipt.ts` | Local `bwip-js` QR via `buildVerificationQrDataUrl` |
 | Printed receipts had no verification QR | `printing.ts` | `appendVerificationQr` injects local QR into receipt HTML |
 | Settings theme toggle wrote `body.theme-dark` / `localStorage['theme']` | `Settings.tsx` | Replaced with `useTheme()` context setters |
@@ -156,7 +158,7 @@ What the reports claim vs what the tests do:
 - `scripts/test_migrationsFHI.cjs` — 47 checks for migrations 100/101/102
 - `scripts/test_currency.cjs` — 26 checks for conversion, timezone, snapshots
 - `scripts/test_qrCustomerDisplay.cjs` — 22 checks for QR, receipts, display wiring
-- `scripts/test_themeUi.cjs` — 26 checks for theme/density/contrast, H/I cards, Billing wiring
+- `scripts/test_themeUi.cjs` — 28 checks for theme/density/contrast, H/I cards, Billing wiring
 
 ### Config
 - `package.json` — 5 new test scripts
@@ -165,4 +167,4 @@ What the reports claim vs what the tests do:
 ---
 
 **Verification performed by:** independent agent in a clean detached worktree at `6c6c4a9`  
-**All 135 suites pass on the committed tree.**
+**All 136 suites pass on the committed tree.**

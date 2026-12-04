@@ -248,11 +248,14 @@ async function run() {
   await js('window.__ui.setVal("rate-from", "USD")');
   await js('window.__ui.setVal("rate-to", "PKR")');
   await js('window.__ui.setVal("rate-value", "278")');
-  await js('window.__ui.setVal("rate-date", "2026-12-03")');
+  // The rate date uses the shared DateInput (not a native date box); the
+  // calendar component itself is covered by test:dateCalendarUi, so this card
+  // simply saves for its default (today).
   await js('window.__ui.click("save-rate")');
   await sleep(700);
-  const rate = getDb().prepare("SELECT * FROM exchange_rates WHERE from_code='USD' AND to_code='PKR' AND date='2026-12-03'").get();
+  const rate = getDb().prepare("SELECT * FROM exchange_rates WHERE from_code='USD' AND to_code='PKR' ORDER BY id DESC LIMIT 1").get();
   check('a rate is saved through the UI', !!rate && Number(rate.rate) === 278, JSON.stringify(rate));
+  check('the saved rate carries an ISO date', !!rate && /^\d{4}-\d{2}-\d{2}$/.test(rate.date), rate && rate.date);
   await js('window.__ui.click("multi-currency-enabled")');
   await sleep(500);
   check('multi-currency can be switched back off', admin.getAdminSetting('enable_multi_currency') === 'false', admin.getAdminSetting('enable_multi_currency'));
@@ -265,6 +268,7 @@ async function run() {
   const settingsSource = fs.readFileSync(path.join(PROJECT_ROOT, 'src/renderer/src/pages/Settings.tsx'), 'utf8');
   check('Settings no longer writes body.theme-dark directly', !settingsSource.includes("document.body.classList.add('theme-dark')"));
   check('Settings uses the ThemeContext', settingsSource.includes('useTheme()') && settingsSource.includes('setDensity('));
+  check('Settings uses the shared DateInput for the rate date', settingsSource.includes("import { DateInput }") && settingsSource.includes('data-testid="rate-date"'));
 
   console.log(`\n${checks - failures}/${checks} checks passed.`);
   if (failures > 0) {
