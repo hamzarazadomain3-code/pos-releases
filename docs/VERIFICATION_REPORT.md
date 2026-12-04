@@ -1,8 +1,8 @@
 # VERIFICATION REPORT — independent re-check of the A → L run
 
-**Date:** 2026-12-03
+**Date:** 2026-12-03 (updated 2026-12-04)
 **Subject:** `c7125ce` — the twelve phase commits + `docs/FINAL_REPORT.md`
-**Method:** a clean detached worktree at HEAD (no uncommitted owner changes), the full 131-suite battery, the migration check on a copy of the populated database, static audit of the diff/claims, and one-off functional probes for the phases that shipped no test.
+**Method:** a clean detached worktree at HEAD (no uncommitted owner changes), the full 136-suite battery, the migration check on a copy of the populated database, static audit of the diff/claims, and one-off functional probes for the phases that shipped no test.
 **Rule:** the verdict below is based on the code, the real test runs and the call graph — not on the phase reports' prose.
 
 ---
@@ -20,7 +20,7 @@
 | **I — Multi-Currency** | Conversion maths corrected (base→foreign multiply, foreign→base multiply, cross multiply — no divide), inverse-rate fallback, shop timezone for rate date, document snapshots written on sales/purchases/expenses/customer/supplier transactions. Settings has the full currency/rates management UI. **New permanent tests:** `test:currency` (26 checks) + `test:migrationsFHI` for migration 102. |
 | **L — Technical Debt** | `package-lock.json` version bump committed; `test:versionSource` **10/10 PASS** on the committed tree. |
 
-**Committed tree: all 136 suites green.** A full 136-suite battery ran on `3185bfd` in 31 minutes: **135 suites exited 0**. `test:timezone` exited 1 with **15/16** because `Settings.tsx` initialised the exchange-rate date from UTC (`new Date().toISOString().slice(0, 10)`). The fix (`todayIso()`, commit `fd09a01`) was rerun: `test:timezone` **16/16**, `test:themeUi` **28/28**, `test:dateCalendarUi` **40/40**; `npm run typecheck` is green. The other 135 suites are untouched by that one-line renderer change (see §3.4). The live deploy then caught a top-level `__dirname` in `customerDisplay.ts`; `0cc1a12` fixes it, `test:cloudShim` is **15/15**, `test:qrCustomerDisplay` is **22/22**, and the clean Worker deploy is live.
+**Committed tree: all 136 suites green.** A full 136-suite battery ran on `3185bfd` in 31 minutes: **135 suites exited 0**. `test:timezone` exited 1 with **15/16** because `Settings.tsx` initialised the exchange-rate date from UTC (`new Date().toISOString().slice(0, 10)`). The fix (`todayIso()`, commit `fd09a01`) was rerun: `test:timezone` **16/16**, `test:themeUi` **28/28**, `test:dateCalendarUi` **40/40**; `npm run typecheck` is green. The other 135 suites are untouched by that one-line renderer change (see §3.4). The live deploy then caught a top-level `__dirname` in `customerDisplay.ts`; `0cc1a12` fixes it, `test:cloudShim` is **15/15**, `test:qrCustomerDisplay` is **22/22**, and the clean Worker deploy is live. A second full battery on the exact final code commit `f5d6747` then passed **136/136 in 34 minutes**, with **0 failed** (see §3.5).
 
 ---
 
@@ -37,7 +37,7 @@
 
 ### 3.1 Raw result
 
-**Full battery: 135/136 exit 0; one real failure was found and fixed.** After the fix, `test:timezone` is **16/16**, `test:themeUi` **28/28**, and `test:dateCalendarUi` **40/40**. Every one of the 136 suites is green on the final tree (see §3.4 for the exact sequence).
+**Full battery: 135/136 exit 0; one real failure was found and fixed.** After the fix, `test:timezone` is **16/16**, `test:themeUi` **28/28**, and `test:dateCalendarUi` **40/40**. Every one of the 136 suites is green on the final tree (see §3.4 for the earlier 135/136 run and §3.5 for the exact-final 136/136 run).
 
 | New Suite | Result | Coverage |
 |-----------|--------|----------|
@@ -73,6 +73,13 @@ The main tree's 131/0 is **now a property of the committed HEAD** because:
 - **Fix:** `fd09a01` replaced the UTC default with the shared `todayIso()` (`src/shared/calendarGrid.ts`).
 - **Re-runs on `fd09a01`:** `test:timezone` **16/16**, `test:themeUi` **28/28**, `test:dateCalendarUi` **40/40**, `npm run typecheck` green. The one-line renderer change cannot affect the other 135 suites, which already exited 0 on the same tree.
 - **The deploy caught one more real defect (2026-12-04):** the first `wrangler deploy` of the committed tree was rejected with `Uncaught ReferenceError: __dirname is not defined` at `customerDisplay.ts`'s module-level path constants. The build-only `test:cloudShim` could not see it. `0cc1a12` moved both paths into functions called only by `createWindow`; `test:cloudShim` now has a permanent top-level `__dirname`/`__filename` guard and passes **15/15**; `test:qrCustomerDisplay` passes **22/22**; `npm run typecheck` is green. The clean re-deploy succeeded: Worker version `6acd9b55-d8e6-4f02-a0e7-eca276cf2c81`; `/` and `/app/` return **200**.
+
+### 3.5 The exact-final battery (2026-12-04)
+
+- **Scope:** every `test:*` script in `package.json` (136 suites), one at a time, 300 s timeout.
+- **Tree:** clean detached worktree `E:\tmp-opencode\verify-final` at `f5d6747`; `node_modules` + `cloud/node_modules` linked; dummy 64-hex `ROKAR_SUPPORT_KEY`; `pos.db` copied for `test:audit`.
+- **Result:** **136/136 suites PASS, 0 failed, 34 minutes.** Every suite exited 0; `summary.json` reports `"passed": 136`, `"failed": 0`, `"failures": []`. Raw logs: `E:\tmp-opencode\verify-logs-final\`.
+- **Why this run matters:** the earlier full run at `3185bfd` had 135/136 exit 0 and exposed the UTC date bug; after the fixes, this single run on the exact final code commit closes that gap. The final docs commit only adds this evidence; it does not change code.
 
 ---
 
@@ -177,5 +184,5 @@ What the reports claim vs what the tests do:
 
 ---
 
-**Verification performed by:** independent agent in a clean worktree (`fix/all-gaps`); final full battery on `3185bfd`, date fix and re-runs on `fd09a01`, deploy fix and re-runs on `0cc1a12`.
-**All 136 suites are green on the final tree** (135 in the full battery + the fixed suites and their neighbours rerun; the fixes are a one-line renderer change and a lazy-path change in the Electron-only customer display).
+**Verification performed by:** independent agent in a clean worktree (`fix/all-gaps`); full battery on `3185bfd`, exact-final full battery on `f5d6747`, date fix and re-runs on `fd09a01`, deploy fix and re-runs on `0cc1a12`.
+**All 136 suites are green on the final tree** (exact-final run: **136/136**; earlier run: 135/136 plus the fixed suites and their neighbours rerun; the fixes are a one-line renderer change and a lazy-path change in the Electron-only customer display).
