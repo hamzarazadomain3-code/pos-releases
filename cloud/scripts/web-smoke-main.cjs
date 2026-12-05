@@ -211,6 +211,39 @@ async function run() {
   const waStatus = await js(`window.api.whatsapp.getStatus().then(s => JSON.stringify(s)).catch(e => 'ERR:' + e.message)`);
   note('whatsapp status', waStatus);
 
+  // Phase G — Themes/Density/High-Contrast (client-side only, localStorage + CSS)
+  // The Settings page has ThemeContext controls: theme (light/dark), density (comfortable/compact), high-contrast.
+  // These are purely client-side (localStorage + CSS data-attributes), so they work identically on web.
+  const themeControls = await js(`
+    (() => {
+      const themeLight = !!document.querySelector('[data-testid="theme-light"]');
+      const themeDark = !!document.querySelector('[data-testid="theme-dark"]');
+      const densityComfortable = !!document.querySelector('[data-testid="density-comfortable"]');
+      const densityCompact = !!document.querySelector('[data-testid="density-compact"]');
+      const highContrast = !!document.querySelector('[data-testid="high-contrast"]');
+      return { themeLight, themeDark, densityComfortable, densityCompact, highContrast };
+    })()
+  `);
+  note('theme controls present', themeControls.themeLight && themeControls.themeDark && themeControls.densityComfortable && themeControls.densityCompact && themeControls.highContrast);
+
+  // Click dark theme and verify data-theme attribute
+  await js(`document.querySelector('[data-testid="theme-dark"]')?.click()`);
+  await new Promise(r => setTimeout(r, 500));
+  const darkTheme = await js(`document.documentElement.dataset.theme`);
+  note('dark theme data-theme', darkTheme === 'dark');
+
+  // Click compact density and verify data-density attribute
+  await js(`document.querySelector('[data-testid="density-compact"]')?.click()`);
+  await new Promise(r => setTimeout(r, 500));
+  const compactDensity = await js(`document.documentElement.dataset.density`);
+  note('compact density data-density', compactDensity === 'compact');
+
+  // Click high contrast and verify data-high-contrast attribute
+  await js(`document.querySelector('[data-testid="high-contrast"]')?.click()`);
+  await new Promise(r => setTimeout(r, 500));
+  const highContrast = await js(`document.documentElement.dataset.highContrast`);
+  note('high contrast data-highContrast', highContrast === 'true');
+
   // 6. Web keyboard. A browser never delivers the chords it has claimed (F5
   //    reloads, F12 opens DevTools, Ctrl+Shift+S is "Web capture" in Edge and
   //    "Take screenshot" in Firefox). The bridge therefore serves the
