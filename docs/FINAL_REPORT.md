@@ -636,6 +636,14 @@ block still carried a `console.log('DEBUG currency:symbol response: …')` line,
 both from their debugging sessions. Both are gone, and the suite is green
 without them.
 
+**The live Worker was verified too** (not just the local harness): a fresh shop
+on `https://rokar-pos.bakery-saas.workers.dev` answered `sync:enabled`
+(`{"enabled":false}`), `sync:status` (all counters zero), `sync:setEnabled`
+(both directions), queued a product through `inventory:create`, showed the
+operation in `sync:pending` with **no stock in the payload**, and counted it
+in the status. `/app/`, `/app/display/` and `/api/health` all answer **200**.
+**Worker version `71a56e1d-90a3-4ff0-bc8c-8fb5ff7d3adf` (commit `3177ff0`).**
+
 **What this does NOT change.** The foundation is still a foundation: there is
 no live sync — no server client, no scheduler, no authentication, no clock
 handshake — and the sales, the stock movements, the udhaar ledger, the

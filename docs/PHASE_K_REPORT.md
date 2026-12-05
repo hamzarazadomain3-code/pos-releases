@@ -255,6 +255,27 @@ failed because of the sync work. The honest number is **139/142 in the
 battery**, not 142/142 — with the three re-runs above as the evidence that
 they are environmental.
 
+### 8.3.2 The live worker
+
+The deploy was verified against the **live** Worker, not just the local
+harness. A fresh shop was signed up on `https://rokar-pos.bakery-saas.workers.dev`
+and the whole chain was exercised over `/api/rpc`:
+
+| Live check | Result |
+|------------|--------|
+| the signup | PASS (a fresh shop) |
+| `sync:enabled` | PASS — `{"enabled":false}` (the switch is off on a fresh shop) |
+| `sync:status` | PASS — `{"enabled":false,"pending":0,"applied":0,"queued_total":0,"clock_offset_ms":0}` |
+| `sync:setEnabled(true)` | PASS — `{"ok":true,"enabled":true}` |
+| `inventory:create` | PASS — the product is created |
+| `sync:pending` | PASS — the queue holds the product's operation |
+| the payload | PASS — it carries the master fields and **never the stock** |
+| `sync:status` | PASS — `pending: 1` |
+| `sync:setEnabled(false)` | PASS — `{"ok":true,"enabled":false}` |
+| `/app/` / `/app/display/` / `/api/health` | **200 / 200 / 200** |
+
+**Worker version:** `71a56e1d-90a3-4ff0-bc8c-8fb5ff7d3adf` (commit `3177ff0`).
+
 `test:syncIpc` drives the **real** handlers through the **real** preload in a
 hidden window, so it proves the whole chain: the bridge, the handler, the
 service and the database. It pins:
