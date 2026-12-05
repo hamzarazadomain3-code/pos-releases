@@ -51,12 +51,23 @@ export default defineConfig({
     // `const` after a top-level use across a circular import — a runtime TDZ
     // (`Cannot access 'X' before initialization`) that only shows up in a browser.
     rollupOptions: {
+      input: {
+        main: path.join(here, 'index.html'),
+        display: path.join(here, 'display', 'index.html'),
+      },
       output: {
         manualChunks: {
           react: ['react', 'react-dom'],
           recharts: ['recharts'],
           xlsx: ['xlsx'],
         },
+        // Ensure the display entry gets its own chunk
+        entryFileNames: (chunkInfo) => {
+          if (chunkInfo.name === 'display-main') return 'display/[name]-[hash].js';
+          return 'assets/[name]-[hash].js';
+        },
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash].[ext]',
       },
     },
   },

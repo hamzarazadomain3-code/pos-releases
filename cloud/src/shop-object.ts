@@ -313,6 +313,16 @@ export class ShopObject {
       return json({ ok: true, data: await importWebBackup(db, sql) });
     }
 
+    // Web customer display: the desktop uses a second BrowserWindow with
+    // webContents.send. On the web we poll for state from the DO.
+    if (body.channel === 'customer-display:getState') {
+      if (!can('owner', sessionUser) && !can('cashier', sessionUser)) {
+        return json({ ok: false, error: 'Sign in to use the customer display' }, 401);
+      }
+      const state = await getCustomerDisplayState(db);
+      return json({ ok: true, data: state });
+    }
+
     ensureDispatchInit();
     try {
       let data: unknown = this.ctx.storage.transactionSync(() => {
@@ -427,4 +437,45 @@ async function importWebBackup(db: SqliteCompat, sql: string): Promise<{ message
   }
 
   return { message: 'Backup imported successfully. Please reload the app.' };
+}
+
+// Customer display state for web polling.
+// Returns the current cart or thank-you state from the shop's data.
+async function getCustomerDisplayState(db: SqliteCompat): Promise<{
+  mode: 'idle' | 'cart' | 'thankyou';
+  cart?: { items: any[]; total: number; customer?: string };
+  thankYou?: { invoice_no: string; total: number; payment_mode: string };
+}> {
+  // For the web display, we read the latest open sale/cart from the shop.
+  // The desktop version uses a second window with webContents.send.
+  // On the web, we store the current display state in the database.
+  const displayState = db.prepare(`
+    SELECT key, value FROM settings
+    WHERE key IN ('customer_display_cart', 'customer_display_thankyou')
+  `).all() as { key: string; value: string }[];
+
+  const cartData = displayState.find((r) => r.key === 'customer_display_cart');
+  const thankyouData = displayState.find((r) => r.key === 'customer_display_thankyou');
+
+  if (thankyouData?.value) {
+    try {
+      const parsed = JSON.parse(thankyouData.value);
+      return { mode: 'thankyou', thankYou: parsed };
+    } catch {
+      /* ignore parse errors */
+    }
+  }
+
+  if (cartData?.value) {
+    try {
+      const parsed = JSON.parse(cartData.value);
+      if (parsed.items?.length > 0) {
+        return { mode: 'cart', cart: parsed };
+      }
+    } catch {
+      /* ignore parse errors */
+    }
+  }
+
+  return { mode: 'idle' };
 }

@@ -7,10 +7,15 @@
  *  - "Thank you" screen after payment
  *
  * Syncs via IPC from Billing. Only opens when `enable_customer_display` is true.
+ *
+ * On the web, the display is a separate page at /app/display that polls the
+ * shop's Durable Object for state. This module also persists state to the
+ * settings table so the web display can read it.
  */
 import { BrowserWindow, screen } from 'electron';
 import path from 'node:path';
 import { getAdminSetting } from './admin';
+import { getAllSettings, setSetting } from './settings';
 
 let customerDisplayWin: BrowserWindow | null = null;
 let currentCart: { items: any[]; total: number; customer?: string } | null = null;
@@ -85,6 +90,8 @@ export function sendCartToDisplay(cart: { items: any[]; total: number; customer?
   if (customerDisplayWin && !customerDisplayWin.isDestroyed()) {
     customerDisplayWin.webContents.send('customer-display:cart', cart);
   }
+  // Persist for web display polling
+  try { setSetting('customer_display_cart', JSON.stringify(cart)); } catch {}
 }
 
 /** Send thank-you screen with sale summary. */
@@ -92,6 +99,9 @@ export function sendThankYouToDisplay(sale: { invoice_no: string; total: number;
   if (customerDisplayWin && !customerDisplayWin.isDestroyed()) {
     customerDisplayWin.webContents.send('customer-display:thankyou', sale);
   }
+  // Persist for web display polling
+  try { setSetting('customer_display_thankyou', JSON.stringify(sale)); } catch {}
+  try { setSetting('customer_display_cart', ''); } catch {}
 }
 
 /** Clear the display (back to idle). */
@@ -100,6 +110,9 @@ export function clearCustomerDisplay(): void {
   if (customerDisplayWin && !customerDisplayWin.isDestroyed()) {
     customerDisplayWin.webContents.send('customer-display:clear');
   }
+  // Also clear persisted state for web display
+  try { setSetting('customer_display_cart', ''); } catch {}
+  try { setSetting('customer_display_thankyou', ''); } catch {}
 }
 
 /**
