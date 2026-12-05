@@ -244,6 +244,20 @@ async function run() {
   const highContrast = await js(`document.documentElement.dataset.highContrast`);
   note('high contrast data-highContrast', highContrast === 'true');
 
+  // 5.5 Phase K on the web — the cloud sync foundation's channels are reachable
+  //     from the BROWSER build. The worker runs the identical desktop handlers
+  //     against the Durable Object's SQLite, so the queue and the applier are
+  //     the same code the PC app runs. The switch is off by default
+  //     (migration 104), so the browser must see the foundation idle.
+  const syncEnabled = await js(
+    `window.api.sync.enabled().then(r => JSON.stringify(r)).catch(e => 'ERR:'+e.message)`
+  );
+  const syncStatus = await js(
+    `window.api.sync.status().then(r => JSON.stringify(r)).catch(e => 'ERR:'+e.message)`
+  );
+  note('sync enabled on the web', syncEnabled);
+  note('sync status on the web', syncStatus);
+
   // 6. Web keyboard. A browser never delivers the chords it has claimed (F5
   //    reloads, F12 opens DevTools, Ctrl+Shift+S is "Web capture" in Edge and
   //    "Take screenshot" in Firefox). The bridge therefore serves the
@@ -392,6 +406,11 @@ async function run() {
   ok = ok && /"isArray":true/.test(String(reorderRows));
   ok = ok && /"scope_branch":false/.test(String(reorderSettings));
   ok = ok && /"scope_warehouse":false/.test(String(reorderSettings));
+  // Phase K on the web: the sync foundation's channels answer from the browser
+  // build, and the switch is still off (migration 104 seeds it false).
+  ok = ok && /"enabled":false/.test(String(syncEnabled));
+  ok = ok && /"pending":\d+/.test(String(syncStatus));
+  ok = ok && /"queued_total":\d+/.test(String(syncStatus));
   ok = ok && fatal.length === 0 && bootErrors.length === 0 && tdz.length === 0;
 
   if (fatal.length || bootErrors.length || tdz.length) {

@@ -79,6 +79,19 @@ function check(name, cond, detail) {
   }
 }
 
+/**
+ * A UUIDv7-shaped id for an operation that comes FROM the server.
+ *
+ * The id STRATEGY is the desktop's (`src/shared/uuidv7.ts`); this is only the
+ * peer's id in a test, and the applier needs nothing but a unique, non-empty
+ * `op_id`. The shape is kept so the test data looks like the real thing.
+ */
+function uuidv7ish(seed) {
+  const t = Date.now().toString(16).padStart(12, '0');
+  const rand = (seed + '0').repeat(32).slice(0, 24);
+  return `${t.slice(0, 8)}-${t.slice(8, 12)}-7${rand.slice(0, 3)}-${'8' + rand.slice(3, 6)}-${rand.slice(6, 18)}`;
+}
+
 async function main() {
   const server = createTestHarness({
     root,
@@ -647,7 +660,6 @@ async function main() {
 
     // Get currency symbol
     const symbol = await rpcData(token1b, 'currency:symbol', ['TST']);
-    console.log('DEBUG currency:symbol response:', JSON.stringify(symbol, null, 2));
     check('currency:symbol ok', symbol.ok === true && symbol.data?.symbol === '₮');
 
     // Set exchange rate (1 TST = 278 PKR)
@@ -717,7 +729,6 @@ async function main() {
     const getOrder = await rpcData(token1b, 'restaurant:orders:get', [orderId]);
     check('restaurant:orders:get ok', getOrder.ok === true && getOrder.data?.id === orderId);
     const items = await rpcData(token1b, 'restaurant:orders:items', [orderId]);
-    console.log('DEBUG restaurant:orders:items response:', JSON.stringify(items, null, 2));
     check('restaurant:orders:items ok', items.ok === true && Array.isArray(items.data) && items.data.length > 0);
 
     // Update status
@@ -737,6 +748,117 @@ async function main() {
     // Owner gate: cashier cannot call restaurant channels
     const cashierRest = await rpcData(cashierToken, 'restaurant:tables:list', []);
     check('restaurant owner gate: cashier refused', cashierRest.ok === false && /owner/i.test(cashierRest.error || ''));
+
+    // ── Phase K — the Cloud Sync Foundation (the queue + the applier) ─────────
+    // The sync foundation was a service with NO channel (D151), so the web
+    // could neither drive nor prove it. Phase K's web parity added the EIGHT
+    // `sync:*` channels — the SAME handlers on both platforms (the worker
+    // bundles the real desktop ipc.ts), so the behaviour below is the desktop
+    // behaviour running on the Durable Object's SQLite.
+    console.log('== sync (Cloud Sync Foundation, Phase K) ==');
+    const syncOff = await rpcData(token1b, 'sync:enabled', []);
+    check('sync:enabled says the sync is off by default', syncOff.ok === true && syncOff.data?.enabled === false, JSON.stringify(syncOff.data ?? syncOff.error));
+    const syncStatusOff = await rpcData(token1b, 'sync:status', []);
+    check(
+      'sync:status is empty and off',
+      syncStatusOff.ok === true &&
+        syncStatusOff.data?.enabled === false &&
+        syncStatusOff.data?.pending === 0 &&
+        syncStatusOff.data?.applied === 0 &&
+        syncStatusOff.data?.queued_total === 0 &&
+        syncStatusOff.data?.clock_offset_ms === 0,
+      JSON.stringify(syncStatusOff.data ?? syncStatusOff.error)
+    );
+
+    // The permission surface: a cashier may read the flag but not manage the sync.
+    const cashierSyncStatus = await rpcData(cashierToken, 'sync:status', []);
+    check('sync owner gate: cashier refused', cashierSyncStatus.ok === false && /owner/i.test(cashierSyncStatus.error || ''), cashierSyncStatus.error || 'no error');
+    const cashierSyncEnabled = await rpcData(cashierToken, 'sync:enabled', []);
+    check('a cashier may still read sync:enabled', cashierSyncEnabled.ok === true && cashierSyncEnabled.data?.enabled === false, JSON.stringify(cashierSyncEnabled.data ?? cashierSyncEnabled.error));
+
+    // The owner switches it on.
+    const syncOn = await rpcData(token1b, 'sync:setEnabled', [true]);
+    check('sync:setEnabled turns it on', syncOn.ok === true && syncOn.data?.ok === true && syncOn.data?.enabled === true, JSON.stringify(syncOn.data ?? syncOn.error));
+
+    // The write path queues an operation (the product hook).
+    const syncProduct = await rpcData(token1b, 'inventory:create', [{
+      name: 'Sync Web Milk',
+      cost_price: 120,
+      sale_price: 150,
+      stock_qty: 20,
+      low_stock_threshold: 5,
+      units: [{ level: 0, name: 'Bottle', quantity_in_base_units: 1, is_base: true }],
+    }]);
+    check('the product is created', syncProduct.ok === true && syncProduct.data?.id > 0, JSON.stringify(syncProduct.data ?? syncProduct.error));
+    const syncPid = syncProduct.data?.id;
+
+    const syncPending = await rpcData(token1b, 'sync:pending', []);
+    check('the queue holds the operation', syncPending.ok === true && Array.isArray(syncPending.data) && syncPending.data.length === 1, JSON.stringify(syncPending.data ?? syncPending.error));
+    const syncOp = Array.isArray(syncPending.data) ? syncPending.data[0] : null;
+    check('the operation is the product', !!syncOp && syncOp.entity === 'product' && syncOp.entity_id === String(syncPid), syncOp ? `${syncOp.entity}/${syncOp.entity_id}` : 'no operation');
+    check('the payload carries the master fields', !!syncOp && syncOp.payload?.name === 'Sync Web Milk' && typeof syncOp.payload?.sync_uuid === 'string', JSON.stringify(syncOp?.payload ?? null));
+    check('the payload NEVER carries the stock', !!syncOp && syncOp.payload?.stock_qty === undefined, JSON.stringify(syncOp?.payload ?? null));
+    const syncStatus1 = await rpcData(token1b, 'sync:status', []);
+    check('the status counts the pending operation', syncStatus1.ok === true && syncStatus1.data?.pending === 1 && syncStatus1.data?.enabled === true, JSON.stringify(syncStatus1.data ?? syncStatus1.error));
+
+    // sync:record queues an entity; an unknown entity queues nothing.
+    const syncRecorded = await rpcData(token1b, 'sync:record', ['product', syncPid]);
+    check('sync:record queues the product', syncRecorded.ok === true && syncRecorded.data?.queued === true && !!syncRecorded.data?.op_id, JSON.stringify(syncRecorded.data ?? syncRecorded.error));
+    const syncUnknown = await rpcData(token1b, 'sync:record', ['not_an_entity', 1]);
+    check('sync:record refuses an unknown entity', syncUnknown.ok === true && syncUnknown.data?.queued === false && !!syncUnknown.data?.reason, JSON.stringify(syncUnknown.data ?? syncUnknown.error));
+
+    // sync:apply — the remote wins when it is newer, the stock never travels,
+    // and the same batch twice is idempotent.
+    const webOpId = uuidv7ish('web');
+    const webServerTime = new Date(Date.now() + 60_000).toISOString();
+    const inbound = [{
+      op_id: webOpId,
+      entity: 'product',
+      entity_id: String(syncPid),
+      op: 'upsert',
+      payload: { name: 'Synced On The Web', sale_price: 175, stock_qty: 999 },
+      server_time: webServerTime,
+    }];
+    const syncApplied = await rpcData(token1b, 'sync:apply', [inbound]);
+    check('the inbound operation is applied', syncApplied.ok === true && syncApplied.data?.applied === 1 && syncApplied.data?.failed === 0, JSON.stringify(syncApplied.data ?? syncApplied.error));
+    const syncedProduct = await rpcData(token1b, 'inventory:get', [syncPid]);
+    check('the remote name landed', syncedProduct.ok === true && syncedProduct.data?.name === 'Synced On The Web', JSON.stringify(syncedProduct.data ?? syncedProduct.error));
+    check('the STOCK was NOT taken from the sync', syncedProduct.ok === true && syncedProduct.data?.stock_qty === 20, JSON.stringify(syncedProduct.data ?? syncedProduct.error));
+    const syncAgain = await rpcData(token1b, 'sync:apply', [inbound]);
+    check('the same batch twice is idempotent', syncAgain.ok === true && syncAgain.data?.applied === 0 && syncAgain.data?.skipped === 1, JSON.stringify(syncAgain.data ?? syncAgain.error));
+
+    // sync:markSent empties the queue but keeps the ledger.
+    const toSend = await rpcData(token1b, 'sync:pending', []);
+    const sendOpId = Array.isArray(toSend.data) && toSend.data[0] ? toSend.data[0].op_id : '';
+    const syncSent = await rpcData(token1b, 'sync:markSent', [[sendOpId], webServerTime]);
+    check('the sent operation leaves the queue', syncSent.ok === true && syncSent.data === 1, JSON.stringify(syncSent.data ?? syncSent.error));
+
+    // The clock offset.
+    const syncOffset = await rpcData(token1b, 'sync:setClockOffset', [5000]);
+    check('the clock offset is stored', syncOffset.ok === true && syncOffset.data?.offset_ms === 5000, JSON.stringify(syncOffset.data ?? syncOffset.error));
+    const syncStatus2 = await rpcData(token1b, 'sync:status', []);
+    check('the status reports the clock offset', syncStatus2.ok === true && syncStatus2.data?.clock_offset_ms === 5000, JSON.stringify(syncStatus2.data ?? syncStatus2.error));
+
+    // The safe half: with the switch off nothing is queued and the applier refuses.
+    const syncOffAgain = await rpcData(token1b, 'sync:setEnabled', [false]);
+    check('the owner switches it off', syncOffAgain.ok === true && syncOffAgain.data?.enabled === false, JSON.stringify(syncOffAgain.data ?? syncOffAgain.error));
+    const pendingBefore = (await rpcData(token1b, 'sync:status', [])).data?.pending;
+    await rpcData(token1b, 'inventory:create', [{
+      name: 'Sync Web Tea',
+      cost_price: 80,
+      sale_price: 100,
+      stock_qty: 5,
+      units: [{ level: 0, name: 'Packet', quantity_in_base_units: 1, is_base: true }],
+    }]);
+    const pendingAfter = (await rpcData(token1b, 'sync:status', [])).data?.pending;
+    check('nothing is queued while the sync is off', pendingAfter === pendingBefore, `${pendingBefore} -> ${pendingAfter}`);
+    const syncRefused = await rpcData(token1b, 'sync:apply', [inbound]);
+    check(
+      'the applier refuses the whole batch while the sync is off',
+      syncRefused.ok === true && syncRefused.data?.refused === true && syncRefused.data?.applied === 0 && syncRefused.data?.failed === 1,
+      JSON.stringify(syncRefused.data ?? syncRefused.error)
+    );
+
     check('audits:list is array', Array.isArray((await rpcData(token1b, 'audits:list', [])).data));
     check('promotions:list is array', Array.isArray((await rpcData(token1b, 'promotions:list', [])).data));
     check('shifts:list is array', Array.isArray((await rpcData(token1b, 'shifts:list', [])).data));

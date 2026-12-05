@@ -199,7 +199,11 @@ test('the whole channel count is what it was (the contract has not moved)', () =
   // 535 → 542: the custom Stock Adjustment page added its SEVEN channels
   // (stockAdjustment:list / listImports / adjust / previewImport / import /
   // saveTemplate / exportCsv).
-  assertEqual(allRegistrations().length, 542, 'the total number of registered IPC channels');
+  // 542 → 550: Phase K's web parity added the sync foundation's EIGHT channels
+  // (sync:enabled / status / pending / record / apply / markSent / setEnabled /
+  // setClockOffset). They are ADDITIVE — no existing channel was renamed or
+  // dropped (D172).
+  assertEqual(allRegistrations().length, 550, 'the total number of registered IPC channels');
 });
 
 test('the preload bridge calls the same restaurant channel names', () => {

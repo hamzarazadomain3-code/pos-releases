@@ -395,6 +395,7 @@ import { paymentInService } from './services/paymentIn';
  */
 import { handle } from './ipc/handle';
 import { registerRestaurantIpc } from './ipc/restaurant';
+import { registerSyncIpc } from './ipc/sync';
 
 export function registerIpcHandlers(): void {
   handle('inventory:list', (_e, search?: string, includeInactive?: boolean, categoryId?: number, stockStatus?: 'in_stock' | 'low_stock' | 'out_of_stock' | 'negative_stock', supplierId?: number, expiryFrom?: string, expiryTo?: string) =>
@@ -1288,6 +1289,7 @@ export function registerIpcHandlers(): void {
   // names are unchanged — they are the contract with the preload and the
   // renderer.
   registerRestaurantIpc();
+  registerSyncIpc();
 
   // ── Renderer crash logging (Phase F, D99) ───────────────────────────────
   // Deliberately NOT owner-gated: a crash on the login screen must still

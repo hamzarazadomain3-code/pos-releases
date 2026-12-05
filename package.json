@@ -86,6 +86,7 @@
     "test:restaurant": "npm run build:main && electron scripts/test_restaurant.cjs",
     "test:migration103": "node scripts/test_migration103.cjs",
     "test:sync": "npm run build:main && electron scripts/test_sync.cjs",
+    "test:syncIpc": "npm run build:main && electron scripts/test_syncIpc.cjs",
     "test:migration104": "node scripts/test_migration104.cjs",
     "set:version": "node scripts/set_version.cjs",
     "check:version": "node scripts/set_version.cjs --check",

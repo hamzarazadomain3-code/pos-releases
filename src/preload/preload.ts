@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { PosBridge, PrintSaleOptions, PrintPreviewLabels, BackupSchedule, CurrencyInput, CurrencySettings, ExchangeRateInput } from '../shared/types';
+import type { PosBridge, PrintSaleOptions, PrintPreviewLabels, BackupSchedule, CurrencyInput, CurrencySettings, ExchangeRateInput, SyncOperation } from '../shared/types';
 
 // The browser build substitutes a shim for the `electron` module
 // (cloud/web/electron-browser.ts). It tags its ipcRenderer object with
@@ -445,6 +445,18 @@ const bridge: PosBridge = {
     updateKotTemplate: (id: number, input: { name?: string; printer_key?: string; copies?: number; header_text?: string; footer_text?: string; show_modifiers?: 0 | 1; show_qty?: 0 | 1; show_table?: 0 | 1; show_time?: 0 | 1 }) => ipcRenderer.invoke('restaurant:kot:update', id, input),
     deleteKotTemplate: (id: number) => ipcRenderer.invoke('restaurant:kot:delete', id),
     printKot: (orderId: number, templateId?: number) => ipcRenderer.invoke('restaurant:kot:print', orderId, templateId),
+  },
+
+  /** Phase K — the cloud sync foundation (the queue + the applier, OFF by default). */
+  sync: {
+    enabled: () => ipcRenderer.invoke('sync:enabled'),
+    status: () => ipcRenderer.invoke('sync:status'),
+    pending: (limit?: number) => ipcRenderer.invoke('sync:pending', limit),
+    record: (entity: string, id: number, op?: 'upsert' | 'delete') => ipcRenderer.invoke('sync:record', entity, id, op),
+    apply: (operations: SyncOperation[]) => ipcRenderer.invoke('sync:apply', operations),
+    markSent: (opIds: string[], serverTime?: string | null) => ipcRenderer.invoke('sync:markSent', opIds, serverTime),
+    setEnabled: (enabled: boolean) => ipcRenderer.invoke('sync:setEnabled', enabled),
+    setClockOffset: (offsetMs: number) => ipcRenderer.invoke('sync:setClockOffset', offsetMs),
   },
 
   /** Renderer crashes reach the rotating app log (Phase F, D99). */

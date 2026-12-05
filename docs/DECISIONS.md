@@ -1500,3 +1500,45 @@ screen. The permanent guards now assert the RESULT, not the key event:
 `test:keyboard` presses Ctrl+J on Billing and requires `.assistant-panel` to
 open and close again; the web smoke does the same with Ctrl+Alt+J. "The event
 was consumed" is not evidence that the advertised action happened.
+
+### D172 - The sync foundation gets an IPC surface (EIGHT additive channels)
+Phase K shipped the cloud sync as a **service with no channel at all** (D151):
+no IPC, no screen, no user-facing text, "so there is no permission surface to
+get wrong". That was the right call for a foundation that no user could reach -
+but it made the **web parity** impossible to prove: the Worker bundles the
+real desktop code, so the foundation was already running on the Durable
+Object's SQLite, yet there was no surface through which the web app could
+drive it or a test could observe the queue. "It bundles" is not "it works".
+
+**Decision:** the foundation gets a small, explicit surface -
+`sync:enabled`, `sync:status`, `sync:pending`, `sync:record`, `sync:apply`,
+`sync:markSent`, `sync:setEnabled`, `sync:setClockOffset` - in its own feature
+folder (`src/main/ipc/sync.ts`, the Phase L pattern), bridged by the preload
+and typed once in `src/shared/types.ts`. The handlers call the **existing**
+service functions; no sync logic was written a second time, and the service
+contract (`syncStatus()`, `applySync()`, ...) is untouched.
+
+**The channels are ADDITIVE.** No existing channel was renamed or dropped, so
+the pinned count in `scripts/test_ipcFeatureFolders.cjs` moves **542 -> 550**
+and the guard's comment records why. The guard's other rules still hold: one
+`handle` helper, no channel registered twice, and the preload calls nothing
+the main process does not register.
+
+**No screen.** The surface is for the sync CLIENT (the thing that will push
+the queue and pull the peer's batch) and for the tests; the owner still has no
+sync page, so this phase adds **no user-facing text** and therefore no
+Urdu. The switch (`sync_enabled`) was already in `admin_settings` since
+migration 104 and is now written through the app's ONE settings bridge
+(`setAdminSetting`), never through a second path.
+
+### D173 - The sync's management calls are OWNER-gated; only the flag is public
+`roles.ts` is a ladder (cashier < manager < owner) and the owner IS the admin
+of this app. The sync decides what leaves the shop and what is written INTO
+it, so its management calls are **owner-only** - the same line the restaurant,
+the HR and the backup writes draw. A cashier is refused, and so is a manager:
+the queue is shop-wide infrastructure, not a till-level setting.
+
+`sync:enabled` is the one exception: a read-only flag every signed-in user may
+see (exactly like `restaurant:enabled`), so the renderer can grey the feature
+out without asking the owner for anything.
+

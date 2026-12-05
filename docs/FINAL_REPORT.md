@@ -36,7 +36,7 @@
 | **H** | E-Receipt, WhatsApp PDF, Invoice Verify QR, Customer Display | `8e1564c` + gap closure | **DONE** | `101_e_receipt_qr_customer_display` | `test:qrCustomerDisplay` (22), `test:migrationsFHI` (migration 101), local QR on receipts, Billing wiring | 136 suites, 0 failed |
 | **I** | Multi-Currency (behind a setting, OFF by default) | `55ab114` + gap closure | **DONE** | `102_multi_currency` | `test:currency` (26), `test:migrationsFHI` (migration 102), corrected maths, Settings currency card | 136 suites, 0 failed |
 | **J** | Restaurant Module (behind a feature toggle, OFF by default) | `39e2841` | **DONE** | `103_restaurant` | `test:restaurant` (104), `test:migration103` (10) | 136 suites, 0 failed |
-| **K** | Cloud Sync Foundation (design + safe foundation, OFF by default) | `7dbe788` | **DONE** | `104_sync_log` | `test:sync` (72), `test:migration104` (7) | 136 suites, 0 failed |
+| **K** | Cloud Sync Foundation (design + safe foundation, OFF by default) | `7dbe788` + web gap closure | **DONE** (web gap closed 2026-12-05) | `104_sync_log` | `test:sync` (72), `test:syncIpc` (56), `test:migration104` (7) | the web gap closure ran the full battery + the cloud pack (215/215) + the web smoke |
 | **L** | Technical Debt (version source of truth, the first feature folder, the first Billing extraction) | `ddff306` + gap closure | **DONE** | — | `test:versionSource` (10/10), `test:billingHistoryFilters` (10), `test:ipcFeatureFolders` (10) | 136 suites, 0 failed |
 
 ### The final battery (after gap closure)
@@ -273,7 +273,7 @@ it**, and the rotation in the table above is what actually protects the shop.
 | Switch | Where | What turning it on does |
 |--------|-------|--------------------------|
 | `restaurant` (feature toggle) | **Admin → Features** | Shows the restaurant module (tables, orders, KOT, split/merge) |
-| `sync_enabled` | **No UI — `admin_settings` only** | Starts the **foundation**'s queue (there is no server yet — it only queues locally) |
+| `sync_enabled` | **No UI — `admin_settings` only** (the owner-gated `sync:setEnabled` channel can write it, but no screen calls it) | Starts the **foundation**'s queue (there is no server yet — it only queues locally) |
 | `enable_multi_currency` | **No UI — `admin_settings` only** | Enables the currency/rates tables; the till still bills in the base currency and there is no renderer path |
 | `enable_customer_display` / `qr_verify_base_url` | **No UI — `admin_settings` only** | Enables the display/QR services; there is no renderer caller and no Settings control |
 
@@ -396,15 +396,15 @@ This run verified a great deal, and this section is the honest inverse.
 | Phase B — Smart Reorder | ✅ DONE (gaps closed 2026-12-05) | ✅ DONE | Desktop: renderer suite 68/68 + service suite 80/80. Web: the smoke asserts the page mounts, the real service answers over `/api/rpc` and the Durable Object carries the Phase B settings; the both-engine schema comparison covers migration 106 |
 | Custom — Stock Adjustment (renderer) | ✅ DONE (suite written 2026-12-05) | ✅ SAME RENDERER | `scripts/test_stock_adjustment_ui.cjs` 53/53 in the real renderer — the same bundle the web app serves |
 | Phase C — Keyboard-First Billing | ✅ DONE | ✅ DONE (web gap closed 2026-12-05) | The web serves browser-safe defaults from the ONE registry map (`BROWSER_SAFE_KEYS`): new bill Ctrl+Alt+N, held Ctrl+Alt+H, add product Ctrl+Alt+P, save+print Ctrl+Alt+Shift+S, reports Ctrl+Alt+R, logout Ctrl+Alt+Shift+L, assistant Ctrl+Alt+J, close shift Ctrl+Alt+Shift+C, page New modals (Ctrl+N) Ctrl+Alt+Shift+N. Desktop: test:keyboard 96/96. Web: smoke asserts platform `web`, served bindings, footer hints, consumed chords (Ctrl+Alt+N, Ctrl+Alt+Shift+S, non-Latin, Ctrl+Alt+J panel opens/closes), plain F5 NOT consumed, `Ctrl+Alt+Shift+N` → Add Product modal. Cloud tests 142/142, schema parity OK. |
-| Phase D — Automatic Backup | ✅ DONE WITH GAPS | ⚠️ GAP | Desktop: file dialog/USB; Web: no R2 integration, file dialog shimmed to no-op |
-| Phase E — Dashboard Upgrade | ✅ DONE WITH GAPS | ❌ NOT TESTED | IPC works; no cloud test for range buttons/branch selector |
-| Phase F — HR-Lite | ✅ DONE | ❌ NOT TESTED | All `hr:*` IPC on web; payslip via print-bridge; no cloud test |
-| Phase G — Themes, Dark Mode | ✅ DONE | ❌ NOT TESTED | CSS tokens + ThemeContext work; no cloud test for toggles |
-| Phase H — E-Receipt / QR / Customer Display | ✅ DONE | ⚠️ GAP | QR: ✅; PDF: print-bridge ✅; WhatsApp: 🚫 "needs Windows app"; Customer Display: 🚫 `/app/display` not implemented |
-| Phase I — Multi-Currency | ✅ DONE | ❌ NOT TESTED | All `currency:*` IPC on web; no cloud test |
-| Phase J — Restaurant Module | ✅ DONE | ❌ NOT TESTED | All `restaurant:*` IPC on web; KOT via print-bridge; no cloud test |
-| Phase K — Cloud Sync Foundation | ✅ DONE | ❌ NOT TESTED | Foundation only (no live sync); `sync:*` IPC on web; no cloud test |
-| Phase L — Technical Debt | ✅ DONE | ❌ NOT TESTED | Version source, IPC folders, Billing extraction — all shared code |
+| Phase D — Automatic Backup | ✅ DONE WITH GAPS | ✅ DONE (different format) | Desktop: binary `.db` / AES-256-GCM `.enc`, USB + cloud mirrors, retention, scheduler. Web: the owner downloads/uploads a **SQL text dump** (`.sql`) through a Blob — the browser has no file dialog and no R2. **Cross-format restore is NOT supported** (a `.db` cannot be restored on the web, and a `.sql` cannot be restored on the desktop). Web restore is owner-only. `test:backupHealth` 73/73; the cloud pack covers the web dump/restore path. |
+| Phase E — Dashboard Upgrade | ✅ DONE WITH GAPS | ✅ DONE | The range buttons, the branch selector and the metric cards run over the same `dashboard:metrics` service on both platforms. Desktop suite + **9 new cloud assertions** (cloud 151/151 at the time). |
+| Phase F — HR-Lite | ✅ DONE | ✅ DONE | Every `hr:*` channel answers on the web over the same service code. Desktop suite + **20 new cloud assertions** (cloud 171/171 at the time). The payslip still goes through the print bridge on the web (`window.print()`). |
+| Phase G — Themes, Dark Mode | ✅ DONE | ✅ DONE | The tokens and the ThemeContext are the same code; the **web smoke asserts the served document** (`data-theme`, `data-density`, `data-high-contrast`) so the browser cannot drift from the desktop. |
+| Phase H — E-Receipt / QR / Customer Display | ✅ DONE | ✅ DONE (the display route shipped) | QR + the PDF go through the print bridge on the web. WhatsApp is **NOT POSSIBLE** on the web (the browser cannot link a WhatsApp session) — the shipped fallback is the bilingual "needs the Windows app" notice, asserted by the smoke. The customer display is a **separate page** at `/app/display/` (trailing slash!) that polls `customer-display:getState`; the state is persisted in `settings` on both platforms. |
+| Phase I — Multi-Currency | ✅ DONE | ✅ DONE | Every `currency:*` channel answers on the web; the ONE money helper and the ONE currency setting are shared. Desktop suite + **15 new cloud assertions** (cloud 181/181 at the time). |
+| Phase J — Restaurant Module | ✅ DONE | ✅ DONE | All 19 `restaurant:*` channels work on the web through the normal RPC dispatch — no shim, no second implementation. **13 new cloud assertions** (cloud 192/192): the feature toggle, the tables, the orders (create → addItem → get → items → updateStatus) and the KOT templates, plus the owner gate (a cashier is refused). |
+| Phase K — Cloud Sync Foundation | ✅ DONE | ✅ DONE | The foundation itself was already in the Worker (same service code, same DO SQLite), but it had **no channel at all** (D151), so the web could neither drive nor prove it. Phase K's web parity added the **EIGHT additive `sync:*` channels** (D172) — the same handlers on both platforms — owner-gated, with `sync:enabled` public (D173). New desktop suite `test:syncIpc` **56/56** (the queue, the applier, the idempotency, the stock-never-travels rule, the permission surface) and **23 new cloud assertions** (cloud 215/215). No live sync yet: there is still no server client, no scheduler and no authentication. |
+| Phase L — Technical Debt | ✅ DONE | ✅ SAME SHARED CODE | The version source, the IPC feature folders and the Billing extraction are all in the code **both** builds share — the Worker bundles the real `src/main/ipc.ts` (proved by the 215 cloud assertions) and the cloud pack already asserts `app:get-version` equals the package version. No separate cloud suite was needed; the Phase L guards (`test:ipcFeatureFolders`, `test:versionSource`) are source-level desktop guards. |
 | **Custom: Customer Auto-Reset** | ✅ DONE | ✅ DONE | Same renderer code |
 | **Custom: Stock Adjustment** | ✅ DONE | ✅ DONE | Same renderer + shared rule book |
 
@@ -413,23 +413,24 @@ This run verified a great deal, and this section is the honest inverse.
 | Capability | Desktop | Web | Fallback / Status |
 |------------|---------|-----|-------------------|
 | Printing | Electron hidden window → printer | `print-bridge.ts` returns HTML → `window.print()` | ✅ Works; same document builders |
-| File dialog (backup/restore) | `dialog.showOpenDialog` / `showSaveDialog` | Shimmed to no-op | 🚫 NOT POSSIBLE — needs R2 or Blob download |
-| WhatsApp | `whatsapp-web.js` headless session | Shimmed inert | 🚫 NOT POSSIBLE — shows "needs Windows app" |
-| Customer Display | Second `BrowserWindow` | `/app/display` route | 🚫 NOT POSSIBLE — route not implemented |
+| File dialog (backup/restore) | `dialog.showOpenDialog` / `showSaveDialog` | A Blob download / an `<input type=file>` upload | ✅ **Shipped (Phase D)** — the web backup is a **SQL text dump**, not the binary `.db`; the two formats are not interchangeable |
+| WhatsApp | `whatsapp-web.js` headless session | Shimmed inert | 🚫 NOT POSSIBLE — the browser cannot link a WhatsApp session; the shipped fallback is the bilingual "needs the Windows app" notice |
+| Customer Display | Second `BrowserWindow` | `/app/display/` (a separate page that polls the state) | ✅ **Shipped (Phase H)** — note the **trailing slash**; `/app/display` (no slash) is a 404 |
 | Auto-updater | `electron-updater` (NSIS + GitHub) | N/A | 🚫 NOT POSSIBLE — desktop only |
 | Keyboard shortcuts | All keys available (test:keyboard 96/96) | Browser-reserved origins are translated (F5→Ctrl+Alt+N, F12→Ctrl+Alt+H, Ctrl+R→Ctrl+Alt+R, Ctrl+Shift+S→Ctrl+Alt+Shift+S, …) by the shared `BROWSER_SAFE_KEYS` map; owner bindings and disabled rows are respected; web smoke asserts consumed chords + panel result (D171) | ✅ DONE (Phase C gap closure, D167–D171) |
 | Scheduled backup | Node `setInterval` + `app.on('quit')` | Durable Object alarm | 🚫 NOT POSSIBLE — not implemented |
 | Local SQLite | `better-sqlite3` | Durable Object SQLite (DO) | ✅ Same migrations; `sqlite-compat.ts` shims differences |
+| Cloud sync | The queue + the applier, behind `sync_enabled = false` | The **same** service code on the DO's SQLite, now reachable through the same eight `sync:*` channels (D172) | ✅ DONE for the foundation — 🚫 NOT POSSIBLE yet for a **live** sync (no server client, no scheduler, no authentication) |
 
 ### Test Coverage Gap
 
 | Test Suite | Desktop | Web (Cloud) |
 |------------|---------|-------------|
-| Full `test:*` battery (Phase C) | **138/141 passed** (3 pre-existing perf failures in `test:dashboardMetrics`; 2026-12-05) | N/A |
-| `cloud/scripts/run-tests.mjs` | N/A | **142/142 pass** (foundation + the **both-engine schema comparison**) |
-| `cloud/scripts/run-web-smoke.mjs` | N/A | **PASS** — 25 pages toured, the Reorder page asserted (mount + RPC + DO settings), billing footer ready, shortcuts consumed |
-| Phase-specific cloud tests | N/A | **Phase B + Phase C + the custom features** — D–L still have no dedicated cloud test; Phase C now has explicit web smoke assertions for the served bindings, the footer and the consumed chords |
-| Permanent desktop guards added in this run | `test:reorderUi` (68/68), `test:stockAdjustmentUi` (53/53), `test:i18nParity` (10/10) | The web app serves the **same** renderer bundle the desktop suites drive, so both guards cover the web path too |
+| Full `test:*` battery (Phase K) | **139/142 passed** — three failures, every one of them **passing when re-run on its own**: `test:recovery:ui` and `test:assistantNvidia` hit the runner's 300 s timeout on the loaded box, `test:dashboardMetrics` missed its timing thresholds under load (standalone: 125/125, 214 ms vs the 300 ms threshold). No suite failed on an assertion. | N/A |
+| `cloud/scripts/run-tests.mjs` | N/A | **215/215 pass** (the foundation + the **both-engine schema comparison** + the Phase B→K feature assertions) |
+| `cloud/scripts/run-web-smoke.mjs` | N/A | **PASS** — 25 pages toured, the Reorder page asserted (mount + RPC + DO settings), the theme/density/contrast attributes asserted, the Billing footer ready, the shortcuts consumed, the **sync foundation's channels answered from the browser** |
+| Phase-specific cloud tests | N/A | **Phases B → K** — every phase from B to K now has cloud assertions (the reorder settings, the dashboard metrics, the HR surface, the currency surface, the restaurant module, the sync foundation). Phase G is proven by the web smoke (the served document), and Phase L is shared code the cloud pack already exercises. |
+| Permanent desktop guards added in this run | `test:reorderUi` (68/68), `test:stockAdjustmentUi` (53/53), `test:i18nParity` (10/10), `test:syncIpc` (56/56) | The web app serves the **same** renderer bundle the desktop suites drive, so both guards cover the web path too |
 
 ---
 
@@ -573,6 +574,77 @@ smoke **PASS** — `platform: web`, served `save_print=Ctrl+Alt+Shift+S` /
 
 ---
 
+## 14. Phase K — the web gap closure (2026-12-05)
+
+**The gap.** Phase K shipped the cloud sync foundation as a **service with no
+IPC channel at all** (D151). That was the right call for a feature no user
+could reach — but it also meant the **web app could neither drive nor prove
+the foundation**. The Worker bundles the real desktop code, so the queue and
+the applier were already running on the Durable Object's SQLite, yet there
+was no surface through which a browser (or a test) could touch them. "It
+bundles" is not "it works", and the parity table had to say **NOT TESTED** for
+Phase K.
+
+**The fix (D172/D173).** The foundation gets a small, explicit surface — the
+**EIGHT** `sync:*` channels — in its own feature folder (`src/main/ipc/sync.ts`,
+the Phase L pattern), bridged by the preload and typed once in
+`src/shared/types.ts`:
+
+| Channel | Who | What |
+|---------|-----|------|
+| `sync:enabled` | every signed-in user | the switch (read-only) |
+| `sync:status` | owner | the counters (pending / applied / queued) + the clock offset |
+| `sync:pending` | owner | the queued operations, oldest first |
+| `sync:record` | owner | queue one entity's current state |
+| `sync:apply` | owner | apply an inbound batch (idempotent + atomic) |
+| `sync:markSent` | owner | the sent operations leave the queue |
+| `sync:setEnabled` | owner | the switch itself |
+| `sync:setClockOffset` | owner | the clock offset (ms) |
+
+The handlers call the **existing** service functions — no sync logic was
+written a second time and the service contract is untouched. The management
+calls are **owner-gated** (a cashier **and** a manager are refused); only
+`sync:enabled` is public. The channels are **additive**, so the pinned IPC
+count moves **542 → 550** and the guard's comment records why. There is
+**still no sync screen**, so this slice adds no user-facing text and no Urdu.
+
+**The evidence:**
+
+| Check | Result |
+|-------|--------|
+| `npm run test:syncIpc` (NEW — the real handlers through the real preload) | **56/56 PASS** |
+| `npm run test:sync` (the original Phase K suite) | **72/72 PASS** |
+| `npm run test:migration104` | **7/7 PASS** |
+| `npm run test:ipcFeatureFolders` | **10/10 PASS** (count 550) |
+| `npm run test:cloudShim` | **15/15 PASS** (the Worker still bundles with the new folder) |
+| `npm run typecheck` | **PASS** (main + renderer) |
+| `cloud/npm test` | **215/215 PASS** (23 new sync assertions) |
+| `cloud/npm run smoke:web` | **PASS** — the browser answered `sync:enabled` → `{"enabled":false}` and `sync:status` → `{"enabled":false,"pending":0,"applied":0,"queued_total":0,"clock_offset_ms":0}` |
+| Full desktop battery | **139/142 passed** — three failures, every one of them **passing when re-run on its own**: `test:recovery:ui` and `test:assistantNvidia` hit the runner's 300 s timeout on the loaded box, `test:dashboardMetrics` missed its timing thresholds under load (standalone: 125/125, 214 ms vs the 300 ms threshold). No suite failed on an assertion. |
+| `npm run check:migrations` | **PASS** — no migration was added; a **copy** of the populated shop database migrates cleanly (106 migrations, 216 events, 207 sales, 0 sales without events, integrity ok, the original untouched) |
+
+The web assertions prove the whole chain on the **Durable Object's SQLite**:
+the switch is off by default (migration 104), the write path queues an
+operation, the payload carries the master fields and **never the stock**, the
+applier applies an inbound batch **idempotently**, the sent operation leaves
+the queue, the clock offset is stored — and with the switch off again nothing
+is queued and the applier **refuses the whole batch**.
+
+**Two leftovers were found and removed:** the Phase J cloud block still carried a
+`console.log('DEBUG restaurant:orders:items response: …')` line and the Phase I
+block still carried a `console.log('DEBUG currency:symbol response: …')` line,
+both from their debugging sessions. Both are gone, and the suite is green
+without them.
+
+**What this does NOT change.** The foundation is still a foundation: there is
+no live sync — no server client, no scheduler, no authentication, no clock
+handshake — and the sales, the stock movements, the udhaar ledger, the
+branches and the manual merge UI are still missing (§5 and
+`docs/PHASE_K_REPORT.md` §8.5). The sync is still **off by default** and a
+shop that never touches it still has an untouched database.
+
+---
+
 ## 10. Where to read more
 
 | Document | What it holds |
@@ -580,7 +652,7 @@ smoke **PASS** — `platform: web`, served `save_print=Ctrl+Alt+Shift+S` /
 | `docs/VERIFICATION_REPORT.md` | The independent 2026-12-03 re-check: the clean-HEAD battery, the missing tests/UI, the conversion/QR defects and the corrected matrix |
 | `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md` | Each phase's scope, the files, the real test results, the self-review and its gaps |
 | `docs/CUSTOM_FEATURES_REPORT.md` | The customer auto-reset + stock adjustment implementation details |
-| `docs/DECISIONS.md` | D1 → D170 — every ambiguous decision and why it was made that way |
+| `docs/DECISIONS.md` | D1 → D173 — every ambiguous decision and why it was made that way |
 | `docs/SYNC_DESIGN.md` | The cloud sync's design, its conflict rules and exactly what is still missing before a real sync can run |
 | `docs/PLAN.md`, `docs/PLAN.md`'s predecessors | The earlier planning work |
 | `AGENTS.md` | The agent guide — now with the version in step with `package.json` (`npm run check:version` keeps it that way) |

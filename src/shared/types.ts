@@ -2758,6 +2758,20 @@ export interface PosBridge {
     printKot: (orderId: number, templateId?: number) => Promise<{ ok: boolean; message?: string; html?: string }>;
   };
 
+  // ── Phase K — Cloud Sync Foundation (the queue + the applier, OFF by default) ──
+  // The switch (`sync_enabled`) is false until the owner turns it on; while it is
+  // off nothing is queued and `sync:apply` refuses the whole batch.
+  sync: {
+    enabled: () => Promise<{ enabled: boolean }>;
+    status: () => Promise<{ enabled: boolean; pending: number; applied: number; queued_total: number; clock_offset_ms: number }>;
+    pending: (limit?: number) => Promise<SyncOperation[]>;
+    record: (entity: string, id: number, op?: 'upsert' | 'delete') => Promise<{ queued: boolean; op_id?: string; reason?: string }>;
+    apply: (operations: SyncOperation[]) => Promise<SyncApplyResult>;
+    markSent: (opIds: string[], serverTime?: string | null) => Promise<number>;
+    setEnabled: (enabled: boolean) => Promise<{ ok: boolean; enabled: boolean }>;
+    setClockOffset: (offsetMs: number) => Promise<{ ok: boolean; offset_ms: number }>;
+  };
+
   /** Renderer crashes reach the rotating file log (Phase F, D99). */
   log: {
     rendererError: (message: string, stack?: string) => Promise<boolean>;
@@ -3910,5 +3924,30 @@ export interface SerialNumberRow {
   status: 'available' | 'sold' | 'returned' | 'damaged';
   sale_item_id?: number | null;
   created_at: string;
+}
+
+/**
+ * Phase K — one queued sync operation.
+ *
+ * `op_id` is the UUIDv7 idempotency key: an operation whose id is already in
+ * `sync_log` is skipped, so running the same batch twice changes nothing.
+ */
+export interface SyncOperation {
+  op_id: string;
+  entity: string;
+  entity_id: string;
+  op: 'upsert' | 'delete';
+  payload: Record<string, unknown> | null;
+  server_time?: string | null;
+}
+
+/** Phase K — what one `sync:apply` batch did. */
+export interface SyncApplyResult {
+  applied: number;
+  skipped: number;
+  failed: number;
+  errors: string[];
+  /** True when the whole batch was refused because the switch is off. */
+  refused?: boolean;
 }
 

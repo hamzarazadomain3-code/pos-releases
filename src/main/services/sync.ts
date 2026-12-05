@@ -3,6 +3,7 @@ import { getAdminSetting } from './admin';
 import { logActivity } from './activity';
 import { newUuid } from '../../shared/uuidv7';
 import { resolveConflict, type SyncStamp } from '../../shared/syncConflict';
+import type { SyncOperation, SyncApplyResult } from '../../shared/types';
 
 /**
  * The cloud sync foundation — Phase K.
@@ -27,29 +28,12 @@ export type SyncOp = 'upsert' | 'delete';
 /** The entities this phase knows how to apply. */
 export type SyncEntity = 'product' | 'customer' | 'purchase_order';
 
-export interface SyncOperation {
-  /** The UUIDv7 of the operation — the idempotency key. */
-  op_id: string;
-  entity: string;
-  entity_id: string;
-  op: SyncOp;
-  payload: Record<string, unknown> | null;
-  /** The server's timestamp — the time authority. */
-  server_time?: string | null;
-}
-
-export interface SyncApplyResult {
-  /** The operations that were written. */
-  applied: number;
-  /** The operations that were already applied (or that the local copy won). */
-  skipped: number;
-  /** The operations that were refused. */
-  failed: number;
-  /** Why they were refused. */
-  errors: string[];
-  /** True when the whole batch was refused because sync is switched off. */
-  refused?: boolean;
-}
+/**
+ * The operation + the result shapes live in `shared/types.ts` — ONE definition,
+ * so the renderer, the preload and this service can never disagree. They are
+ * re-exported here because this service is the feature's public surface.
+ */
+export type { SyncOperation, SyncApplyResult };
 
 /**
  * What the sync may write for each entity.
