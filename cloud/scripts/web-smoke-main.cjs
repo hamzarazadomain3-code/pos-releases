@@ -160,6 +160,33 @@ async function run() {
   }
   note('pages toured', toured);
 
+  // 5a. Phase B (Smart Reorder) on the web: the page must mount, the real
+  //     service must answer over /api/rpc and the Phase B settings (including
+  //     the migration-106 scope flags) must be there. The web app runs the
+  //     UNMODIFIED desktop page + preload, so this proves the whole chain:
+  //     renderer -> preload -> /api/rpc -> Durable Object -> real service.
+  await js(
+    `(() => { const b = Array.from(document.querySelectorAll('.sidebar-nav .nav-btn')).find(x => (x.dataset.label || '').toLowerCase().includes('reorder')); if (b) b.click(); return !!b; })()`
+  );
+  const reorderPageReady = await waitFor(
+    () => js(`(document.querySelector('.page-header h1')?.innerText || '').toLowerCase().includes('reorder')`),
+    20000,
+    'the Reorder page to mount'
+  );
+  note('reorder page mounted', reorderPageReady);
+  const reorderRows = await js(
+    `window.api.reorder.list({ limit: 50 }).then(x => JSON.stringify({ isArray: Array.isArray(x), n: Array.isArray(x) ? x.length : -1 })).catch(e => 'ERR:' + e.message)`
+  );
+  note('reorder:list', reorderRows);
+  const reorderSettings = await js(
+    `window.api.reorder.settings().then(s => JSON.stringify(s)).catch(e => 'ERR:' + e.message)`
+  );
+  note('reorder:settings', reorderSettings);
+  const reorderTable = await js(
+    `JSON.stringify({ rows: document.querySelectorAll('.data-table tbody tr').length, empty: !!document.querySelector('.data-table tbody td[colspan]') })`
+  );
+  note('reorder table', reorderTable);
+
   // 5b. The web build must KNOW it is the web. WhatsApp is a Windows-app-only
   //     feature (it needs a headless WhatsApp Web session, which neither a
   //     browser nor a Worker can run), so the browser build hides the send row
@@ -248,6 +275,12 @@ async function run() {
   ok = ok && browserOnlyText === true && windowsAppText === true;
   ok = ok && desktopOnlyText === false;
   ok = ok && whatsappRowInBundle === false;
+  // Phase B on the web: the page mounts, the service answers, and migration 106
+  // (the optional branch / warehouse scope) is present in the Durable Object.
+  ok = ok && reorderPageReady === true;
+  ok = ok && /"isArray":true/.test(String(reorderRows));
+  ok = ok && /"scope_branch":false/.test(String(reorderSettings));
+  ok = ok && /"scope_warehouse":false/.test(String(reorderSettings));
   ok = ok && fatal.length === 0 && bootErrors.length === 0 && tdz.length === 0;
 
   if (fatal.length || bootErrors.length || tdz.length) {

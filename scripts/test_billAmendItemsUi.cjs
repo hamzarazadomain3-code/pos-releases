@@ -127,6 +127,31 @@ window.__a = {
   },
   exists: (sel) => !!document.querySelector(sel),
   count: (sel) => document.querySelectorAll(sel).length,
+  /*
+   * Find one bill in Sales History AND click it in the SAME synchronous step.
+   *
+   * The list is reloaded asynchronously: openHistory() clears the rows and
+   * fetches the new ones, so the OLD rows are in the DOM for exactly one
+   * render and then they are gone. A "wait until some row exists, then look
+   * for the invoice" pair can land in that gap and find NOTHING — which is
+   * the flake this replaces (it failed once under load with "the invoice
+   * INV-... is not in the history list" even though the bill was there).
+   * Find-and-click is atomic, so there is no gap to land in.
+   */
+  openHistoryInvoice: (invoiceNo) => {
+    const rows = Array.from(document.querySelectorAll('[data-testid="history-open-bill"]'));
+    for (const r of rows) {
+      const row = r.closest('tr') || r.closest('.history-row') || r.parentElement;
+      // textContent, not innerText: innerText is '' for a row that is not
+      // currently rendered, and a hidden row is still a real row.
+      const text = row ? (row.textContent || '') : '';
+      if (text.includes(invoiceNo)) {
+        r.click();
+        return true;
+      }
+    }
+    return false;
+  },
   modalText: () => {
     const modals = Array.from(document.querySelectorAll('.modal[role="dialog"]'));
     const m = modals[modals.length - 1];
@@ -187,24 +212,20 @@ async function signIn(username, password) {
  *
  * The history list is newest first, so "the first row" is NOT a stable way to
  * reach a given bill — the invoice number is.
+ *
+ * The find-and-click is ATOMIC (one `executeJavaScript`): the list reloads
+ * asynchronously and the previous rows disappear for one render, so a
+ * "wait for a row, then look for the invoice" pair can land in that gap and
+ * miss the bill. See `openHistoryInvoice` in the injected helpers.
  */
 async function openBillByInvoice(invoiceNo) {
   await js("window.__a.click('History')");
-  await waitUntil('window.__a.count(\'[data-testid="history-open-bill"]\') > 0', 'the sale rows in Sales History');
-  const opened = await js(`
-    (() => {
-      const rows = Array.from(document.querySelectorAll('[data-testid="history-open-bill"]'));
-      for (const r of rows) {
-        const row = r.closest('tr') || r.closest('.history-row') || r.parentElement;
-        if (row && row.innerText && row.innerText.includes(${JSON.stringify(invoiceNo)})) {
-          r.click();
-          return true;
-        }
-      }
-      return false;
-    })()
-  `);
-  if (opened !== true) throw new Error(`the invoice ${invoiceNo} is not in the history list`);
+  const opened = await waitUntil(
+    `window.__a.openHistoryInvoice(${JSON.stringify(invoiceNo)})`,
+    `the invoice ${invoiceNo} in Sales History`,
+    20000
+  );
+  if (!opened) throw new Error(`the invoice ${invoiceNo} is not in the history list`);
   await waitUntil('window.__a.hasModalTitled("Sale Detail")', 'the Sale Detail modal');
   await js('window.__a.clickSelector(\'[data-testid="amend-open"]\')');
   await waitUntil('window.__a.exists(\'[data-testid="amend-summary"]\')', 'the amend modal body');

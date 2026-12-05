@@ -31,7 +31,7 @@ const allItems = flatNavItems(SIDEBAR_GROUPS, allOpen);
 const total = navCount(allItems);
 
 section('The flat list');
-check('there are 27 reachable items', total === 27, `${total} items`);
+check('there are 28 reachable items', total === 28, `${total} items`);
 check('the first item is billing', allItems[0]?.route === 'billing');
 check('every item has a route', allItems.every((i) => typeof i.route === 'string' && i.route.length > 0));
 

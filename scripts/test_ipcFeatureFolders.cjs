@@ -196,7 +196,10 @@ test('the whole channel count is what it was (the contract has not moved)', () =
   // 538 before Phase L → 535 now: the FOUR duplicate customer-display
   // registrations were removed and the ONE missing `auth:verifyForUser`
   // handler was added. Every other channel is untouched.
-  assertEqual(allRegistrations().length, 535, 'the total number of registered IPC channels');
+  // 535 → 542: the custom Stock Adjustment page added its SEVEN channels
+  // (stockAdjustment:list / listImports / adjust / previewImport / import /
+  // saveTemplate / exportCsv).
+  assertEqual(allRegistrations().length, 542, 'the total number of registered IPC channels');
 });
 
 test('the preload bridge calls the same restaurant channel names', () => {

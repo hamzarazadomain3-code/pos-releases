@@ -14,7 +14,12 @@
 import { getDb } from '../db';
 import { getAdminSetting, setAdminSetting } from './admin';
 import { requirePurchasePermission } from './purchasePermission';
-import { createPurchaseOrder, RECEIVED_QTY_SQL, type PurchaseLineInput } from './purchases';
+import {
+  createPurchaseOrder,
+  currentBranchId,
+  RECEIVED_QTY_SQL,
+  type PurchaseLineInput,
+} from './purchases';
 import { computeReorder } from '../../shared/reorderMath';
 import type {
   ReorderCreateResult,
@@ -28,6 +33,8 @@ const SETTING_KEYS: Record<keyof ReorderSettings, string> = {
   safety_days: 'reorder_safety_days',
   cover_days: 'reorder_cover_days',
   default_lead_days: 'reorder_default_lead_days',
+  scope_branch: 'reorder_scope_branch',
+  scope_warehouse: 'reorder_scope_warehouse',
 };
 
 const SETTING_RANGE: Record<keyof ReorderSettings, [number, number]> = {
@@ -35,6 +42,8 @@ const SETTING_RANGE: Record<keyof ReorderSettings, [number, number]> = {
   safety_days: [0, 365],
   cover_days: [0, 365],
   default_lead_days: [0, 365],
+  scope_branch: [0, 1],
+  scope_warehouse: [0, 1],
 };
 
 function readIntSetting(key: keyof ReorderSettings, fallback: number): number {
@@ -52,6 +61,11 @@ export function getReorderSettings(): ReorderSettings {
     safety_days: readIntSetting('safety_days', 7),
     cover_days: readIntSetting('cover_days', 14),
     default_lead_days: readIntSetting('default_lead_days', 7),
+    // OFF by default: the suggestions stay shop-wide, exactly like the
+    // purchase-order list. A multi-branch shop can turn it on.
+    scope_branch: readIntSetting('scope_branch', 0) === 1,
+    // OFF by default: the stock is the shop-wide rollup (`products.stock_qty`).
+    scope_warehouse: readIntSetting('scope_warehouse', 0) === 1,
   };
 }
 
@@ -69,6 +83,18 @@ export function setReorderSettings(patch: Partial<ReorderSettings>): ReorderSett
     setAdminSetting(SETTING_KEYS[key], String(value));
   }
   return getReorderSettings();
+}
+
+/**
+ * The branch the suggestions are scoped to, or null for the whole shop.
+ *
+ * The scope only happens when the owner turned the setting ON **and** a
+ * branch is selected. A shop with one branch (or a shop that never picked a
+ * branch) therefore keeps the shop-wide numbers it has today.
+ */
+export function reorderScopeBranchId(settings = getReorderSettings()): number | null {
+  if (!settings.scope_branch) return null;
+  return currentBranchId();
 }
 
 function startOfTodayMs(): number {
@@ -132,12 +158,37 @@ export function listReorderSuggestions(opts: ReorderListOptions = {}): ReorderSu
     365,
     Math.max(1, Math.round(Number(opts.windowDays ?? settings.window_days)) || settings.window_days)
   );
+  // The branch scope (opt-in): null = the whole shop.
+  const scopeBranchId = reorderScopeBranchId(settings);
+  // The warehouse scope (opt-in): null = the shop-wide stock rollup.
+  const scopeWarehouseId =
+    settings.scope_warehouse && Number(opts.warehouseId ?? 0) > 0 ? Number(opts.warehouseId) : null;
+
+  /**
+   * The stock figure the formula runs on.
+   *
+   * Without a warehouse scope this is `products.stock_qty` — the rollup the
+   * whole app uses. With a warehouse scope it is THAT warehouse's own stock.
+   *
+   * A product that is not warehouse-managed at all (it has no
+   * `product_warehouse_stock` row for ANY warehouse) keeps its normal stock:
+   * reading 0 for it would tell the owner to order a product that is plainly
+   * on the shelf. A product that IS warehouse-managed but sits in another
+   * warehouse really has 0 here.
+   */
+  const stockSql = scopeWarehouseId
+    ? `COALESCE(
+         (SELECT pws.qty FROM product_warehouse_stock pws
+           WHERE pws.product_id = p.id AND pws.warehouse_id = ?),
+         CASE WHEN EXISTS (SELECT 1 FROM product_warehouse_stock x WHERE x.product_id = p.id)
+              THEN 0 ELSE COALESCE(p.stock_qty, 0) END)`
+    : 'COALESCE(p.stock_qty, 0)';
 
   const products = db
     .prepare(
       `SELECT p.id AS product_id, p.name, p.sku, p.barcode,
               p.category_id, c.name AS category_name,
-              COALESCE(p.stock_qty, 0) AS stock_qty,
+              ${stockSql} AS stock_qty,
               COALESCE(p.min_stock_level, 0) AS min_stock_level,
               p.reorder_qty,
               COALESCE(p.cost_price, 0) AS cost_price,
@@ -154,7 +205,7 @@ export function listReorderSuggestions(opts: ReorderListOptions = {}): ReorderSu
        WHERE COALESCE(p.active, 1) = 1 AND COALESCE(p.is_test, 0) = 0
        ORDER BY p.name COLLATE NOCASE`
     )
-    .all() as unknown as ProductRow[];
+    .all(...(scopeWarehouseId ? [scopeWarehouseId] : [])) as unknown as ProductRow[];
 
   const soldRows = db
     .prepare(
@@ -162,9 +213,13 @@ export function listReorderSuggestions(opts: ReorderListOptions = {}): ReorderSu
        FROM sale_items si
        JOIN sales sa ON sa.id = si.sale_id
        WHERE sa.status = 'completed' AND sa.created_at >= datetime('now', ?)
+         AND (? IS NULL OR sa.branch_id = ?)
        GROUP BY si.product_id`
     )
-    .all(`-${windowDays} days`) as unknown as { product_id: number; qty: number }[];
+    .all(`-${windowDays} days`, scopeBranchId, scopeBranchId) as unknown as {
+    product_id: number;
+    qty: number;
+  }[];
   const sold = new Map<number, number>(
     soldRows.map((r) => [Number(r.product_id), Number(r.qty) || 0])
   );
@@ -176,9 +231,10 @@ export function listReorderSuggestions(opts: ReorderListOptions = {}): ReorderSu
        FROM purchase_items i
        JOIN purchase_orders o ON o.id = i.purchase_order_id
        WHERE o.status IN ('pending', 'ordered', 'draft', 'partial')
+         AND (? IS NULL OR o.branch_id = ?)
        GROUP BY i.product_id`
     )
-    .all() as unknown as { product_id: number; qty: number }[];
+    .all(scopeBranchId, scopeBranchId) as unknown as { product_id: number; qty: number }[];
   const onOrder = new Map<number, number>(
     onOrderRows.map((r) => [Number(r.product_id), Math.max(0, Number(r.qty) || 0)])
   );

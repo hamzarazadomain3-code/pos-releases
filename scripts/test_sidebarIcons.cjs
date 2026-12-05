@@ -43,7 +43,7 @@ const ALLOWED_TAGS = ['path', 'rect', 'circle', 'line', 'polyline', 'polygon', '
 console.log('=== test_sidebarIcons (item 5) ===');
 
 section('The menu and the icon set');
-check('the menu has 27 pages', SIDEBAR_ITEMS.length === 27, `${SIDEBAR_ITEMS.length} pages`);
+check('the menu has 28 pages', SIDEBAR_ITEMS.length === 28, `${SIDEBAR_ITEMS.length} pages`);
 check(
   'every page asks for an icon that exists',
   SIDEBAR_ITEMS.every((item) => Array.isArray(SIDEBAR_ICON_SHAPES[item.iconId])),

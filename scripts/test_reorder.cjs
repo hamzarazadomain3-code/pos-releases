@@ -284,7 +284,157 @@ async function run() {
   auth.setSessionUser(1);
   check('the owner can list again', reorder.listReorderSuggestions({ limit: 1 }).length === 1);
 
-  section('6 - migration 096 upgrades a populated pre-096 database');
+  section('6 - the optional branch scope (Phase B, gap 2)');
+
+  const branches = require('../dist/main/services/branches.js');
+  const second = branches.createBranch({ name: 'Second Branch' });
+  const secondId = Number(second.id);
+  check('a second branch exists', secondId > 0, `branch #${secondId}`);
+
+  // A product whose demand is split over the two branches.
+  const split = addProduct('Split Demand', 10, 0, supplierA, null);
+  const addBranchSale = (productId, qty, branchId) => {
+    const id = Number(
+      db
+        .prepare(
+          `INSERT INTO sales
+             (invoice_no, user_id, subtotal, tax_amount, discount_amount, total_amount, status, branch_id, created_at)
+           VALUES (?, 1, ?, 0, 0, ?, 'completed', ?, datetime('now'))`
+        )
+        .run(`R-B${branchId}-${productId}`, qty * 10, qty * 10, branchId).lastInsertRowid
+    );
+    db.prepare(
+      `INSERT INTO sale_items (sale_id, product_id, qty, unit_price, discount, tax_rate, line_total)
+       VALUES (?, ?, ?, 10, 0, 0, ?)`
+    ).run(id, productId, qty, qty * 10);
+  };
+  addBranchSale(split, 30, 1); // the default branch
+  addBranchSale(split, 90, secondId); // the second branch
+
+  const setCurrentBranch = (id) =>
+    db.prepare("UPDATE settings SET value = ? WHERE key = 'current_branch_id'").run(String(id));
+
+  setCurrentBranch(secondId);
+  check(
+    'the shop-wide list adds BOTH branches (the scope is off by default)',
+    near(
+      reorder.listReorderSuggestions({ limit: 100 }).find((r) => r.product_id === split).avg_daily_sales,
+      4
+    ), // (30 + 90) / 30 days
+    String(
+      reorder.listReorderSuggestions({ limit: 100 }).find((r) => r.product_id === split).avg_daily_sales
+    )
+  );
+
+  reorder.setReorderSettings({ scope_branch: true });
+  check('the scope setting can be turned on', reorder.getReorderSettings().scope_branch === true);
+  const scoped = reorder.listReorderSuggestions({ limit: 100 }).find((r) => r.product_id === split);
+  check('the scoped list counts the current branch only', near(scoped.avg_daily_sales, 3), String(scoped.avg_daily_sales));
+  check('the scoped suggestion is bigger (only this branch is counted)', scoped.suggested_qty > 0);
+
+  // An open order in the OTHER branch must not hide this branch's need.
+  const branchPo = purchases.createPurchaseOrder(
+    supplierA,
+    [{ product_id: split, qty: 50, unit_cost: 10 }],
+    { status: 'ordered' }
+  );
+  check('the open order was created in the current branch', Number(branchPo.id) > 0);
+  const scopedWithPo = reorder.listReorderSuggestions({ limit: 100 }).find((r) => r.product_id === split);
+  check('the scoped on-order figure follows the branch', near(scopedWithPo.on_order_qty, 50), String(scopedWithPo.on_order_qty));
+
+  setCurrentBranch(1);
+  const otherBranch = reorder.listReorderSuggestions({ limit: 100 }).find((r) => r.product_id === split);
+  check('the other branch sees only its own demand', near(otherBranch.avg_daily_sales, 1), String(otherBranch.avg_daily_sales));
+  check('the other branch does not see this branch order', near(otherBranch.on_order_qty, 0), String(otherBranch.on_order_qty));
+
+  reorder.setReorderSettings({ scope_branch: false });
+  const shopWideAgain = reorder.listReorderSuggestions({ limit: 100 }).find((r) => r.product_id === split);
+  check('turning the scope off restores the shop-wide numbers', near(shopWideAgain.avg_daily_sales, 4), String(shopWideAgain.avg_daily_sales));
+  check('the scope is off again', reorder.getReorderSettings().scope_branch === false);
+  setCurrentBranch(1);
+
+  section('7 - the optional warehouse scope (Phase B, gap 2)');
+
+  const warehouses = require('../dist/main/services/warehouses.js');
+  const mainWarehouse = warehouses.listWarehouses().find((w) => w.is_default);
+  const sideWarehouse = warehouses.createWarehouse('Side Store');
+  check('a side warehouse exists', Number(sideWarehouse.id) > 0, `warehouse #${sideWarehouse.id}`);
+
+  // A product that lives in the side warehouse only.
+  const warehoused = addProduct('Warehoused', 10, 0, supplierA, null);
+  db.prepare(
+    'INSERT INTO product_warehouse_stock (product_id, warehouse_id, qty) VALUES (?, ?, ?)'
+  ).run(warehoused, sideWarehouse.id, 4);
+  db.prepare(
+    'INSERT INTO product_warehouse_stock (product_id, warehouse_id, qty) VALUES (?, ?, ?)'
+  ).run(warehoused, mainWarehouse.id, 6);
+  addSale(warehoused, 30); // 1 per day
+
+  const rollup = reorder.listReorderSuggestions({ limit: 100 }).find((r) => r.product_id === warehoused);
+  check('the rollup stock is the sum of the warehouses', near(rollup.stock_qty, 10), String(rollup.stock_qty));
+
+  reorder.setReorderSettings({ scope_warehouse: true });
+  check('the warehouse scope can be turned on', reorder.getReorderSettings().scope_warehouse === true);
+
+  const sideStock = reorder
+    .listReorderSuggestions({ limit: 100, warehouseId: sideWarehouse.id })
+    .find((r) => r.product_id === warehoused);
+  check('the side warehouse stock is read', near(sideStock.stock_qty, 4), String(sideStock.stock_qty));
+  const mainStock = reorder
+    .listReorderSuggestions({ limit: 100, warehouseId: mainWarehouse.id })
+    .find((r) => r.product_id === warehoused);
+  check('the main warehouse stock is read', near(mainStock.stock_qty, 6), String(mainStock.stock_qty));
+  check(
+    'the warehouse changes the suggestion',
+    sideStock.suggested_qty > mainStock.suggested_qty,
+    `side=${sideStock.suggested_qty} main=${mainStock.suggested_qty}`
+  );
+
+  // A product that is NOT warehouse-managed keeps its normal stock — reading 0
+  // would tell the owner to order a product that is plainly on the shelf.
+  const notManaged = addProduct('Not Managed', 8, 0, supplierA, null);
+  addSale(notManaged, 30);
+  const notManagedRow = reorder
+    .listReorderSuggestions({ limit: 100, warehouseId: sideWarehouse.id })
+    .find((r) => r.product_id === notManaged);
+  check('a product with no warehouse rows keeps its stock', near(notManagedRow.stock_qty, 8), String(notManagedRow.stock_qty));
+
+  reorder.setReorderSettings({ scope_warehouse: false });
+  check('the warehouse scope is off again', reorder.getReorderSettings().scope_warehouse === false);
+  const backToRollup = reorder.listReorderSuggestions({ limit: 100 }).find((r) => r.product_id === warehoused);
+  check('turning the scope off restores the rollup stock', near(backToRollup.stock_qty, 10), String(backToRollup.stock_qty));
+
+  section('8 - migration 106 upgrades a populated pre-106 database');
+
+  const scopeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rokar-reorder-scope-'));
+  const scopeDb = new DatabaseSync(path.join(scopeDir, 'pre106.db'));
+  scopeDb.exec(`
+    CREATE TABLE admin_settings (key TEXT PRIMARY KEY, value TEXT);
+    INSERT INTO admin_settings (key, value) VALUES ('reorder_window_days', '45');
+  `);
+  const migration106 = require('../migrations/106_reorder_branch_scope.js');
+  migration106.up(scopeDb);
+  const scopeSetting = scopeDb
+    .prepare("SELECT value FROM admin_settings WHERE key = 'reorder_scope_branch'")
+    .get();
+  check('the branch-scope setting is seeded', scopeSetting && scopeSetting.value === 'false', scopeSetting ? scopeSetting.value : 'none');
+  const warehouseSetting = scopeDb
+    .prepare("SELECT value FROM admin_settings WHERE key = 'reorder_scope_warehouse'")
+    .get();
+  check('the warehouse-scope setting is seeded', warehouseSetting && warehouseSetting.value === 'false', warehouseSetting ? warehouseSetting.value : 'none');
+  const kept = scopeDb
+    .prepare("SELECT value FROM admin_settings WHERE key = 'reorder_window_days'")
+    .get();
+  check('an existing setting is not overwritten', kept && kept.value === '45');
+
+  migration106.up(scopeDb); // idempotent second run
+  const scopeRows = scopeDb
+    .prepare("SELECT COUNT(*) AS c FROM admin_settings WHERE key = 'reorder_scope_branch'")
+    .get();
+  check('a second run is a no-op', scopeRows.c === 1);
+  scopeDb.close();
+
+  section('9 - migration 096 upgrades a populated pre-096 database');
 
   const upgradeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rokar-reorder-upgrade-'));
   const upgradeDb = new DatabaseSync(path.join(upgradeDir, 'pre096.db'));

@@ -27,7 +27,7 @@
 | Phase | Roadmap item | Commit | Verdict | Migration | The permanent guard(s) the phase added | The battery at its gate |
 |-------|--------------|--------|---------|-----------|---------------------------------------|--------------------------|
 | **A** | Secrets & Repo Hygiene | `f0a5d30` | **DONE** | — | `test:noSecrets` (15 checks) | focused suites; the full battery ran at the final gate |
-| **B** | Smart Reorder (purchase suggestions) | `5da2a96` | **DONE WITH GAPS** | `096_smart_reorder` | `test:reorderMath` (36), `test:reorder` (56) | focused suites |
+| **B** | Smart Reorder (purchase suggestions) | `5da2a96` + gap closure | **DONE** (gaps closed 2026-12-05) | `096_smart_reorder`, `106_reorder_branch_scope` | `test:reorderMath` (36), `test:reorder` (80), `test:reorderUi` (68) | **141/141 passed, 0 failed** (31 min) |
 | **C** | Keyboard-First Billing & Shortcut Overlay | `27ed13e` | **DONE** | `097_phase_c_shortcuts` | `test:shortcuts` (49), `test:shortcutAdmin` (27) | focused suites |
 | **D** | Automatic Backup & Health | `02e94b3` | **DONE WITH GAPS** | `098_auto_backup_settings` | `test:backupHealth` (73) | 20-suite battery (~955 checks) |
 | **E** | Dashboard Upgrade | `441cd0d` | **DONE WITH GAPS** | `099_dashboard_indexes` | `test:dashboardMetrics`, `test:dashboardCardsI18n` | 124 suites, 0 failed |
@@ -117,10 +117,21 @@ like a whole `import type { … }`).
 ## 5. The gaps — everything that is NOT finished
 
 ### Phase B — Smart Reorder
-1. No automated renderer suite for the Reorder page (the service path is fully tested; the click path is not).
-2. No warehouse/branch scoping — the suggestions aggregate the whole shop.
-3. No keyboard scope / list keyboard on the page yet.
-4. The full battery was not run for this phase alone (it is covered by the final gate).
+1. **GAP CLOSED:** a real renderer suite — `scripts/test_reorder_ui.cjs`, 68/68
+   (`npm run test:reorderUi`): the filters, the selection, select-all/clear-all,
+   the create button (checked in the database), the refresh, the CSV export, the
+   owner settings and the keyboard.
+2. **GAP CLOSED:** the branch / warehouse scope — two **opt-in** owner settings
+   (migration 106), default shop-wide. The demand still cannot be split **per
+   warehouse** (a sale carries a branch, not a warehouse) and the branch scope
+   measures the branch's demand against the **shared** shelf (there is one
+   `products.stock_qty` pool).
+3. **GAP CLOSED:** the keyboard scope and the list keyboard (`useListKeyboard` +
+   `useKeyboardScope` — Ctrl+F, Ctrl+N, ↑/↓, Enter).
+4. **GAP CLOSED:** the full battery ran green for this phase.
+5. The renderer suite also found and fixed a **real bug**: the select-all
+   checkbox was wired to the orderable rows, so it unticked itself and a second
+   click re-selected instead of clearing.
 
 ### Phase D — Automatic Backup & Health
 1. No renderer test for the new Settings → Backup panel or the dashboard banner button.
@@ -287,19 +298,20 @@ This run verified a great deal, and this section is the honest inverse.
 5. **No Urdu visual check.** The i18n **key parity** between `en.json` and `ur.json` is asserted by the suites, but nobody read an Urdu screen to confirm the layout.
 
 **Verified only by the service / unit level (the click path is not covered):**
-6. The Phase B Reorder page's clicks; the Phase D backup panel's controls; the Phase E dashboard's range buttons, branch selector and card links. **Phase F payroll, Phase H send/QR and Phase I currency are not even at that level**: F is covered only by the one-off probe, and H/I have no test and no renderer caller.
-7. The Phase J restaurant page's owner UI as a whole (the service and the IPC contract are covered; the page was never opened in a screenshot).
-8. The Phase K conflict resolution **as the owner would experience it** — there is no server and no UI, only the pure rules and the applier.
+6. The Phase D backup panel's controls; the Phase E dashboard's range buttons, branch selector and card links. **Phase F payroll, Phase H send/QR and Phase I currency are not even at that level**: F is covered only by the one-off probe, and H/I have no test and no renderer caller.
+7. **Phase B's click path is now covered** (`test:reorderUi`, 68/68, in the real renderer) — it was the first item on this list and it was closed in the Phase B gap-closure run. The **custom Stock Adjustment** page is now covered the same way (`test:stockAdjustmentUi`, 53/53) — its `test:*` script had pointed at a file that was never written, which the full battery found (D162).
+8. The Phase J restaurant page's owner UI as a whole (the service and the IPC contract are covered; the page was never opened in a screenshot).
+9. The Phase K conflict resolution **as the owner would experience it** — there is no server and no UI, only the pure rules and the applier.
 
 **Known to be out of scope or deliberately deferred:**
-9. The live sync (Phase K is a foundation with no network client at all).
-10. The multi-currency till (Phase I stops at the tables, the rates and the conversion).
-11. The cloud invoice-verification page (Phase H's QR points at a URL that is not implemented yet).
-12. The history rewrite of the git repository (§7.1).
-13. The remaining `Billing.tsx` / `ipc.ts` / `types.ts` / `styles.css` splits (Phase L took the first slice of each).
-14. **F/G/H/I's code is not exercised by any test.** H/I have no renderer caller; G has no density/high-contrast UI; F is covered only by the one-off probe, not by a committed test.
-15. **The currency-conversion and QR-verification defects**: 100 USD → PKR returns 0.36 (should be 27,800), cross rates are wrong, and `verifyQrSignature()` throws on a wrong-length signature. See `docs/VERIFICATION_REPORT.md` §6.
-16. **The committed tree is 130/131, not 131/0**: `test:versionSource` fails because the lock bump is uncommitted; `test:audit`, `test:recovery:ui` and `test:cloudShim` also need local inputs. See `docs/VERIFICATION_REPORT.md` §3.
+10. The live sync (Phase K is a foundation with no network client at all).
+11. The multi-currency till (Phase I stops at the tables, the rates and the conversion).
+12. The cloud invoice-verification page (Phase H's QR points at a URL that is not implemented yet).
+13. The history rewrite of the git repository (§7.1).
+14. The remaining `Billing.tsx` / `ipc.ts` / `types.ts` / `styles.css` splits (Phase L took the first slice of each).
+15. **F/G/H/I's code is not exercised by any test.** H/I have no renderer caller; G has no density/high-contrast UI; F is covered only by the one-off probe, not by a committed test.
+16. **The currency-conversion and QR-verification defects**: 100 USD → PKR returns 0.36 (should be 27,800), cross rates are wrong, and `verifyQrSignature()` throws on a wrong-length signature. See `docs/VERIFICATION_REPORT.md` §6.
+17. **The committed tree is 130/131, not 131/0**: `test:versionSource` fails because the lock bump is uncommitted; `test:audit`, `test:recovery:ui` and `test:cloudShim` also need local inputs. See `docs/VERIFICATION_REPORT.md` §3. (That was the state of the **original** 12-phase run; the gap-closure run re-ran the whole battery on the current tree — see §13.)
 
 ---
 
@@ -381,7 +393,8 @@ This run verified a great deal, and this section is the honest inverse.
 | Feature | Desktop (Electron) | Web App (`/app`) | Notes |
 |---------|-------------------|------------------|-------|
 | Phase A — Secrets & Repo Hygiene | ✅ DONE | ✅ DONE | `check-no-secrets.js` runs on both builds |
-| Phase B — Smart Reorder | ✅ DONE WITH GAPS | ❌ NOT TESTED | IPC channels exist on web; no cloud test, no UI smoke |
+| Phase B — Smart Reorder | ✅ DONE (gaps closed 2026-12-05) | ✅ DONE | Desktop: renderer suite 68/68 + service suite 80/80. Web: the smoke asserts the page mounts, the real service answers over `/api/rpc` and the Durable Object carries the Phase B settings; the both-engine schema comparison covers migration 106 |
+| Custom — Stock Adjustment (renderer) | ✅ DONE (suite written 2026-12-05) | ✅ SAME RENDERER | `scripts/test_stock_adjustment_ui.cjs` 53/53 in the real renderer — the same bundle the web app serves |
 | Phase C — Keyboard-First Billing | ✅ DONE | ⚠️ GAP | Browser reserves F5/F11/F12, Ctrl+T/W/N; web-safe defaults needed |
 | Phase D — Automatic Backup | ✅ DONE WITH GAPS | ⚠️ GAP | Desktop: file dialog/USB; Web: no R2 integration, file dialog shimmed to no-op |
 | Phase E — Dashboard Upgrade | ✅ DONE WITH GAPS | ❌ NOT TESTED | IPC works; no cloud test for range buttons/branch selector |
@@ -412,10 +425,113 @@ This run verified a great deal, and this section is the honest inverse.
 
 | Test Suite | Desktop | Web (Cloud) |
 |------------|---------|-------------|
-| Full `test:*` battery | 136 suites, 136/136 pass | N/A |
-| `cloud/scripts/run-tests.mjs` | N/A | 128/129 pass (foundation only: signup, login, inventory, settings, users, reports dashboard, assistant) |
-| `cloud/scripts/run-web-smoke.mjs` | N/A | **PASS** — 25 pages toured, billing footer ready, shortcuts consumed |
-| Phase-specific cloud tests | N/A | **Custom features only** — B–L have no cloud test, no web smoke assertion |
+| Full `test:*` battery | **141/141 passed, 0 failed** (31 min, 2026-12-05) | N/A |
+| `cloud/scripts/run-tests.mjs` | N/A | **142/142 pass** (foundation + the **both-engine schema comparison**) |
+| `cloud/scripts/run-web-smoke.mjs` | N/A | **PASS** — 25 pages toured, the Reorder page asserted (mount + RPC + DO settings), billing footer ready, shortcuts consumed |
+| Phase-specific cloud tests | N/A | **Phase B + the custom features** — C–L still have no cloud test and no web smoke assertion |
+| Permanent desktop guards added in this run | `test:reorderUi` (68/68), `test:stockAdjustmentUi` (53/53), `test:i18nParity` (10/10) | The web app serves the **same** renderer bundle the desktop suites drive, so both guards cover the web path too |
+
+---
+
+## 13. Phase B — gap closure (2026-12-05)
+
+**Scope:** the four gaps Phase B shipped with are closed. The page now has a
+renderer suite, an owner-controlled branch/warehouse scope, the house keyboard
+pattern, and the full battery behind it.
+
+| Gap (as shipped) | Now | Evidence |
+|-------------------|-----|----------|
+| No renderer suite for the Reorder page | **CLOSED** — `scripts/test_reorder_ui.cjs`, 68/68, in the real renderer | `npm run test:reorderUi` |
+| No branch / warehouse scoping | **CLOSED** — two **opt-in** owner settings (migration 106), default stays shop-wide | `npm run test:reorder` 80/80 |
+| No keyboard scope / list keyboard | **CLOSED** — `useListKeyboard` + `useKeyboardScope` (Ctrl+F, Ctrl+N, ↑/↓, Enter) | `npm run test:reorderUi` §12 |
+| The full battery was not run | **CLOSED** — the full `test:*` battery, the cloud suite and the web smoke | see the gate table in `docs/PHASE_B_REPORT.md` |
+
+### 13.1 The scope (opt-in, additive)
+
+| Setting | Off (default — the shipped behaviour) | On |
+|---------|--------------------------------------|-----|
+| `reorder_scope_branch` | the whole shop's demand + on-order figures | only the **current branch** |
+| `reorder_scope_warehouse` | the stock is the shop-wide rollup (`products.stock_qty`) | the owner picks a **warehouse** and the stock is that warehouse's own row |
+
+Migration `106_reorder_branch_scope.js` seeds both with `INSERT OR IGNORE`. The
+demand cannot be split per warehouse (a sale carries a branch, not a warehouse)
+— that limit is recorded in `docs/PHASE_B_REPORT.md` and `docs/DECISIONS.md`
+(D156/D157).
+
+### 13.2 A real bug the renderer suite found
+
+The **select-all checkbox** was wired to the *orderable* rows, so a ticked row
+with quantity 0 made the header look unticked and a second click re-selected
+instead of clearing. The checkbox now speaks about the selection; the
+Create-Orders button keeps the quantity rule (D158).
+
+### 13.3 The cloud / web side
+
+- Migration 106 runs in the Durable Object. `cloud/src/generated-migrations.ts` is
+  **regenerated by the cloud build** from the real desktop migration files — it is
+  a build artefact and `cloud/.gitignore` keeps it out of the repo, so it can
+  never go stale. The build log says `codegen 104 migrations -> …`.
+- **A both-engine schema comparison is now permanent**: the test builds the
+  schema with the real migration files in the desktop's `node:sqlite` engine,
+  asks the Durable Object for its own schema (the new `cloud:schema` channel —
+  names only, never data) and compares them table for table and column for
+  column (D160).
+- The **web smoke** now asserts the Reorder page itself: it mounts, the real
+  service answers over `/api/rpc`, and the Phase B settings come back from the
+  Durable Object.
+- The **pre-existing** cloud failure *"login still allowed after trial end"* was
+  a **test-ordering bug** (an earlier test reset the owner's password and a
+  later test logged in with the old one) — the product was always right. The
+  suite now restores the password and asserts the owner can log in again
+  (D161). The cloud suite is **142/142**.
+
+### 13.4 What the full battery found — three pre-existing bugs and one test race (all fixed)
+
+The first full-battery run came back **134/140**. **None** of the six failures
+came from the Phase B work — all three root causes came from the earlier
+**custom features** commit (`8eb7ee2`), which had never been through a full
+battery. The gate is exactly what is for, so they were fixed, not explained
+away.
+
+| # | The failure | The cause | The fix |
+|---|-------------|-----------|---------|
+| 1 | `test:sidebarMenu` (3 checks), `test:sidebarGuard`, `test:sidebarIcons`, `test:sidebarKeyboardNav` | the Stock Adjustment page added a **28th** sidebar entry; four suites still pinned **27** and the old owner / manager route lists | counts → **28**, and the role lists carry `stockAdjustment` in its real place |
+| 2 | `test:ipcFeatureFolders` — "the whole channel count is what it was" | the same commit added **seven** `stockAdjustment:*` IPC channels (535 → **542**) | the pinned count is **542**, with the reason written next to it |
+| 3 | `test:stockAdjustmentUi` — **timed out after 300 s** | `package.json` pointed the script at `scripts/test_stock_adjustment_ui.cjs`, a file that **was never written** — Electron hung on the missing path | the suite was **written**: `scripts/test_stock_adjustment_ui.cjs`, **53/53**, in the real renderer |
+| 4 | `test:billAmendItemsUi` — *"the invoice INV-20261205-0002 is not in the history list"* | a **race inside the test**, not a product bug: the suite waited for "any history row", then searched for "this invoice" in a **second** render — and `openHistory()` clears the rows before it reloads them, so the clear could land between the two | the find and the click are now **one atomic step**; the helper also reads `textContent`, not `innerText` (D166) |
+
+Bug 3 was the important one. A `test:*` script pointing at a missing file is a
+**silent hole** in the battery — it neither passes nor fails, it just burns the
+300-second kill. The new suite proves the page mounts, the manual adjustment
+modal saves and really moves the stock, the audit trail lists it with the signed
+change, the search filter narrows it, the import preview flags the broken rows
+**inline**, the import is applied and logged, the CSV export produces the real
+file, and Ctrl+F / Ctrl+N / Escape behave.
+
+Bug 4 is the honest kind of failure: the bill **was** in the history list — the
+suite was looking at it in the wrong render. The product was never broken, and
+the fix is in the test, not a retry and not a re-run-until-green.
+
+### 13.5 Fifty English-only strings, found by a full-file comparison
+
+The gate says to re-read the diff for **missing Urdu text**. This run compared
+the **whole** `en.json` against the **whole** `ur.json`, key for key:
+
+```
+en: 1213 keys      ur: 1163 keys      →  50 keys had NO Urdu at all
+```
+
+All 50 came from an **older** commit (`aa63876`): the entire **`firstRun.*`**
+section — the shop-setup wizard — plus `errors.login_failed`. The wizard is the
+**first screen a new shop ever sees**, so leaving it English-only while the
+whole app can speak Urdu was the worst possible place for the gap. The Urdu
+file now carries all 50 strings, and the parity is exact.
+
+The permanent guard is new: **`npm run test:i18nParity`**
+(`scripts/test_i18nParity.cjs`, pure Node — no Electron, no build) compares the
+two files key for key and asserts: nothing missing from either side, no orphan,
+no empty string, real UTF-8 with no mojibake, and the same leaf-key count on
+both sides. **10/10**.
 
 ---
 
@@ -426,7 +542,7 @@ This run verified a great deal, and this section is the honest inverse.
 | `docs/VERIFICATION_REPORT.md` | The independent 2026-12-03 re-check: the clean-HEAD battery, the missing tests/UI, the conversion/QR defects and the corrected matrix |
 | `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md` | Each phase's scope, the files, the real test results, the self-review and its gaps |
 | `docs/CUSTOM_FEATURES_REPORT.md` | The customer auto-reset + stock adjustment implementation details |
-| `docs/DECISIONS.md` | D1 → D155 — every ambiguous decision and why it was made that way |
+| `docs/DECISIONS.md` | D1 → D166 — every ambiguous decision and why it was made that way |
 | `docs/SYNC_DESIGN.md` | The cloud sync's design, its conflict rules and exactly what is still missing before a real sync can run |
 | `docs/PLAN.md`, `docs/PLAN.md`'s predecessors | The earlier planning work |
 | `AGENTS.md` | The agent guide — now with the version in step with `package.json` (`npm run check:version` keeps it that way) |

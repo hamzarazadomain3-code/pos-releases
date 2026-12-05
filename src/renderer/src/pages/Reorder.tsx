@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   NavPage,
@@ -6,9 +6,12 @@ import type {
   ReorderSettings,
   ReorderSuggestion,
   Supplier,
+  WarehouseRow,
 } from '../../../shared/types';
 import { formatMoney } from '../utils/currency';
 import { toLocalDateString } from '../utils/dateUtils';
+import { useListKeyboard } from '../hooks/useListKeyboard';
+import { useKeyboardScope } from '../hooks/useKeyboardScope';
 
 /**
  * Phase B — Smart Reorder.
@@ -33,6 +36,8 @@ export default function Reorder({ onNavigate }: { onNavigate?: (page: NavPage) =
   const [supplierFilter, setSupplierFilter] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState('');
   const [onlyBelow, setOnlyBelow] = useState(true);
+  const [warehouses, setWarehouses] = useState<WarehouseRow[]>([]);
+  const [warehouseId, setWarehouseId] = useState(0);
 
   const [qty, setQty] = useState<Record<number, number>>({});
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -42,7 +47,7 @@ export default function Reorder({ onNavigate }: { onNavigate?: (page: NavPage) =
     setError(null);
     try {
       const [list, supplierRows, settingRows, me] = await Promise.all([
-        window.api.reorder.list({ limit: 1000 }),
+        window.api.reorder.list({ limit: 1000, warehouseId }),
         window.api.purchases.suppliers().catch(() => [] as Supplier[]),
         window.api.reorder.settings(),
         window.api.auth.currentUser().catch(() => null),
@@ -66,11 +71,21 @@ export default function Reorder({ onNavigate }: { onNavigate?: (page: NavPage) =
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [warehouseId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // The warehouses are only needed when the owner turned the warehouse scope
+  // on — otherwise the page never asks for them.
+  useEffect(() => {
+    if (!settings?.scope_warehouse) return;
+    void window.api.warehouses
+      .list()
+      .then((list) => setWarehouses(Array.isArray(list) ? list : []))
+      .catch(() => setWarehouses([]));
+  }, [settings?.scope_warehouse]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -105,6 +120,15 @@ export default function Reorder({ onNavigate }: { onNavigate?: (page: NavPage) =
     [selectedRows, qty]
   );
 
+  /**
+   * The header checkbox speaks about the SELECTION, not about the orderable
+   * rows: a selected row whose quantity is still 0 is selected (it is ticked)
+   * but cannot be ordered yet. Reading the checkbox from `selectedRows` made
+   * "select all" untick itself and the second click re-select instead of
+   * clearing.
+   */
+  const allSelected = selectable.length > 0 && selectable.every((row) => selected.has(row.product_id));
+
   const toggleRow = (id: number) => {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -115,7 +139,7 @@ export default function Reorder({ onNavigate }: { onNavigate?: (page: NavPage) =
   };
 
   const toggleAll = () => {
-    if (selectedRows.length === selectable.length && selectable.length > 0) {
+    if (allSelected) {
       setSelected(new Set());
     } else {
       setSelected(new Set(selectable.map((row) => row.product_id)));
@@ -221,6 +245,34 @@ export default function Reorder({ onNavigate }: { onNavigate?: (page: NavPage) =
     return '#15803d';
   };
 
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const listNav = useListKeyboard({
+    count: filtered.length,
+    // Enter on the highlighted row picks it — the list keyboard must DO
+    // something on this page, not only move a highlight.
+    onOpen: (index) => {
+      const row = filtered[index];
+      if (row && row.needs_reorder) toggleRow(row.product_id);
+    },
+  });
+
+  useKeyboardScope({
+    kind: 'page',
+    label: t('reorder.title'),
+    actions: {
+      search: () => searchRef.current?.focus(),
+      // Ctrl+N is the app-wide "primary action" key. On this page the primary
+      // action is turning the ticked suggestions into draft purchase orders.
+      new_record: () => void createOrders(),
+    },
+    shortcuts: [
+      { action: 'search', label: t('reorder.searchPlaceholder') },
+      { action: 'new_record', label: t('reorder.createOrders') },
+      { keys: '↑ / ↓', label: t('reorder.keyboardMove') },
+    ],
+  });
+
   return (
     <div className="page">
       <div className="page-header">
@@ -276,12 +328,46 @@ export default function Reorder({ onNavigate }: { onNavigate?: (page: NavPage) =
               </button>
             )}
           </div>
+          <label
+            style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 10 }}
+          >
+            <input
+              type="checkbox"
+              checked={settings.scope_branch}
+              disabled={!isOwner}
+              onChange={(e) =>
+                setSettings((prev) =>
+                  prev ? { ...prev, scope_branch: e.target.checked } : prev
+                )
+              }
+            />
+            <span className="small muted">{t('reorder.scopeBranch')}</span>
+          </label>
+          <label
+            style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 10 }}
+          >
+            <input
+              type="checkbox"
+              checked={settings.scope_warehouse}
+              disabled={!isOwner}
+              onChange={(e) =>
+                setSettings((prev) =>
+                  prev ? { ...prev, scope_warehouse: e.target.checked } : prev
+                )
+              }
+            />
+            <span className="small muted">{t('reorder.scopeWarehouse')}</span>
+          </label>
+          {settings.scope_branch && (
+            <div className="small muted">{t('reorder.scopeBranchOn')}</div>
+          )}
           {!isOwner && <div className="small muted">{t('reorder.ownerOnly')}</div>}
         </div>
       )}
 
       <div className="form-row" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
         <input
+          ref={searchRef}
           type="search"
           placeholder={t('reorder.searchPlaceholder')}
           value={search}
@@ -308,20 +394,34 @@ export default function Reorder({ onNavigate }: { onNavigate?: (page: NavPage) =
           <input type="checkbox" checked={onlyBelow} onChange={(e) => setOnlyBelow(e.target.checked)} />
           <span>{t('reorder.onlyBelow')}</span>
         </label>
+        {settings?.scope_warehouse && (
+          <select
+            value={warehouseId}
+            onChange={(e) => setWarehouseId(Number(e.target.value))}
+            aria-label={t('reorder.warehouse')}
+          >
+            <option value={0}>{t('reorder.allWarehouses')}</option>
+            {warehouses.map((warehouse) => (
+              <option key={warehouse.id} value={warehouse.id}>
+                {warehouse.name}
+              </option>
+            ))}
+          </select>
+        )}
         <span className="small muted">
           {t('reorder.shown', { shown: filtered.length, total: rows.length })}
         </span>
       </div>
 
       <div className="panel">
-        <div style={{ overflowX: 'auto' }}>
+        <div className="table-wrap" style={{ overflowX: 'auto' }} {...listNav.getContainerProps()}>
           <table className="data-table">
             <thead>
               <tr>
                 <th>
                   <input
                     type="checkbox"
-                    checked={selectedRows.length > 0 && selectedRows.length === selectable.length}
+                    checked={allSelected}
                     onChange={toggleAll}
                     disabled={selectable.length === 0}
                     aria-label={t('reorder.selectAll')}
@@ -340,8 +440,8 @@ export default function Reorder({ onNavigate }: { onNavigate?: (page: NavPage) =
               </tr>
             </thead>
             <tbody>
-              {filtered.map((row) => (
-                <tr key={row.product_id}>
+              {filtered.map((row, i) => (
+                <tr {...listNav.getRowProps(i)} key={row.product_id}>
                   <td>
                     <input
                       type="checkbox"

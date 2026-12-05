@@ -1264,3 +1264,163 @@ The new contract test found two real bugs that no suite had caught:
 1. **`auth:verifyForUser` had NO handler.** The preload has always exposed it and the auto-lock screen always called it — so the promise rejected and **the lock screen could not be unlocked at all**. One line registers it now (the service function was already imported).
 2. **Four `customer-display:*` channels were registered TWICE** — once at module load in `services/customerDisplay.ts` (unguarded) and once in `ipc.ts` (owner-gated). The module-level registration ran first and was silently overridden, so it only hid a latent "a second handler for this channel" crash. The module-level copies are gone; the owner-gated ones in `ipc.ts` are the only registration.
    The registered-channel count therefore moved from 538 to **535** (four duplicates removed, one missing handler added). The new suite pins 535 — and every other channel is untouched.
+
+### D156 — The reorder scope is an OPT-IN setting, and the default stays shop-wide
+Phase B shipped with one honest gap: the suggestions aggregated the whole shop,
+which is wrong for a multi-branch shop. The obvious fix — always scope the
+demand to the current branch — would **change the numbers for every existing
+multi-branch shop the day it updated**, and the purchase-order list (the screen
+these suggestions feed) is shop-wide too. Silently re-scoping a number the
+owner has been reading is exactly the kind of surprise an additive default must
+avoid. **Decision:** two owner settings, both **OFF by default**:
+`reorder_scope_branch` (the demand + the on-order figure come from the current
+branch) and `reorder_scope_warehouse` (the owner picks a warehouse and the stock
+is that warehouse's own row). A single-branch shop sees no change at all, and a
+multi-branch shop opts in when it is ready. Migration 106 seeds both with
+`INSERT OR IGNORE`.
+
+### D157 — The warehouse scope changes the STOCK only, and a product that is not warehouse-managed keeps its rollup stock
+Sales carry a **branch**, not a warehouse — there is no `warehouse_id` on a sale
+in this schema. So the warehouse scope can only change the stock figure; the
+demand stays the branch / shop figure. Splitting the demand per warehouse would
+mean tagging every sale, i.e. changing the billing path — out of scope for
+Phase B and recorded as an open limit. The stock fallback is the sharp edge:
+`product_warehouse_stock` has a row only for products that were moved through
+the warehouse screen, so reading "no row = 0 units" would tell the owner to
+order a product that is plainly on the shelf. **Decision:** a product with **no**
+`product_warehouse_stock` row for **any** warehouse keeps its normal
+`products.stock_qty`; a product that **is** warehouse-managed but sits in another
+warehouse really has 0 there. The rule is one `COALESCE`/`CASE` expression in
+the service, and the suite pins both halves.
+
+### D158 — The select-all checkbox speaks about the SELECTION, not about the orderable rows
+The renderer suite found a real bug: the header checkbox was wired to
+`selectedRows` — the rows that are selected **and** have a quantity above zero.
+A flagged product with no sales history suggests 0, so it could be ticked but
+never ordered; the header then showed **unticked** while every row was ticked,
+and a second click **re-selected** instead of clearing. **Decision:** the
+checkbox reflects the selection set (`allSelected`), while the Create-Orders
+button keeps the old rule (a row with quantity 0 cannot be ordered) — that rule
+was right. Two separate questions, two separate answers.
+
+### D159 — Ctrl+N on the Reorder page creates the purchase orders
+The app-wide "primary action" key is `new_record` (Ctrl+N, the built-in default
+the keyboard provider falls back to). On most pages it opens the page's primary
+modal; the Reorder page has no modal — its primary action is turning the ticked
+suggestions into draft purchase orders. **Decision:** `new_record` on this page
+= **create the purchase orders**, and the F1 overlay says exactly that. Ctrl+F
+focuses the search box, ↑/↓ move the row highlight and Enter picks the
+highlighted row. Nothing here is a new chord: it is the house pattern applied to
+a page that had none.
+
+### D160 — The Durable Object exposes its SCHEMA (shape only) so the two engines can be compared
+The rules ask for a both-engine schema comparison for every new migration: the
+desktop runs the migrations in `node:sqlite`, the web runs the **same files**
+inside the Durable Object's SQLite, and a migration that only works in one
+engine would otherwise stay invisible until a shop lost a feature. There was no
+way to read the Durable Object's schema from a test. **Decision:** a
+cloud-only channel `cloud:schema` returns `{ table: [columns] }` — **names
+only, never data**. The test builds the same schema locally with the real
+migration files and compares the two table for table and column for column, and
+also asserts that the newest migrations and the Phase B settings are present in
+the Durable Object. The channel sits behind the same authenticated RPC path as
+every other call, and a shape with no rows in it cannot leak a shop's data.
+
+### D161 — The cloud failure "login still allowed after trial end" was a TEST-ORDERING bug
+This failure had been carried for several runs and looked like a product defect:
+after a trial ended, the login was refused. It was not. The admin-panel test
+earlier in the same suite **reset the shop owner's password**, and the
+trial-expiry test below it then logged in with the **old** password and got a
+401. The product behaviour was always correct — the login has **no** trial gate
+on purpose (the owner must be able to log in and activate manually); the 402
+belongs to the RPC path. **Decision:** the suite now restores the password after
+the admin test and asserts that the owner can log in again, instead of leaving
+a stale credential to fail on later. The rule this follows: a red test is
+evidence, not a verdict - read what it actually says before changing the
+product.
+
+### D162 - A `test:*` script pointing at a missing file is a SILENT HOLE, not a failure
+`package.json` had carried `"test:stockAdjustmentUi": "... scripts/test_stock_adjustment_ui.cjs"`
+since the custom-features commit, but that file was **never written**. The battery
+discovered it the worst possible way: the suite ran for the full 300-second kill
+and was reported as a timeout, because Electron was handed a path that does not
+exist. **Decision:** the suite was **written**, not removed. A declared test that
+does not exist is a promise the repo does not keep, and deleting the script would
+have hidden the gap for good. The new suite (`scripts/test_stock_adjustment_ui.cjs`,
+53/53) proves the click path in the real renderer: the page mounts, the manual
+adjustment really moves the stock, the audit trail lists it with the signed
+change, the search filter narrows it, the import preview flags the broken rows
+**inline**, the import is applied and logged, the CSV export produces the real
+file, and Ctrl+F / Ctrl+N / Escape behave.
+
+### D163 - A pinned count is a CONTRACT, so it moves when a feature moves
+Four sidebar suites and the IPC feature-folder suite pin hard numbers: how many
+menu pages there are, how many routes a role sees, how many IPC channels are
+registered. The custom-features commit added a sidebar entry and seven IPC
+channels and left the pins behind, so the full battery went red on numbers that
+were **correct at the time they were written**. **Decision:** update the pins
+(27 -> 28 menu pages, 535 -> 542 channels) and write the reason next to them, so
+the next person who adds a page knows the pin moved on purpose. The pins stay
+pins - a guard that derives its own expectation from the code it guards checks
+nothing. The role lists were updated the same way: `stockAdjustment` now sits in
+its real place (the Stock group, after `stockLedger`), which is a stronger
+assertion than the count alone.
+
+### D164 - The Stock Adjustment export test takes the WEB path on purpose
+`exportStockAdjustmentsCsv` writes the file through the desktop's native
+`dialog.showSaveDialog`, which a headless suite cannot answer - it would hang
+until the battery killed it. **Decision:** the suite stubs
+`BrowserWindow.getFocusedWindow()` to `null`, which is the service's own
+documented **web path**: the CSV bytes come back as a payload and the renderer
+downloads them. The bytes are then captured through `URL.createObjectURL` - the
+exact path the browser build uses. So the test exercises the parity path (the
+one the web app really runs), never touches the disk, and cannot hang.
+
+### D165 - The FirstRun wizard was the ONLY screen without an Urdu translation
+The phase gate says to re-read the diff for "missing Urdu text", and this run
+went one step further: it compared the **whole** `en.json` against the **whole**
+`ur.json`, key for key. The result was **1213 English keys against 1163 Urdu
+keys** - **50 keys with no Urdu at all**: the entire `firstRun.*` section (the
+shop-setup wizard: the shop profile, the receipt-style picker, the currency and
+date settings, the receipt footer / terms / return policy, the branch address
+overrides and the live preview) plus `errors.login_failed`. All of it came from
+an **older** commit (`aa63876`), not from this roadmap run, and none of it was
+ever recorded as a gap. **Decision:** close it now - the Urdu file gains the 50
+strings and the parity is **1213 / 1213, zero missing in either direction**. The
+wizard is the **first screen a new shop ever sees**, so leaving it English-only
+while the whole app can speak Urdu was the worst possible place for the gap.
+The rule this follows: a parity check is worth more than a spot check, and the
+cheapest permanent guard for it is a key-for-key comparison of the two files.
+
+### D166 - A test that waits and then looks is a test with a race in it
+The Phase B battery run failed `test:billAmendItemsUi` once, with *"the invoice
+INV-20261205-0002 is not in the history list"* - even though the bill was in
+the list, because the bill had just been created and the list was still
+loading. The suite opened a bill in two steps:
+
+```js
+await waitUntil('count("[data-testid=history-open-bill]") > 0');   // any row
+const opened = await js('...find the row with this invoice, click it');  // this row
+```
+
+`openHistory()` reloads the list asynchronously, and it **clears the rows first**:
+between the clear and the new rows there is one render in which the list is
+empty, and just before it, one render in which the **previous** rows are still
+in the DOM. The wait accepted "any row" and the search then ran in a
+*different* render - so if the clear landed in between, the search found
+nothing and the suite died on a bill that was really there. It only reproduced
+under load (the battery runs suites back to back), which is why it passed the
+first time and failed the second.
+
+**Decision:** the find and the click are now **one atomic step** inside a
+single `executeJavaScript` (`window.__a.openHistoryInvoice(invoiceNo)`), and the
+wait polls that atomic step until it returns true. There is no gap to land in.
+The helper also reads `textContent` instead of `innerText`, because `innerText`
+is the **empty string** for a row that is not currently rendered - a hidden row
+is still a real row, and using `innerText` made a real bill invisible.
+
+**The rule this follows:** a flaky test is not "a test that sometimes fails" -
+it is a test that is lying about what it checked. When a suite fails, read
+*what it actually says*: *"not in the history list"* means the search ran at
+the wrong moment, not that the bill was missing. Fix the test, do not add a
+retry and call it green.

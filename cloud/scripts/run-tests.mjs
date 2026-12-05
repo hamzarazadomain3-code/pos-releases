@@ -11,11 +11,53 @@
 // (login stays allowed).
 
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { createTestHarness } from 'wrangler';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+
+/**
+ * The DESKTOP engine's schema: the real migration files, applied to a real
+ * `node:sqlite` database — exactly what the desktop app does on start-up.
+ *
+ * The result is compared with the Durable Object's schema (the `cloud:schema`
+ * channel), so a migration that only works in one engine is caught here.
+ */
+async function buildDesktopSchema() {
+  const { DatabaseSync } = await import('node:sqlite');
+  const migrationsDir = path.resolve(root, '..', 'migrations');
+  const files = readdirSync(migrationsDir)
+    .filter((f) => f.endsWith('.js') && !f.startsWith('_'))
+    .sort();
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS migrations (
+      name TEXT PRIMARY KEY,
+      applied_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  for (const file of files) {
+    const migration = require(path.join(migrationsDir, file));
+    const out = migration.up(db);
+    if (out && typeof out.then === 'function') await out;
+    db.prepare('INSERT INTO migrations (name) VALUES (?)').run(file);
+  }
+  const tables = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+    .all();
+  const schema = {};
+  for (const table of tables) {
+    schema[table.name] = db
+      .prepare(`PRAGMA table_info(${table.name})`)
+      .all()
+      .map((c) => c.name);
+  }
+  db.close();
+  return schema;
+}
 
 /** The desktop app version, which the worker now reports from its own package.json. */
 const APP_VERSION = JSON.parse(readFileSync(path.resolve(root, '..', 'package.json'), 'utf8')).version;
@@ -232,6 +274,66 @@ async function main() {
       'bootstrap set shop_name to signup name',
       g1b.data?.shop_name === 'Cafe Roast',
       `shop_name=${g1b.data?.shop_name}`
+    );
+
+    // ── the BOTH-ENGINE schema comparison ───────────────────────────────────
+    //
+    // The desktop runs the migrations in `node:sqlite`; the web runs the SAME
+    // migration files inside the Durable Object's SQLite. A migration that
+    // only works in one engine would stay invisible until a shop lost a
+    // feature, so the two schemas are compared table by table and column by
+    // column here.
+    console.log('== schema parity (desktop node:sqlite vs the Durable Object) ==');
+    const desktopSchema = await buildDesktopSchema();
+    const doSchemaRes = await rpc(token1b, 'cloud:schema', []);
+    const doSchemaBody = await doSchemaRes.json();
+    check('the Durable Object returned its schema', doSchemaRes.status === 200 && doSchemaBody.ok === true, JSON.stringify(doSchemaBody).slice(0, 200));
+    const doSchema = doSchemaBody.data || {};
+
+    const desktopTables = Object.keys(desktopSchema).sort();
+    const doTables = Object.keys(doSchema).sort();
+    const missingInDo = desktopTables.filter((t) => !doTables.includes(t));
+    const extraInDo = doTables.filter((t) => !desktopTables.includes(t));
+    check('both engines have the same tables', missingInDo.length === 0 && extraInDo.length === 0, `missing in DO: ${missingInDo.join(', ') || 'none'} | extra in DO: ${extraInDo.join(', ') || 'none'}`);
+
+    const columnDiffs = [];
+    for (const table of desktopTables) {
+      if (!doSchema[table]) continue;
+      const a = [...(desktopSchema[table] || [])].sort();
+      const b = [...(doSchema[table] || [])].sort();
+      if (a.join('|') !== b.join('|')) {
+        columnDiffs.push(`${table} (desktop: ${a.join(',')} | DO: ${b.join(',')})`);
+      }
+    }
+    check('both engines have the same columns', columnDiffs.length === 0, columnDiffs.slice(0, 4).join(' ; '));
+
+    // The newest migrations must be present in BOTH engines.
+    check('the stock-adjustment tables exist in the desktop engine', !!desktopSchema.stock_adjustments && !!desktopSchema.stock_adjustment_imports);
+    check('the stock-adjustment tables exist in the Durable Object', !!doSchema.stock_adjustments && !!doSchema.stock_adjustment_imports);
+    check('the reorder columns exist in the desktop engine', (desktopSchema.products || []).includes('lead_time_days'));
+    check('the reorder columns exist in the Durable Object', (doSchema.products || []).includes('lead_time_days'));
+
+    // The Phase B branch/warehouse scope settings (migration 106) must be in
+    // the Durable Object's admin_settings too.
+    const adminSettings = await rpc(token1b, 'admin:settings:getAll', []);
+    const adminSettingsBody = await adminSettings.json();
+    const adminKeys = Object.keys(adminSettingsBody.data || {});
+    check('the Durable Object ran migration 106 (branch scope seeded)', adminKeys.includes('reorder_scope_branch'), adminKeys.filter((k) => k.startsWith('reorder_')).join(', '));
+    check('the Durable Object ran migration 106 (warehouse scope seeded)', adminKeys.includes('reorder_scope_warehouse'), adminKeys.filter((k) => k.startsWith('reorder_')).join(', '));
+
+    // The reorder service must answer with the SAME defaults in both engines.
+    const reorderSettings = await rpc(token1b, 'reorder:settings', []);
+    const reorderBody = await reorderSettings.json();
+    check('reorder:settings works in the Durable Object', reorderSettings.status === 200 && reorderBody.ok === true, JSON.stringify(reorderBody).slice(0, 200));
+    check(
+      'the reorder defaults match the desktop',
+      reorderBody.data?.window_days === 30 &&
+        reorderBody.data?.safety_days === 7 &&
+        reorderBody.data?.cover_days === 14 &&
+        reorderBody.data?.default_lead_days === 7 &&
+        reorderBody.data?.scope_branch === false &&
+        reorderBody.data?.scope_warehouse === false,
+      JSON.stringify(reorderBody.data)
     );
 
     console.log('== inventory (real service code) ==');
@@ -532,6 +634,21 @@ async function main() {
     });
     const adminResetBody = await adminResetOk.json();
     check('admin reset with strong password -> 200', adminResetOk.status === 200 && adminResetBody.ok === true, `status=${adminResetOk.status} ok=${adminResetBody.ok}`);
+    // Put the password back, so the rest of the suite (the trial-expiry login
+    // below) keeps using the password it signed up with. Without this the
+    // later login failed with 401 and looked like a product bug.
+    const adminRestore = await worker.fetch('/api/admin/reset-password', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-admin-secret': 'TestAdminSecret123!' },
+      body: JSON.stringify({ shop: 'cafe-roast', username: 'admin', password: 'ShopPass1' }),
+    });
+    check('admin reset restores the original password -> 200', adminRestore.status === 200, `status=${adminRestore.status}`);
+    const relogin = await api('/api/login', {
+      method: 'POST',
+      body: { shop: 'cafe-roast', username: 'admin', password: 'ShopPass1' },
+    });
+    const reloginb = await relogin.json();
+    check('the owner can log in again with the restored password', relogin.status === 200 && reloginb.ok === true, `status=${relogin.status} err=${reloginb.error}`);
 
     console.log('== web printing (cloud:print bridge) ==');
     // A browser cannot run Electron's hidden print window, so printing is served
@@ -644,7 +761,11 @@ async function main() {
       body: { shop: 'cafe-roast', username: 'admin', password: 'ShopPass1' },
     });
     const loginAfterExpiryb = await loginAfterExpiry.json();
-    check('login still allowed after trial end', loginAfterExpiryb.ok === true && typeof loginAfterExpiryb.token === 'string');
+    check(
+      'login still allowed after trial end',
+      loginAfterExpiryb.ok === true && typeof loginAfterExpiryb.token === 'string',
+      `status=${loginAfterExpiry.status} body=${JSON.stringify(loginAfterExpiryb).slice(0, 200)}`
+    );
 
     const shop2Still = await rpc(token2, 'settings:getAll', []);
     const shop2Stillb = await shop2Still.json();

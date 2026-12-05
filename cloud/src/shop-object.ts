@@ -42,6 +42,36 @@ interface RpcBody {
   sessionUser?: unknown;
 }
 
+/**
+ * The shop's schema: every table with its columns.
+ *
+ * This is the Durable-Object half of the BOTH-ENGINE schema comparison
+ * (`cloud/scripts/run-tests.mjs`): the same migrations run in the desktop's
+ * `node:sqlite` engine, and the test asserts the two schemas agree table for
+ * table and column for column. Without this dump a migration that only works
+ * in one engine would stay invisible until a shop lost a feature.
+ *
+ * It is a SHAPE, never data: table names and column names only.
+ */
+function dumpSchema(db: SqliteCompat): Record<string, string[]> {
+  const tables = db
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    )
+    .all() as unknown as { name: string }[];
+  const out: Record<string, string[]> = {};
+  for (const table of tables) {
+    // `__miniflare_do_name` and friends are the runtime's own bookkeeping
+    // tables (the Durable Object's name), not part of the POS schema.
+    if (table.name.startsWith('__')) continue;
+    const columns = db.prepare(`PRAGMA table_info(${table.name})`).all() as unknown as {
+      name: string;
+    }[];
+    out[table.name] = columns.map((c) => c.name);
+  }
+  return out;
+}
+
 export class ShopObject {
   private dbPromise: Promise<SqliteCompat> | null = null;
 
@@ -255,6 +285,12 @@ export class ShopObject {
       return json({ ok: false, error: 'channel is required' }, 400);
     }
     const sessionUser = typeof body.sessionUser === 'number' ? body.sessionUser : null;
+
+    // The schema dump (shape only, no data) — the Durable-Object half of the
+    // both-engine schema comparison in cloud/scripts/run-tests.mjs.
+    if (body.channel === 'cloud:schema') {
+      return json({ ok: true, data: dumpSchema(db) });
+    }
 
     ensureDispatchInit();
     try {

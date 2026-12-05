@@ -1548,6 +1548,16 @@ export interface ReorderSettings {
   cover_days: number;
   /** Fallback lead time for products/suppliers that do not define one. */
   default_lead_days: number;
+  /**
+   * Scope the demand + on-order figures to the CURRENT branch.
+   * Off by default: the suggestions are shop-wide, like the purchase list.
+   */
+  scope_branch: boolean;
+  /**
+   * Let the owner pick a WAREHOUSE and read that warehouse's own stock
+   * instead of the shop-wide rollup. Off by default.
+   */
+  scope_warehouse: boolean;
 }
 
 export interface ReorderSuggestion {
@@ -1584,6 +1594,11 @@ export interface ReorderListOptions {
   search?: string;
   onlyBelow?: boolean;
   limit?: number;
+  /**
+   * Read the stock of ONE warehouse instead of the shop-wide rollup
+   * (`products.stock_qty`). 0 / undefined = the rollup (the default).
+   */
+  warehouseId?: number;
 }
 
 export interface ReorderCreateResult {

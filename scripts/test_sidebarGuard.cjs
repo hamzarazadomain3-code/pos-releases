@@ -158,9 +158,10 @@ check('an unknown role is refused every route', true);
 // ── The guard covers every route the menu knows ────────────────────────────
 section('The guard covers every route in the menu');
 const menuRoutes = sidebarRoutes();
-// 26 menu items; the 27th NavPage route ('barcode') is deliberately not in the menu.
-// (Phase J added the feature-gated 'restaurant' page.)
-check('the menu holds 27 items', menuRoutes.length === 27, String(menuRoutes.length));
+// 28 menu items; the 29th NavPage route ('barcode') is deliberately not in the menu.
+// (Phase J added the feature-gated 'restaurant' page; the custom Stock Adjustment
+// page added one more.)
+check('the menu holds 28 items', menuRoutes.length === 28, String(menuRoutes.length));
 check(
   'the guard knows every menu route',
   // The features map must switch the feature-gated pages ON, or the guard
