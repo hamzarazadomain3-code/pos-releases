@@ -1,8 +1,8 @@
 # Phase C Report — Keyboard-First Billing + Shortcut Overlay
 
-**Status: DONE**  
-**Commit: TBD**  
-**Date: 2026-12-01**
+**Status: DONE — desktop + web (web gap closed 2026-12-05)**<br>
+**Commit: `27ed13e` (keyboard-first billing) + the web-parity gap-closure commit**<br>
+**Date: 2026-12-01 (closed out 2026-12-05)**
 
 ---
 
@@ -124,3 +124,99 @@ Phase C adds keyboard-first enhancements to the Billing screen and makes the F1 
 ---
 
 **Phase C is complete and ready for commit.**
+
+---
+
+# Phase C gap closure — web-safe keyboard (2026-12-05)
+
+**Status: DONE — the web gap in the parity table is closed.**
+**Roadmap item:** Phase C (Keyboard-First Billing & Shortcut Overlay), web
+parity for the browser build at `/app`.
+
+## The real gap
+
+The desktop keyboard was correct; the **web app was the gap**. A browser claims
+a set of chords before any page script runs:
+
+| Chord | The browser uses it for |
+|-------|-------------------------|
+| F5 / Shift+F5 | reload / hard reload |
+| F12, Ctrl+Shift+I / J / C | DevTools (F12 is also the default of Held Bills) |
+| Ctrl+R | reload (the default of Reports) |
+| Ctrl+L | focus the address bar (the default of Log out) |
+| Ctrl+T / W / N | new tab / close tab / new window |
+| Ctrl+Shift+S | Edge "Web capture", Firefox "Take screenshot" (the default of Save+print) |
+| Ctrl+J | downloads panel (the default of the assistant) |
+
+The old shim only translated two of them (`save_print`, `assistant_open`). The
+Billing fixed keys F5/F12 were still served as-is, and **the old
+`save_print = Ctrl+Alt+S` collided with Billing's own Ctrl+Alt+S = payment
+modal** — the modal swallowed the key, so save+print was dead on the one screen
+that needs it.
+
+## What shipped
+
+| Area | Change |
+|------|--------|
+| `src/shared/shortcuts.ts` | ONE web layer: `BROWSER_RESERVED_COMBOS`, `BROWSER_SAFE_KEYS` (action → combo), `isBrowserReserved`, `browserSafeBinding`, `browserSafeShortcutRows`, `effectiveShortcutMap`, `platformCombo`, `normalizeCombo`, `comboEquals`. Only a row still holding the seeded default is rewritten; owner bindings and explicit empty (disabled) rows are untouched. The provider built-in `new_record` (page "New" modal) is in the same map. |
+| `src/renderer/src/keyboard/shortcuts.ts` | `BUILTIN_DEFAULTS.new_record` is `Ctrl+N` on the desktop and `BROWSER_SAFE_KEYS.new_record` (`Ctrl+Alt+Shift+N`) on the web, so every migrated page's New modal still opens in the browser. |
+| `cloud/web/electron-browser.ts` | The two hard-coded rewrites are gone; `admin:shortcuts:getAll` runs through `browserSafeShortcutRows(rows, 'web')`. The shim tags `ipcRenderer.__platform = 'web'`. |
+| `src/preload/preload.ts` + `src/shared/types.ts` | `window.api.app.platform` is filled **synchronously** from that shim tag (`'desktop'` on Electron). No new IPC channel; the pinned 542-channel contract is unchanged. |
+| `src/renderer/src/App.tsx` | The global shortcut map is built with `effectiveShortcutMap(rows, platform)` from the first render. |
+| `src/renderer/src/pages/Billing.tsx` | `BILLING_KEYS` is now a per-platform `billingKeys` memo (`resolveCombo` over the effective map), so the web fires Ctrl+Alt+N / Ctrl+Alt+H while the desktop keeps F5 / F12. The payment branch gained `!e.shiftKey` so the web's Ctrl+Alt+Shift+S save+print is not swallowed. Billing also **skips `assistant_open`** in its own candidate loop: that action belongs to the global provider, and claiming it only produced a "not available on the billing screen" toast while the panel never opened (D171 — caught by strengthening the smoke to assert `.assistant-panel`, not just `preventDefault`). |
+| `src/renderer/src/pages/AdminPanel/ShortcutKeys.tsx` | On the web, a browser-reserved combo is refused with a bilingual message instead of being saved dead; a web note explains the automatic mapping. |
+| `src/renderer/src/i18n/en.json` + `ur.json` | `shortcuts.browserReserved`, `shortcuts.webNote` (EN + UR; leaf parity 1198/1198). |
+
+### The map
+
+| Action | Desktop | Web |
+|--------|---------|-----|
+| new bill (`billing_new`) | F5 | **Ctrl+Alt+N** |
+| held bills (`billing_held`) | F12 | **Ctrl+Alt+H** |
+| add product (`new_product`) | F5 | **Ctrl+Alt+P** |
+| bulk products (`bulk_product`) | Shift+F5 | **Ctrl+Alt+Shift+P** |
+| save + print (`save_print`) | Ctrl+Shift+S | **Ctrl+Alt+Shift+S** |
+| assistant (`assistant_open`) | Ctrl+J | **Ctrl+Alt+J** |
+| reports (`reports`) | Ctrl+R | **Ctrl+Alt+R** |
+| log out (`logout`) | Ctrl+L | **Ctrl+Alt+Shift+L** |
+| close shift (`close_shift`) | Ctrl+Shift+C | **Ctrl+Alt+Shift+C** |
+| page "New" modal (`new_record`, provider built-in) | Ctrl+N | **Ctrl+Alt+Shift+N** |
+
+Plain F5 is left to the browser on purpose (the smoke asserts it is **not**
+`preventDefault`ed). Ctrl+P, Ctrl+S, Ctrl+F and Ctrl+O are left alone: browsers
+allow pages to cancel those and the desktop/app behaviour is unchanged.
+
+## Gate results (real outputs)
+
+| Gate | Result |
+|------|--------|
+| `npm run typecheck` | **PASS** — main + renderer, 0 errors (gen:key + forbidden-strings + tsc) |
+| `npm run test:shortcuts` | **PASS — 67/67** (was 49; 18 new web-layer checks incl. `new_record` invariants) |
+| `npm run test:keyboard` (real renderer) | **PASS — 96/96** (desktop keys unchanged, + Ctrl+J opens/closes assistant on Billing, D171) |
+| `npm run test:shortcutAdmin` | **PASS — 27/27** |
+| `scripts/test_shortcutKeys.js` (pure mirror) | **PASS** — all shortcut matcher checks, including Ctrl+Alt+S modifier order and non-Latin layouts |
+| `npm run test:i18nParity` | **PASS — 10/10**, leaf parity **1198/1198** (EN = UR, no empty strings, no mojibake, real Urdu script) |
+| `npm run test:utf8` | **PASS** — 0 mojibake sequences, 0 U+FFFD (src + migrations) |
+| `cloud/npm test` | **PASS — 142/142**, codegen includes migrations 001–106, schema parity OK |
+| `cloud/npm run smoke:web` | **PASS** — `platform: web`, served `save_print=Ctrl+Alt+Shift+S` / `new_product=Ctrl+Alt+P` / `reports=Ctrl+Alt+R` / `logout=Ctrl+Alt+Shift+L` / `assistant_open=Ctrl+Alt+J`; footer shows `Ctrl+Alt+N new · Ctrl+Alt+H held · Ctrl+Alt+Shift+S save+print`; consumed Ctrl+Alt+N / Ctrl+Alt+Shift+S / non-Latin / Ctrl+Alt+J (panel really opens/closes), **plain F5 NOT consumed**; `Ctrl+Alt+Shift+N` on Inventory opens real Add Product modal |
+| FULL desktop battery (`test:*`) | **138/141 PASS** (3 pre-existing flaky perf failures in `test:dashboardMetrics` — 431ms vs 300ms steady-state, 577ms vs 400ms cold; all other suites green; the battery ran to completion after disk-space cleanup) |
+| Populated-DB copy migration | **PASS** — reran on the final tree with a fresh copy of the populated backup: 001→106, all 16 row counts intact (admin_settings/settings grew by seeded rows), every identity column byte-identical; no migration was added by Phase C. |
+
+## Honest notes
+
+- The desktop keyboard is deliberately **unchanged** — this phase only translates
+  the **web** bindings. `test:keyboard` proves F5/F2/F7 still work in the real
+  Electron renderer; it also now presses Ctrl+J on Billing and requires the
+  assistant panel to open and close (D171).
+- A `preventDefault` is not proof that the advertised action happened. The old
+  smoke only measured that; it passed while Billing showed an error toast and no
+  panel. The guards now assert the visible result (`.assistant-panel`,
+  `.modal-header`, the footer text).
+- No migration was added: this is a binding-translation and UI-safety change,
+  not a schema change.
+- The browser cannot be told which chords an extension or an OS-level tool
+  claims; the list covers the standard Chrome/Edge/Firefox commands. An owner
+  binding stored on the desktop still applies on the web unless it equals the
+  seeded default (D167) — the web admin refuses reserved combos for new rows.
+- `Ctrl+Alt+S` remains the payment-modal chord on **both** platforms; the web
+  save+print chord is the shifted variant (D169).

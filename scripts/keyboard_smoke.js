@@ -775,6 +775,18 @@ async function run() {
   check('RETURN MODE badge clears after cancel',
     (await js('window.__kb.returnBadge()')) === false);
 
+  // The assistant is a GLOBAL action handled by KeyboardProvider. Billing's own
+  // keydown handler used to claim it first and only show "Shortcut … is not
+  // available on the billing screen", so Ctrl+J never opened the panel.
+  await js("window.__kb.press('Ctrl+J')");
+  await sleep(250);
+  check('Ctrl+J opens the assistant from Billing',
+    (await js("!!document.querySelector('.assistant-panel')")) === true);
+  await js("window.__kb.press('Ctrl+J')");
+  await sleep(250);
+  check('Ctrl+J closes the assistant again',
+    (await js("!!document.querySelector('.assistant-panel')")) === false);
+
   // ── Login: Enter advances from username to password ──────────────────────
   section('Login keyboard');
   await goToLoginScreen();

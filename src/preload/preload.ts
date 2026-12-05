@@ -1,8 +1,18 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { PosBridge, PrintSaleOptions, PrintPreviewLabels, BackupSchedule, CurrencyInput, CurrencySettings, ExchangeRateInput } from '../shared/types';
 
+// The browser build substitutes a shim for the `electron` module
+// (cloud/web/electron-browser.ts). It tags its ipcRenderer object with
+// `__platform: 'web'`; the real Electron object has no such property. This is a
+// synchronous field on purpose: the renderer must know the platform on its FIRST
+// render (the shortcut map and Billing's fixed keys are built then), so an IPC
+// round-trip would race.
+const platform: 'desktop' | 'web' =
+  (ipcRenderer as unknown as { __platform?: string }).__platform === 'web' ? 'web' : 'desktop';
+
 const bridge: PosBridge = {
   app: {
+    platform,
     getVersion: () => ipcRenderer.invoke('app:get-version'),
     quit: () => ipcRenderer.invoke('app:quit'),
     onOpenSupportRecovery: (callback: () => void) => {

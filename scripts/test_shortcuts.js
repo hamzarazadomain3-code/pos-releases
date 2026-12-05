@@ -26,6 +26,15 @@ const {
   isActionAllowedOn,
   hintRows,
   defaultCombo,
+  BROWSER_RESERVED_COMBOS,
+  BROWSER_SAFE_KEYS,
+  isBrowserReserved,
+  browserSafeBinding,
+  browserSafeShortcutRows,
+  effectiveShortcutMap,
+  platformCombo,
+  normalizeCombo,
+  comboEquals,
 } = require('../dist/shared/shortcuts.js');
 
 let checks = 0;
@@ -187,6 +196,7 @@ const overlayKeys = [
   'keyboard.navOpen', 'keyboard.navDelete', 'keyboard.navTypeKey', 'keyboard.navType',
   'shortcuts.enable', 'shortcuts.disable', 'shortcuts.disabled',
   'shortcuts.enabledNotice', 'shortcuts.disabledNotice',
+  'shortcuts.browserReserved', 'shortcuts.webNote',
 ];
 check('the F1 chrome exists in English',
   overlayKeys.every((k) => typeof get(enJson, k) === 'string' && get(enJson, k).length > 0));
@@ -197,6 +207,108 @@ check('the F1 chrome exists in Urdu',
 check('the new action labels are bilingual',
   ['billing_quick_sale', 'billing_discount', 'customer_search'].every((id) =>
     SHORTCUT_ACTIONS.find((a) => a.id === id)?.labelUr));
+
+// ── Phase C gap closure: the browser-safe layer ─────────────────────────────
+// The desktop keeps its shipped combos. The web build translates ONLY the
+// seeded default of an action the browser has claimed, keyed by ACTION (F5 is
+// both "New bill" and "Add product", and they need different web chords).
+check('the browser-reserved list names the keys the parity table calls out',
+  ['F5', 'Shift+F5', 'F11', 'F12', 'Ctrl+T', 'Ctrl+W', 'Ctrl+N', 'Ctrl+L',
+    'Ctrl+R', 'Ctrl+Shift+R', 'Ctrl+Shift+I', 'Ctrl+Shift+S', 'Ctrl+J']
+    .every((combo) => isBrowserReserved(combo)),
+  BROWSER_RESERVED_COMBOS.join(','));
+check('ordinary desktop combos are not treated as reserved',
+  !isBrowserReserved('Ctrl+S') && !isBrowserReserved('F2') && !isBrowserReserved('Alt+D'));
+
+const reservedDefaults = SHORTCUT_ACTIONS.filter((a) => isBrowserReserved(a.defaultKey));
+check('every action whose default the browser steals has a web-safe key',
+  reservedDefaults.length > 0 &&
+    reservedDefaults.every((a) => {
+      const safe = BROWSER_SAFE_KEYS[a.id];
+      return typeof safe === 'string' && safe.length > 0 && !isBrowserReserved(safe);
+    }),
+  reservedDefaults.map((a) => `${a.id}:${a.defaultKey}->${BROWSER_SAFE_KEYS[a.id]}`).join(' '));
+check('every web-safe combo is unique',
+  new Set(Object.values(BROWSER_SAFE_KEYS).map(norm)).size === Object.keys(BROWSER_SAFE_KEYS).length,
+  Object.values(BROWSER_SAFE_KEYS).join(','));
+check('the web save+print chord is NOT the Billing payment chord (Ctrl+Alt+S)',
+  !comboEquals(BROWSER_SAFE_KEYS.save_print, 'Ctrl+Alt+S'),
+  BROWSER_SAFE_KEYS.save_print);
+check('the page-level new-record key has a browser-safe replacement',
+  isBrowserReserved('Ctrl+N') &&
+    BROWSER_SAFE_KEYS.new_record === 'Ctrl+Alt+Shift+N' &&
+    !isBrowserReserved(BROWSER_SAFE_KEYS.new_record));
+
+// After the rewrite, two DB-backed actions still may not share a combo on the
+// same screen. (A web-safe chord that collides would be just as dead as the
+// browser-stolen one it replaced.)
+let webCollision = '';
+for (const screen of screens) {
+  const onScreen = SHORTCUT_ACTIONS.filter(
+    (a) => a.screens.includes(screen) || a.screens.includes('global')
+  );
+  const byCombo = new Map();
+  for (const a of onScreen) {
+    const combo = norm(
+      isBrowserReserved(a.defaultKey) && BROWSER_SAFE_KEYS[a.id]
+        ? BROWSER_SAFE_KEYS[a.id]
+        : a.defaultKey
+    );
+    if (!byCombo.has(combo)) byCombo.set(combo, []);
+    byCombo.get(combo).push(a);
+  }
+  for (const [combo, list] of byCombo) {
+    const dbBacked = list.filter((a) => a.dbBacked ?? !a.global);
+    if (dbBacked.length > 1) webCollision += `${screen}:${combo}=${dbBacked.map((a) => a.id).join('/')} `;
+  }
+}
+check('no two DB-backed actions collide AFTER the web rewrite', webCollision === '', webCollision.trim());
+
+const seededRows = [
+  { action: 'save_print', shortcut_key: 'Ctrl+Shift+S' },
+  { action: 'reports', shortcut_key: 'Ctrl+R' },
+  { action: 'billing_new', shortcut_key: 'F5' },
+];
+const webRows = browserSafeShortcutRows(seededRows, 'web');
+check('the served web rows carry the browser-safe defaults',
+  webRows[0].shortcut_key === 'Ctrl+Alt+Shift+S' &&
+    webRows[1].shortcut_key === 'Ctrl+Alt+R' &&
+    webRows[2].shortcut_key === 'Ctrl+Alt+N',
+  webRows.map((r) => `${r.action}=${r.shortcut_key}`).join(' '));
+check('the desktop rows are returned untouched (same array)',
+  browserSafeShortcutRows(seededRows, 'desktop') === seededRows &&
+    seededRows[0].shortcut_key === 'Ctrl+Shift+S');
+check('an owner binding is never rewritten on the web',
+  browserSafeBinding('save_print', 'Ctrl+Shift+W', 'web') === 'Ctrl+Shift+W' &&
+    browserSafeBinding('reports', 'F8', 'web') === 'F8');
+check('an explicit empty (disabled) binding stays empty on the web',
+  browserSafeShortcutRows([{ action: 'save_print', shortcut_key: '' }], 'web')[0].shortcut_key === '' &&
+    browserSafeBinding('save_print', '', 'web') === '');
+check('browserSafeBinding is a no-op on the desktop',
+  browserSafeBinding('save_print', 'Ctrl+Shift+S', 'desktop') === 'Ctrl+Shift+S');
+
+const webMap = effectiveShortcutMap({ save_print: 'Ctrl+Shift+S', logout: '' }, 'web');
+check('effectiveShortcutMap translates seeded defaults and fills missing actions',
+  webMap.save_print === 'Ctrl+Alt+Shift+S' &&
+    webMap.billing_new === 'Ctrl+Alt+N' &&
+    webMap.new_product === 'Ctrl+Alt+P' &&
+    webMap.billing_held === 'Ctrl+Alt+H' &&
+    webMap.assistant_open === 'Ctrl+Alt+J' &&
+    webMap.new_record === 'Ctrl+Alt+Shift+N',
+  JSON.stringify(webMap));
+check('effectiveShortcutMap keeps a disabled binding empty',
+  webMap.logout === '' && !('logout' in webMap && webMap.logout !== ''));
+check('effectiveShortcutMap leaves an owner binding alone',
+  effectiveShortcutMap({ save_print: 'Ctrl+Shift+W' }, 'web').save_print === 'Ctrl+Shift+W');
+check('effectiveShortcutMap is identity on the desktop',
+  JSON.stringify(effectiveShortcutMap({ save_print: 'Ctrl+Shift+S' }, 'desktop')) ===
+    JSON.stringify({ save_print: 'Ctrl+Shift+S' }));
+check('platformCombo resolves the combo the platform actually receives',
+  platformCombo('billing_held', 'web') === 'Ctrl+Alt+H' &&
+    platformCombo('billing_held', 'desktop') === 'F12');
+check('combo comparison ignores case and modifier order',
+  normalizeCombo('alt+ctrl+Shift+s') === 'ctrl+alt+shift+s' &&
+    comboEquals('Ctrl+Alt+S', 'alt+ctrl+s'));
 
 console.log(`\n${failures === 0 ? 'ALL PASSED' : 'FAILURES'}: ${checks - failures}/${checks} checks passed`);
 process.exit(failures === 0 ? 0 : 1);

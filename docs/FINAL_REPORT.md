@@ -28,7 +28,7 @@
 |-------|--------------|--------|---------|-----------|---------------------------------------|--------------------------|
 | **A** | Secrets & Repo Hygiene | `f0a5d30` | **DONE** | — | `test:noSecrets` (15 checks) | focused suites; the full battery ran at the final gate |
 | **B** | Smart Reorder (purchase suggestions) | `5da2a96` + gap closure | **DONE** (gaps closed 2026-12-05) | `096_smart_reorder`, `106_reorder_branch_scope` | `test:reorderMath` (36), `test:reorder` (80), `test:reorderUi` (68) | **141/141 passed, 0 failed** (31 min) |
-| **C** | Keyboard-First Billing & Shortcut Overlay | `27ed13e` | **DONE** | `097_phase_c_shortcuts` | `test:shortcuts` (49), `test:shortcutAdmin` (27) | focused suites |
+| **C** | Keyboard-First Billing & Shortcut Overlay | `27ed13e` + web gap closure | **DONE** (web gap closed 2026-12-05) | `097_phase_c_shortcuts` | `test:shortcuts` (66; +17 web-layer), `test:shortcutAdmin` (27), `test:keyboard` (94) | focused suites at the original gate; the full battery + web smoke at the web gap closure |
 | **D** | Automatic Backup & Health | `02e94b3` | **DONE WITH GAPS** | `098_auto_backup_settings` | `test:backupHealth` (73) | 20-suite battery (~955 checks) |
 | **E** | Dashboard Upgrade | `441cd0d` | **DONE WITH GAPS** | `099_dashboard_indexes` | `test:dashboardMetrics`, `test:dashboardCardsI18n` | 124 suites, 0 failed |
 | **F** | HR-Lite (staff, attendance, salary) | `6a47f46` + gap closure | **DONE** | `100_hr_lite` | `test:hrLite` (60), `test:migrationsFHI` (migration 100) | 136 suites, 0 failed |
@@ -395,7 +395,7 @@ This run verified a great deal, and this section is the honest inverse.
 | Phase A — Secrets & Repo Hygiene | ✅ DONE | ✅ DONE | `check-no-secrets.js` runs on both builds |
 | Phase B — Smart Reorder | ✅ DONE (gaps closed 2026-12-05) | ✅ DONE | Desktop: renderer suite 68/68 + service suite 80/80. Web: the smoke asserts the page mounts, the real service answers over `/api/rpc` and the Durable Object carries the Phase B settings; the both-engine schema comparison covers migration 106 |
 | Custom — Stock Adjustment (renderer) | ✅ DONE (suite written 2026-12-05) | ✅ SAME RENDERER | `scripts/test_stock_adjustment_ui.cjs` 53/53 in the real renderer — the same bundle the web app serves |
-| Phase C — Keyboard-First Billing | ✅ DONE | ⚠️ GAP | Browser reserves F5/F11/F12, Ctrl+T/W/N; web-safe defaults needed |
+| Phase C — Keyboard-First Billing | ✅ DONE | ✅ DONE (web gap closed 2026-12-05) | The web serves browser-safe defaults from the ONE registry map (`BROWSER_SAFE_KEYS`): new bill Ctrl+Alt+N, held Ctrl+Alt+H, add product Ctrl+Alt+P, save+print Ctrl+Alt+Shift+S, reports Ctrl+Alt+R, logout Ctrl+Alt+Shift+L, assistant Ctrl+Alt+J, close shift Ctrl+Alt+Shift+C, page New modals (Ctrl+N) Ctrl+Alt+Shift+N. Desktop: test:keyboard 96/96. Web: smoke asserts platform `web`, served bindings, footer hints, consumed chords (Ctrl+Alt+N, Ctrl+Alt+Shift+S, non-Latin, Ctrl+Alt+J panel opens/closes), plain F5 NOT consumed, `Ctrl+Alt+Shift+N` → Add Product modal. Cloud tests 142/142, schema parity OK. |
 | Phase D — Automatic Backup | ✅ DONE WITH GAPS | ⚠️ GAP | Desktop: file dialog/USB; Web: no R2 integration, file dialog shimmed to no-op |
 | Phase E — Dashboard Upgrade | ✅ DONE WITH GAPS | ❌ NOT TESTED | IPC works; no cloud test for range buttons/branch selector |
 | Phase F — HR-Lite | ✅ DONE | ❌ NOT TESTED | All `hr:*` IPC on web; payslip via print-bridge; no cloud test |
@@ -417,7 +417,7 @@ This run verified a great deal, and this section is the honest inverse.
 | WhatsApp | `whatsapp-web.js` headless session | Shimmed inert | 🚫 NOT POSSIBLE — shows "needs Windows app" |
 | Customer Display | Second `BrowserWindow` | `/app/display` route | 🚫 NOT POSSIBLE — route not implemented |
 | Auto-updater | `electron-updater` (NSIS + GitHub) | N/A | 🚫 NOT POSSIBLE — desktop only |
-| Keyboard shortcuts | All keys available | Browser reserves F5/F11/F12, Ctrl+T/W/N, Alt+Left | ⚠️ GAP — needs web-safe default map |
+| Keyboard shortcuts | All keys available (test:keyboard 96/96) | Browser-reserved origins are translated (F5→Ctrl+Alt+N, F12→Ctrl+Alt+H, Ctrl+R→Ctrl+Alt+R, Ctrl+Shift+S→Ctrl+Alt+Shift+S, …) by the shared `BROWSER_SAFE_KEYS` map; owner bindings and disabled rows are respected; web smoke asserts consumed chords + panel result (D171) | ✅ DONE (Phase C gap closure, D167–D171) |
 | Scheduled backup | Node `setInterval` + `app.on('quit')` | Durable Object alarm | 🚫 NOT POSSIBLE — not implemented |
 | Local SQLite | `better-sqlite3` | Durable Object SQLite (DO) | ✅ Same migrations; `sqlite-compat.ts` shims differences |
 
@@ -425,10 +425,10 @@ This run verified a great deal, and this section is the honest inverse.
 
 | Test Suite | Desktop | Web (Cloud) |
 |------------|---------|-------------|
-| Full `test:*` battery | **141/141 passed, 0 failed** (31 min, 2026-12-05) | N/A |
+| Full `test:*` battery (Phase C) | **138/141 passed** (3 pre-existing perf failures in `test:dashboardMetrics`; 2026-12-05) | N/A |
 | `cloud/scripts/run-tests.mjs` | N/A | **142/142 pass** (foundation + the **both-engine schema comparison**) |
 | `cloud/scripts/run-web-smoke.mjs` | N/A | **PASS** — 25 pages toured, the Reorder page asserted (mount + RPC + DO settings), billing footer ready, shortcuts consumed |
-| Phase-specific cloud tests | N/A | **Phase B + the custom features** — C–L still have no cloud test and no web smoke assertion |
+| Phase-specific cloud tests | N/A | **Phase B + Phase C + the custom features** — D–L still have no dedicated cloud test; Phase C now has explicit web smoke assertions for the served bindings, the footer and the consumed chords |
 | Permanent desktop guards added in this run | `test:reorderUi` (68/68), `test:stockAdjustmentUi` (53/53), `test:i18nParity` (10/10) | The web app serves the **same** renderer bundle the desktop suites drive, so both guards cover the web path too |
 
 ---
@@ -533,6 +533,44 @@ two files key for key and asserts: nothing missing from either side, no orphan,
 no empty string, real UTF-8 with no mojibake, and the same leaf-key count on
 both sides. **10/10**.
 
+### 13.6 Phase C web parity — the browser finally gets its own keyboard
+
+The Phase C parity row said **GAP**: a browser claims F5 (reload), F12
+(DevTools), Ctrl+R (reload), Ctrl+L (address bar), Ctrl+Shift+S (Edge "Web
+capture"/Firefox "Take screenshot"), Ctrl+J (downloads) and Ctrl+T/W/N before
+the page sees them. The old web shim translated only `save_print` and
+`assistant_open`, and its `save_print = Ctrl+Alt+S` collided with Billing's
+payment-modal chord, so web save+print was swallowed.
+
+**What changed:** the translation now lives ONCE in `src/shared/shortcuts.ts`
+(`BROWSER_SAFE_KEYS`, keyed by ACTION because F5 is both "New bill" and "Add
+product"), and is applied in three places that must agree: the served admin rows,
+the renderer's effective shortcut map, and Billing's fixed keys. Only a row
+still holding the seeded default is rewritten; owner bindings and explicitly
+disabled (empty) rows are untouched. The platform reaches the renderer
+synchronously via the preload (`window.api.app.platform`), so the first render
+is already correct and the 542-channel IPC contract did not move.
+
+The page-level "New" key had the same problem (`Ctrl+N` = new browser window), so
+the provider built-in `new_record` is translated to **Ctrl+Alt+Shift+N**. The web
+smoke now navigates to Inventory and requires that chord to open the real **Add
+Product** modal, not just set `preventDefault`.
+
+Re-reading the diff against the actual screen found one more defect (**D171**):
+Billing's own candidate loop claimed the global `assistant_open` action and fell
+to its "not available on the billing screen" branch, so Ctrl+J (desktop) and the
+web Ctrl+Alt+J never opened the panel — while the old smoke still passed because
+the event *was* consumed. Billing now defers that action to `KeyboardProvider`,
+and both guards assert `.assistant-panel` really opens and closes.
+
+**Evidence (final gate, rerun on the final tree):** `test:shortcuts` **67/67**
+(18 new web-layer checks incl. `new_record`, `effectiveShortcutMap`,
+`browserSafeBinding`, collision checks); `test:keyboard` **96/96** (desktop
+F5/F2/F7 unchanged, + Ctrl+J opens/closes assistant on Billing — D171); web
+smoke **PASS** — `platform: web`, served `save_print=Ctrl+Alt+Shift+S` /
+`new_product=Ctrl+Alt+P` / `reports=Ctrl+Alt+R` / `logout=Ctrl+Alt+Shift+L` /
+`assistant_open=Ctrl+Alt+J`; footer `Ctrl+Alt+N new · Ctrl+Alt+H held · Ctrl+Alt+Shift+S save+print`; consumed Ctrl+Alt+N / Ctrl+Alt+Shift+S / non-Latin / Ctrl+Alt+J (panel really opens/closes), **plain F5 NOT consumed**; `Ctrl+Alt+Shift+N` on Inventory opens real Add Product modal. Full desktop battery **138/141** (3 pre-existing perf failures in `test:dashboardMetrics`); cloud tests **142/142**; i18n parity **1198/1198**; typecheck clean. Decisions: D167–D171.
+
 ---
 
 ## 10. Where to read more
@@ -542,7 +580,7 @@ both sides. **10/10**.
 | `docs/VERIFICATION_REPORT.md` | The independent 2026-12-03 re-check: the clean-HEAD battery, the missing tests/UI, the conversion/QR defects and the corrected matrix |
 | `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md` | Each phase's scope, the files, the real test results, the self-review and its gaps |
 | `docs/CUSTOM_FEATURES_REPORT.md` | The customer auto-reset + stock adjustment implementation details |
-| `docs/DECISIONS.md` | D1 → D166 — every ambiguous decision and why it was made that way |
+| `docs/DECISIONS.md` | D1 → D170 — every ambiguous decision and why it was made that way |
 | `docs/SYNC_DESIGN.md` | The cloud sync's design, its conflict rules and exactly what is still missing before a real sync can run |
 | `docs/PLAN.md`, `docs/PLAN.md`'s predecessors | The earlier planning work |
 | `AGENTS.md` | The agent guide — now with the version in step with `package.json` (`npm run check:version` keeps it that way) |

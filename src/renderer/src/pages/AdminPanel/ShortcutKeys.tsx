@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isBrowserReserved } from '../../../../shared/shortcuts';
 import type { ShortcutRow } from '../../../../shared/types';
 
 export default function ShortcutKeys() {
   const { t } = useTranslation();
+  const platform = window.api.app.platform;
   const [shortcuts, setShortcuts] = useState<ShortcutRow[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
@@ -13,8 +15,21 @@ export default function ShortcutKeys() {
   const [newAction, setNewAction] = useState('');
   const [newKey, setNewKey] = useState('');
 
+  /**
+   * The browser claims some chords before the page sees them (F5, F12,
+   * Ctrl+R, ...). Saving one in the web app would silently do nothing, so the
+   * form refuses it with a bilingual explanation. The desktop build keeps the
+   * full keyboard and is not restricted.
+   */
+  const refuseReserved = (value: string): boolean => {
+    if (platform !== 'web' || !isBrowserReserved(value)) return false;
+    setNotice(t('shortcuts.browserReserved', { combo: value.trim() }));
+    return true;
+  };
+
   const addShortcut = async () => {
     if (!newAction.trim() || !newKey.trim()) { setNotice('Enter an action and a key'); return; }
+    if (refuseReserved(newKey)) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -53,6 +68,7 @@ export default function ShortcutKeys() {
   };
 
   const saveShortcut = async (action: string) => {
+    if (refuseReserved(editValue)) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -110,6 +126,12 @@ export default function ShortcutKeys() {
           <button className="btn" onClick={resetAll} disabled={busy}>Reset to Defaults</button>
         </div>
       </div>
+
+      {platform === 'web' && (
+        <div className="notice" style={{ background: '#eff6ff', color: '#1e40af' }}>
+          {t('shortcuts.webNote')}
+        </div>
+      )}
 
       {notice && <div className="notice" onClick={() => setNotice(null)}>{notice}</div>}
 

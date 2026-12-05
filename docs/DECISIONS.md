@@ -1424,3 +1424,79 @@ it is a test that is lying about what it checked. When a suite fails, read
 *what it actually says*: *"not in the history list"* means the search ran at
 the wrong moment, not that the bill was missing. Fix the test, do not add a
 retry and call it green.
+
+### D167 - The web-safe shortcut table is keyed by ACTION, not by combo
+A browser claims some chords before any page script runs (F5 reloads, F12 opens
+DevTools, Ctrl+Shift+S is "Web capture" in Edge and "Take screenshot" in
+Firefox, Ctrl+R reloads, ...). The registry must stay correct for the desktop,
+where those chords are fine, so the fix is a **web-only translation layer** in
+`src/shared/shortcuts.ts`.
+
+The obvious design - one `combo -> combo` map - cannot work: **F5 is the default
+of both `billing_new` and `new_product`**, and they need different web chords
+(Ctrl+Alt+N vs Ctrl+Alt+P; one map entry would lose one of them). The table is
+therefore `action -> browser-safe combo` (`BROWSER_SAFE_KEYS`), and
+`browserSafeBinding()` rewrites a binding **only while it still equals that
+action's seeded registry default**. An owner's own binding is never overruled,
+and an explicit empty binding (a disabled row) stays empty. A permanent check in
+`test:shortcuts` proves every reserved default has a safe key and that no two
+DB-backed actions collide **after** the rewrite.
+
+### D168 - The platform reaches the renderer synchronously from the preload, not over a new IPC channel
+Billing's fixed keys (F2/F5/F7/F8/F9/F12) are not admin rows; they are resolved
+at render time. If the platform arrived over an IPC call, the first render would
+build the desktop keys and the web tab would briefly listen on browser-stolen
+chords - and any test that drove the first frame would race the RPC. The cloud
+shim (`cloud/web/electron-browser.ts`) therefore tags its `ipcRenderer` object
+with `__platform: 'web'`; the unmodified preload reads it while building
+`window.api` and exposes it as `window.api.app.platform`. The real Electron
+object has no such property, so the desktop reads `'desktop'`.
+
+This also keeps the **pinned IPC channel count** (`test:ipcFeatureFolders`,
+currently 542) intact: no new channel, no new registration. The preload is the
+one boundary both builds already share.
+
+### D169 - The web save+print chord is Ctrl+Alt+Shift+S, and the payment modal must ignore Shift
+The old web shim served `save_print = Ctrl+Alt+S`. That collides with Billing's
+hard-coded **Ctrl+Alt+S = open the payment modal**: the modal branch ran first
+and swallowed the chord, so save+print was dead in the web app on the one screen
+where it matters. Even after moving save+print to Ctrl+Alt+Shift+S, the payment
+branch (`e.ctrlKey && e.altKey && key s`) would still have matched the shifted
+variant because it never checked `shiftKey`.
+
+**Decision:** the browser-safe save+print is **Ctrl+Alt+Shift+S** (free, and
+memorable next to Ctrl+Alt+S), and the payment branch gained an explicit
+`!e.shiftKey` guard so the shifted variant falls through to the registry. The
+web smoke presses the real chord and asserts it is consumed, presses plain F5
+and asserts it is **not** consumed (the browser keeps its reload), and reads the
+Billing footer to prove it displays the same effective combos.
+
+### D170 - Browser-reserved combos are refused in the web admin UI, and Ctrl+Shift+C is on the list
+The web admin's Shortcut Keys page writes the same `shortcuts` table as the
+desktop. If it accepted `F5` on the web, the row would save successfully and
+then silently never fire - a dead setting with no feedback. On the web the page
+now refuses a browser-reserved combo with a bilingual (EN + UR) message and
+points at `Ctrl+Alt+…`; the desktop is unrestricted.
+
+`Ctrl+Shift+C` was added to `BROWSER_RESERVED_COMBOS` because Chrome/Edge use it
+to open DevTools in inspect mode. `close_shift` therefore gets the web-safe
+**Ctrl+Alt+Shift+C**. The list also carries Ctrl+Shift+T/W/N (tab/window
+commands) and Ctrl+Shift+J (console) so the admin guard is honest about the
+browser's keyboard, even though no current registry default uses them.
+
+### D171 - Billing must defer the global assistant action to KeyboardProvider
+The web smoke originally proved Ctrl+Alt+J was consumed (`preventDefault`) but
+never looked at the screen. It was consumed by **Billing's own** handler: it
+builds `candidateActions` from the whole admin map, `assistant_open` is a
+**global** action (`isActionAllowedOn` true), and `dispatchAction()` has no case
+for it, so it fell to the default branch and only showed
+`Shortcut "Ctrl+Alt+J" is not available on the billing screen`. The
+KeyboardProvider's global assistant branch - the one that toggles the panel -
+never ran. The same bug existed on the desktop (Ctrl+J).
+
+**Decision:** Billing excludes `assistant_open` from its candidate list; it has
+no Billing action to dispatch, so the provider owns the assistant on every
+screen. The permanent guards now assert the RESULT, not the key event:
+`test:keyboard` presses Ctrl+J on Billing and requires `.assistant-panel` to
+open and close again; the web smoke does the same with Ctrl+Alt+J. "The event
+was consumed" is not evidence that the advertised action happened.

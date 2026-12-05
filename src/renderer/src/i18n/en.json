@@ -373,7 +373,9 @@
     "disable": "Disable",
     "disabled": "Disabled",
     "enabledNotice": "Shortcut enabled",
-    "disabledNotice": "Shortcut disabled"
+    "disabledNotice": "Shortcut disabled",
+    "browserReserved": "{{combo}} is reserved by the browser and never reaches this web app. Pick a Ctrl+Alt+… combination.",
+    "webNote": "This is the web app: browser-reserved keys are automatically replaced with a Ctrl+Alt+… combination."
   },
   "navigation": {
     "dashboard": "Dashboard",

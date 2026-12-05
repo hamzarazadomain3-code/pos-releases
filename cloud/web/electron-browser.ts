@@ -10,6 +10,7 @@
 // `auth:logout` are handled here (POST /api/login) instead of via /api/rpc.
 
 import JsBarcode from 'jsbarcode';
+import { browserSafeShortcutRows } from '../../src/shared/shortcuts';
 
 const LITE_SESSION_KEY = 'rokar_web_session'; // shared with the lite dashboard SPA at "/"
 const RENDERER_SESSION_KEY = 'pos_session'; // read by src/renderer/src/App.tsx
@@ -309,45 +310,6 @@ async function webPrint(channel: string, args: unknown[]): Promise<unknown> {
 }
 
 /**
- * Browsers the shop's staff actually use reserve Ctrl+Shift+S (Edge → "Web
- * capture", Firefox → "Take screenshot") and deliver no keydown at all, so the
- * desktop chord is unusable in the web build. Rewrite ONLY the seeded default,
- * leaving any owner-customised binding untouched.
- */
-const BROWSER_SAFE_SAVE_PRINT = 'Ctrl+Alt+S';
-const DEFAULT_SAVE_PRINT = 'ctrl+shift+s';
-
-/**
- * Ctrl+J is the browser's DOWNLOADS panel (Chrome and Firefox), so the
- * assistant's shortcut is rewritten to Ctrl+Alt+J in the browser build — the
- * same treatment `save_print` gets. Only the untouched default is rewritten,
- * so an owner's own binding is respected.
- */
-const BROWSER_SAFE_ASSISTANT_OPEN = 'Ctrl+Alt+J';
-const DEFAULT_ASSISTANT_OPEN = 'ctrl+j';
-
-function patchBrowserShortcuts(rows: unknown): unknown {
-  if (!Array.isArray(rows)) return rows;
-  return rows.map((row) => {
-    if (!row || typeof row !== 'object') return row;
-    const r = row as { action?: string; shortcut_key?: string };
-    if (
-      r.action === 'save_print' &&
-      String(r.shortcut_key ?? '').toLowerCase() === DEFAULT_SAVE_PRINT
-    ) {
-      return { ...r, shortcut_key: BROWSER_SAFE_SAVE_PRINT };
-    }
-    if (
-      r.action === 'assistant_open' &&
-      String(r.shortcut_key ?? '').toLowerCase() === DEFAULT_ASSISTANT_OPEN
-    ) {
-      return { ...r, shortcut_key: BROWSER_SAFE_ASSISTANT_OPEN };
-    }
-    return row;
-  });
-}
-
-/**
  * The assistant, in the browser.
  *
  * The API key lives on the SERVER (the Worker holds it as a secret binding),
@@ -435,13 +397,18 @@ async function webInvoke(channel: string, ...args: unknown[]): Promise<unknown> 
     case 'whatsapp:send':
     case 'whatsapp:sendSaleReceipt':
       return { ok: false, message: WEB_WHATSAPP_MESSAGE };
-    // A browser cannot receive Ctrl+Shift+S (Edge claims it for "Web capture",
-    // Firefox for "Take screenshot") — the keydown never reaches the page, so no
-    // script can rescue it. Serve the browser-safe chord instead, keeping the
-    // footer hint, the F1 overlay and the billing handler in agreement. Only the
-    // untouched default is rewritten, so an owner's own binding is respected.
+    // `admin:shortcuts:getAll` is served with the browser-safe combos.
+    //
+    // A browser claims a set of chords before any page script runs (F5/F12,
+    // Ctrl+T/W/N/L/R, Ctrl+Shift+S, Ctrl+J, ...), so those desktop defaults can
+    // never reach the web app. The registry in `src/shared/shortcuts.ts` owns the
+    // ONE translation table (`BROWSER_SAFE_KEYS`); this shim only applies it, so
+    // the footer hint, the F1 overlay, Billing's handler and the desktop cannot
+    // drift apart. Only a row still holding the seeded registry default is
+    // rewritten - an owner's own binding is respected, and an explicitly empty
+    // (disabled) binding stays empty.
     case 'admin:shortcuts:getAll':
-      return patchBrowserShortcuts(await rpc(channel, args));
+      return browserSafeShortcutRows(await rpc(channel, args), 'web');
     default:
       // Everything else is the real desktop channel, run server-side.
       return rpc(channel, args);
@@ -455,6 +422,8 @@ export const contextBridge = {
 };
 
 export const ipcRenderer = {
+  // Read synchronously by src/preload/preload.ts to fill `app.platform`.
+  __platform: 'web',
   invoke: (channel: string, ...args: unknown[]): Promise<unknown> => webInvoke(channel, ...args),
   send: noop,
   on: (_channel: string, _listener: unknown): void => {},

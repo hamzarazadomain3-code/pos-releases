@@ -211,16 +211,22 @@ async function run() {
   const waStatus = await js(`window.api.whatsapp.getStatus().then(s => JSON.stringify(s)).catch(e => 'ERR:' + e.message)`);
   note('whatsapp status', waStatus);
 
-  // 6. Web keyboard. A browser cannot receive Ctrl+Shift+S (Edge claims it for
-  //    "Web capture", Firefox for "Take screenshot") — the keydown never reaches
-  //    the page, so the bridge serves save+print as the browser-safe Ctrl+Alt+S.
-  //    Prove the shipped binding, the Billing footer hint and the handler all
-  //    agree, and that each combo is actually consumed by the app (the Billing
-  //    window handler calls preventDefault, so a plain page load cannot fake it).
-  const savePrint = await js(
-    `window.api.admin.shortcuts.getAll().then(rows => (rows.find(r => r.action === 'save_print') || {}).shortcut_key).catch(e => 'ERR:'+e.message)`
+  // 6. Web keyboard. A browser never delivers the chords it has claimed (F5
+  //    reloads, F12 opens DevTools, Ctrl+Shift+S is "Web capture" in Edge and
+  //    "Take screenshot" in Firefox). The bridge therefore serves the
+  //    browser-safe defaults from the ONE registry map, and the renderer
+  //    resolves Billing's fixed keys through the same map. Prove the served
+  //    bindings, the footer hint and the handlers all agree, that the new
+  //    chords are consumed, and that F5 is NOT hijacked any more.
+  const platform = await js(`window.api.app.platform`);
+  note('platform', platform);
+  const webRows = await js(
+    `window.api.admin.shortcuts.getAll().then(rows => JSON.stringify(Object.fromEntries(rows.filter(r => ['save_print','reports','logout','new_product','assistant_open'].includes(r.action)).map(r => [r.action, r.shortcut_key])))).catch(e => 'ERR:'+e.message)`
   );
+  const served = (() => { try { return JSON.parse(String(webRows)); } catch { return {}; } })();
+  const savePrint = served.save_print;
   note('save_print binding', savePrint);
+  note('served web-safe rows', webRows);
 
   await js(
     `(() => { const b = Array.from(document.querySelectorAll('.sidebar-nav .nav-btn')).find(x => (x.dataset.label || '').toLowerCase().includes('billing')); if (b) b.click(); return !!b; })()`
@@ -254,13 +260,66 @@ async function run() {
         return ev.defaultPrevented;
       })()`
     );
-  const ctrlAltS = await pressConsumed('KeyS', 's', { ctrl: true, alt: true });
-  const ctrlShiftS = await pressConsumed('KeyS', 'S', { ctrl: true, shift: true });
+  // The new bill is Ctrl+Alt+N on the web (F5 belongs to the browser).
+  const ctrlAltN = await pressConsumed('KeyN', 'n', { ctrl: true, alt: true });
+  // Save+print is Ctrl+Alt+Shift+S; the payment modal's Ctrl+Alt+S must not
+  // swallow the shifted variant.
+  const ctrlAltShiftS = await pressConsumed('KeyS', 'S', { ctrl: true, alt: true, shift: true });
   // A non-Latin layout sends key='س' with code='KeyS' — the handler must still fire.
-  const urduS = await pressConsumed('KeyS', '\u0633', { ctrl: true, shift: true });
-  note('Ctrl+Alt+S consumed', ctrlAltS);
-  note('Ctrl+Shift+S consumed', ctrlShiftS);
-  note('non-Latin Ctrl+Shift+S consumed', urduS);
+  const urduS = await pressConsumed('KeyS', '\u0633', { ctrl: true, alt: true, shift: true });
+  // Plain F5 must reach the browser now: the page must NOT preventDefault it.
+  const plainF5 = await pressConsumed('F5', 'F5', {});
+  const ctrlAltJ = await pressConsumed('KeyJ', 'j', { ctrl: true, alt: true });
+  note('Ctrl+Alt+N consumed', ctrlAltN);
+  note('Ctrl+Alt+Shift+S consumed', ctrlAltShiftS);
+  note('non-Latin Ctrl+Alt+Shift+S consumed', urduS);
+  note('plain F5 NOT consumed', plainF5 === false);
+  // Consumed is not enough: Billing's own handler used to preventDefault the
+  // global assistant action and only show "not available". The panel must
+  // really be there.
+  const assistantOpened = await js(`!!document.querySelector('.assistant-panel')`);
+  note('Ctrl+Alt+J consumed', ctrlAltJ);
+  note('assistant panel opened', assistantOpened);
+  // Close the panel again so the page-level New check starts from the normal
+  // shell (the panel is a sidebar, not a modal, but a clean screen is easier to
+  // read in a failure).
+  const ctrlAltJClose = await pressConsumed('KeyJ', 'j', { ctrl: true, alt: true });
+  const assistantClosed = await js(`!document.querySelector('.assistant-panel')`);
+  note('Ctrl+Alt+J closed the assistant', ctrlAltJClose && assistantClosed);
+
+  // 6.5 Page-level New. Ctrl+N (the provider's `new_record`) is browser-
+  //     reserved (new window), so the web build uses the shared safe chord.
+  //     Inventory is a representative migrated page: the chord must open its
+  //     real Add Product modal through the normal keyboard provider.
+  await js(
+    `(() => { const b = Array.from(document.querySelectorAll('.sidebar-nav .nav-btn')).find(x => (x.dataset.label || '').toLowerCase().includes('inventory')); if (b) b.click(); return !!b; })()`
+  );
+  const inventoryReady = await waitFor(
+    () => js(`(document.querySelector('.page-header h1')?.textContent || '').trim() === 'Inventory'`),
+    25000,
+    'Inventory page'
+  );
+  note('inventory page ready', inventoryReady);
+  const ctrlAltShiftN = await pressConsumed('KeyN', 'N', { ctrl: true, alt: true, shift: true });
+  const newRecordReady = await waitFor(
+    () =>
+      js(
+        `((document.querySelector('.modal-header h3')?.textContent || '').includes('Add Product'))`
+      ),
+    10000,
+    'Add Product modal from the web new-record chord'
+  );
+  const newRecordModal = newRecordReady
+    ? await js(`(document.querySelector('.modal-header h3')?.textContent || '').trim()`)
+    : '';
+  note('Ctrl+Alt+Shift+N consumed', ctrlAltShiftN);
+  note('web new-record modal', newRecordModal);
+  if (newRecordModal) {
+    await js(
+      `(() => { const b = document.querySelector('.modal-window-actions button[aria-label="Close"]'); if (b) b.click(); return !!b; })()`
+    );
+    await waitFor(() => js(`!document.querySelector('.modal-overlay')`), 10000, 'Add Product modal to close');
+  }
 
   // Verdict
   const tdz = tourErrors.filter((m) => /before initialization|Cannot access|dynamically imported module|is not defined/i.test(m));
@@ -269,9 +328,28 @@ async function run() {
   ok = ok && /"isArray":true/.test(inv);
   ok = ok && ver === APP_VERSION;
   ok = ok && labels.length > 0 && toured === labels.length;
-  ok = ok && savePrint === 'Ctrl+Alt+S';
-  ok = ok && /Ctrl\+Alt\+S save\+print/i.test(billingHint);
-  ok = ok && ctrlAltS === true && ctrlShiftS === true && urduS === true;
+  // Phase C on the web: the bridge serves the browser-safe defaults from the
+  // shared map, the Billing footer shows the SAME effective keys, and the
+  // handlers consume them while plain F5 is left to the browser.
+  ok = ok && platform === 'web';
+  ok = ok && savePrint === 'Ctrl+Alt+Shift+S';
+  ok = ok && served.new_product === 'Ctrl+Alt+P';
+  ok = ok && served.reports === 'Ctrl+Alt+R';
+  ok = ok && served.logout === 'Ctrl+Alt+Shift+L';
+  ok = ok && served.assistant_open === 'Ctrl+Alt+J';
+  ok = ok && /Ctrl\+Alt\+Shift\+S save\+print/i.test(billingHint);
+  ok = ok && /Ctrl\+Alt\+N new/i.test(billingHint);
+  ok = ok && /Ctrl\+Alt\+H held/i.test(billingHint);
+  ok = ok && ctrlAltN === true && ctrlAltShiftS === true && urduS === true;
+  ok =
+    ok &&
+    plainF5 === false &&
+    ctrlAltJ === true &&
+    assistantOpened === true &&
+    ctrlAltJClose === true &&
+    assistantClosed === true;
+  ok = ok && inventoryReady === true;
+  ok = ok && ctrlAltShiftN === true && /Add Product/.test(newRecordModal);
   ok = ok && browserOnlyText === true && windowsAppText === true;
   ok = ok && desktopOnlyText === false;
   ok = ok && whatsappRowInBundle === false;

@@ -250,9 +250,11 @@ Keyboard-first operation is shared infrastructure, not per-page code. The pieces
   Billing but "Add product" on Inventory, and Billing's footer strip + F1 overlay are
   generated from `hintRows('billing')`. Adding a shortcut is one row here.
 - `keyboard/shortcuts.ts` — thin re-export of the shared registry for the renderer;
-  `GLOBAL_SHORTCUTS` (Ctrl+K palette, F1 help) always work; `BUILTIN_DEFAULTS` only
-  carries `new_record` (Ctrl+N) for the provider fallback. Verify the invariants with
-  `npm run test:shortcuts`.
+  `GLOBAL_SHORTCUTS` (Ctrl+K palette, F1 help) always work; `BUILTIN_DEFAULTS` carries
+  `new_record` for the provider fallback — `Ctrl+N` on the desktop, and
+  `BROWSER_SAFE_KEYS.new_record` (`Ctrl+Alt+Shift+N`) in the web build, because a
+  browser claims Ctrl+N for "new window". Verify the invariants with
+  `npm run test:shortcuts` and `npm run test:keyboard`.
 - `src/main/main.ts` — the application-menu `reload` / `forceReload` /
   `toggleDevTools` roles carry default accelerators (Ctrl+R, **Ctrl+Shift+R**,
   Ctrl+Shift+I) that would shadow the app's own keys. They are **dev-only** now
@@ -336,6 +338,7 @@ Anything not yet migrated is listed under the table.
 | Cash Drawer | focus trap; Esc closes; opening/closing cash don't step | | ✓ |
 | Billing | Ctrl+F / F2 focus the search box; footer hints come from the registry | ✓ | |
 | Billing | Ctrl+Shift+F opens Return / Refund; Esc closes | ✓ | |
+| Billing | Ctrl+J opens the assistant (the global provider action, not Billing's own dispatch — D171); Ctrl+J closes it | ✓ | |
 | Billing | Ctrl+S = save, Ctrl+Shift+S = save+print, Ctrl+P = print last — on ANY keyboard layout | ✓ | |
 | Billing | Hold then resume restores a full cart (no NaN) | ✓* | ✓ |
 | Billing | Held Bills list shows customer + value; Esc closes | ✓ | |
@@ -356,6 +359,11 @@ page. Two things are deliberately still bespoke:
   also `stopPropagation()` or the window handler fires `completeSale()` a second time.
   Give the payment modal `onSubmit` only if you also keep that guard; the built-in
   Enter→next-field behavior would otherwise make the cashier Tab to "Complete Sale".
+  Billing's candidate-action loop must **skip `assistant_open`**: the assistant is a
+  global action owned by `KeyboardProvider` (there is no Billing case in
+  `dispatchAction`). Claiming it only showed "Shortcut … is not available on the
+  billing screen" and `preventDefault()`'d the event before the provider could open
+  the panel — D171.
 - **`App.tsx`'s "Installing update" spinner** and `components/WallpaperEditor.tsx` stay
   as inline overlays — they are non-interactive progress/editor surfaces, not forms.
 
@@ -374,18 +382,27 @@ rather than read from the registry. Two rules keep them working everywhere:
   admin/registry bindings at step 4. That is what lets the **web** build offer a
   different save+print chord.
 
-`save_print` is the only chord a browser can steal. Edge reserves `Ctrl+Shift+S` for
-"Web capture" and Firefox for "Take screenshot" — the `keydown` never reaches the page,
-so no script can rescue it. `cloud/web/electron-browser.ts` therefore answers
-`admin:shortcuts:getAll` with `save_print = Ctrl+Alt+S` **only while the row still holds
-the seeded default** (an owner's own binding is left alone), and the normal registry
-path then runs it. One more piece of `src/utils/shortcutKeys.ts` matters here:
-`MODIFIER_ORDER` must match the order `eventCombo()` emits (`ctrl`→`alt`→`shift`); the
-old `['alt','ctrl','shift']` order meant *any* `Ctrl+Alt+X` binding could never match.
-`scripts/test_shortcutKeys.js`
-mirrors the module and covers it; `npm run test:keyboard` asserts the native and
-layout-proof chords, and `npm run smoke:web` asserts the served binding, the footer hint
-and that the combo is consumed.
+`save_print` and Billing's F5/F12 fixed keys are the chords a browser steals. Edge
+reserves `Ctrl+Shift+S` for "Web capture", Firefox for "Take screenshot"; F5 reloads and
+F12 opens DevTools. The `keydown` never reaches the page, so no script can rescue them.
+The ONE translation table is `BROWSER_SAFE_KEYS` in `src/shared/shortcuts.ts` (keyed by
+**ACTION** — F5 is both "New bill" and "Add product"); it is applied to the served admin
+rows (`cloud/web/electron-browser.ts`), to the renderer's effective map
+(`effectiveShortcutMap`) and to the provider built-in `new_record`. Only a row still
+holding the seeded default is rewritten; an owner's own binding and an explicitly empty
+(disabled) binding are left alone. The web offers save+print as **Ctrl+Alt+Shift+S**,
+new bill as Ctrl+Alt+N, held bills as Ctrl+Alt+H; Billing's payment branch is
+`Ctrl+Alt+S` and checks `!e.shiftKey` so it cannot swallow the shifted save+print chord.
+`window.api.app.platform` is synchronous (filled by the preload from the shim's
+`ipcRenderer.__platform`), so the first render is already correct. One more piece of
+`src/utils/shortcutKeys.ts` matters here: `MODIFIER_ORDER` must match the order
+`eventCombo()` emits (`ctrl`→`alt`→`shift`); the old `['alt','ctrl','shift']` order
+meant *any* `Ctrl+Alt+X` binding could never match. `scripts/test_shortcutKeys.js`
+mirrors the module and covers it; `npm run test:keyboard` asserts the desktop chords,
+and `npm run smoke:web` asserts the served bindings, the footer hint, the consumed
+chords, that plain F5 is NOT consumed, and that Ctrl+Alt+Shift+N opens a page's New
+modal. The admin Shortcut Keys page refuses a browser-reserved combo on the web with a
+bilingual message (D170).
 
 ### Licensing (perpetual, since 2026-10-03)
 

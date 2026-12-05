@@ -15,7 +15,7 @@ import { getCurrencySymbol, formatMoney } from '../utils/currency';
 import { eventCombo, keyFromEvent, matchesShortcut } from '../utils/shortcutKeys';
 import { previewLabels } from '../utils/previewLabels';
 import { type CartLine, lineTotals, rehydrateCartLines, serializeCartLine, summarizeHeldBill, type HeldBillSummary } from '@shared/cartMath';
-import { defaultCombo, hintRows, isActionAllowedOn, resolveCombo, resolveCombos } from '@shared/shortcuts';
+import { effectiveShortcutMap, hintRows, isActionAllowedOn, resolveCombo, resolveCombos } from '@shared/shortcuts';
 import { parseNegativeStockPolicy, checkNegativeStock, type NegativeStockPolicy } from '@shared/negativeStock';
 import { applyCustomerDiscount, customerDiscountBadge, describeDiscountSource, minBillHint } from '@shared/customerDiscount';
 import { shouldJumpToQty } from '@shared/qtyJump';
@@ -86,15 +86,10 @@ const LOW_STOCK_THRESHOLD = 10;
 // ── Billing-local shortcuts ──────────────────────────────────────────────────
 // The combos are NOT hard-coded here: they come from the shared registry so the
 // footer hint bar, the F1 overlay and the handler can never disagree. Lowercased
-// because `eventCombo()` compares against a lowercase combo string.
-const BILLING_KEYS = {
-  search: defaultCombo('billing_search').toLowerCase(),
-  newBill: defaultCombo('billing_new').toLowerCase(),
-  repeat: defaultCombo('billing_repeat').toLowerCase(),
-  express: defaultCombo('billing_express').toLowerCase(),
-  hold: defaultCombo('billing_hold').toLowerCase(),
-  held: defaultCombo('billing_held').toLowerCase(),
-} as const;
+// because `eventCombo()` compares against a lowercase combo string. The combos
+// are resolved per platform: the web build cannot receive F5/F12 (the browser
+// reloads / opens DevTools), so `effectiveShortcutMap()` gives the web-safe
+// defaults there while the desktop keeps the shipped keys.
 
 // Registry-driven hint rows: the footer strip and the F1 overlay are generated
 // from the same list, so adding/renaming a billing shortcut updates both.
@@ -287,7 +282,24 @@ export default function Billing({
   const [heldCount, setHeldCount] = useState(0);
   const [quotationCount, setQuotationCount] = useState(0);
   const [inputDrafts, setInputDrafts] = useState<Record<string, string>>({});
-  const [shortcutMap, setShortcutMap] = useState<Record<string, string>>({});
+  // Web-safe from the first render: `app.platform` is synchronous, so F5/F12
+  // never appear as the effective Billing keys in the browser build.
+  const platform = window.api.app.platform;
+  const [shortcutMap, setShortcutMap] = useState<Record<string, string>>(() =>
+    effectiveShortcutMap({}, platform)
+  );
+  /** The Billing-local keys actually received on this platform. */
+  const billingKeys = useMemo(
+    () => ({
+      search: resolveCombo('billing_search', shortcutMap).toLowerCase(),
+      newBill: resolveCombo('billing_new', shortcutMap).toLowerCase(),
+      repeat: resolveCombo('billing_repeat', shortcutMap).toLowerCase(),
+      express: resolveCombo('billing_express', shortcutMap).toLowerCase(),
+      hold: resolveCombo('billing_hold', shortcutMap).toLowerCase(),
+      held: resolveCombo('billing_held', shortcutMap).toLowerCase(),
+    }),
+    [shortcutMap]
+  );
   const [autoPrintReceipt, setAutoPrintReceipt] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [flashingItemId, setFlashingItemId] = useState<number | null>(null);
@@ -1035,7 +1047,7 @@ useEffect(() => {
     window.api.admin.shortcuts.getAll().then((rows) => {
       const map: Record<string, string> = {};
       for (const r of rows) map[r.action] = r.shortcut_key;
-      setShortcutMap(map);
+      setShortcutMap(effectiveShortcutMap(map, platform));
     }).catch(() => undefined);
     window.api.admin.settings.get('auto_print_receipt').then((v) => {
       setAutoPrintReceipt(v === 'true' || v === '1');
@@ -1052,7 +1064,7 @@ useEffect(() => {
       window.api.admin.shortcuts.getAll().then((rows) => {
         const map: Record<string, string> = {};
         for (const r of rows) map[r.action] = r.shortcut_key;
-        setShortcutMap(map);
+        setShortcutMap(effectiveShortcutMap(map, platform));
       }).catch(() => undefined);
       window.api.admin.settings.get('auto_print_receipt').then((v) => {
         setAutoPrintReceipt(v === 'true' || v === '1');
@@ -1540,7 +1552,7 @@ useEffect(() => {
         case 'save_print':
           // Same path as the hard-coded Ctrl+Shift+S chord above. Reachable when
           // the owner rebinds save+print, and on the web where it is offered as
-          // Ctrl+Alt+S because Edge/Firefox reserve Ctrl+Shift+S.
+          // Ctrl+Alt+Shift+S because Edge/Firefox reserve Ctrl+Shift+S.
           if (busy) break;
           if (quotationMode) completeQuotation();
           else if (items.length === 0) setNotice('Cart is empty — nothing to save');
@@ -1698,8 +1710,11 @@ useEffect(() => {
         }
         return;
       }
-      // 2.8) Ctrl+Alt+S — Open payment modal (for card/udhaar/split payments)
-      if (e.ctrlKey && e.altKey && keyFromEvent(e) === 's') {
+      // 2.8) Ctrl+Alt+S — Open payment modal (for card/udhaar/split payments).
+      //      `!e.shiftKey` is deliberate: the web build offers save+print as
+      //      Ctrl+Alt+Shift+S (the browser steals Ctrl+Shift+S); without this
+      //      guard the payment modal would swallow the web's save+print chord.
+      if (e.ctrlKey && e.altKey && !e.shiftKey && keyFromEvent(e) === 's') {
         e.preventDefault();
         e.stopPropagation();
         if (busy) return;
@@ -1709,30 +1724,32 @@ useEffect(() => {
         return;
       }
 
-      // 3) Core billing keys (F2/F5/F7/F8/F9/F12) take precedence over the
-      //    admin-assigned bindings. The combos come from the shared registry.
+      // 3) Core billing keys (F2/F5/F7/F8/F9/F12 on the desktop) take
+      //    precedence over the admin-assigned bindings. The combos come from
+      //    the shared registry, translated for the platform (the web gets
+      //    Ctrl+Alt+N / Ctrl+Alt+H because browsers claim F5 and F12).
       const combo = eventCombo(e);
-      if (combo === BILLING_KEYS.search) { e.preventDefault(); searchRef.current?.focus(); return; }
-      if (combo === BILLING_KEYS.newBill) {
+      if (combo === billingKeys.search) { e.preventDefault(); searchRef.current?.focus(); return; }
+      if (combo === billingKeys.newBill) {
         e.preventDefault();
         if (items.length === 0) setNotice('Cart is empty — nothing to clear');
         else { newBill(); setNotice('New bill started'); }
         return;
       }
-      if (combo === BILLING_KEYS.repeat) { e.preventDefault(); repeatLastSale(); return; }
-      if (combo === BILLING_KEYS.express) {
+      if (combo === billingKeys.repeat) { e.preventDefault(); repeatLastSale(); return; }
+      if (combo === billingKeys.express) {
         e.preventDefault();
         if (items.length === 0) setNotice('Cart is empty — add items before Express Checkout');
         else expressCheckout();
         return;
       }
-      if (combo === BILLING_KEYS.hold) {
+      if (combo === billingKeys.hold) {
         e.preventDefault();
         if (items.length === 0) setNotice('Cart is empty — nothing to hold');
         else doHold();
         return;
       }
-      if (combo === BILLING_KEYS.held) { e.preventDefault(); openHeld('held'); return; }
+      if (combo === billingKeys.held) { e.preventDefault(); openHeld('held'); return; }
 
       // 4) Admin-configured shortcuts, scoped to the billing screen so a combo
       //    that means something else elsewhere (e.g. F5 = Add product on
@@ -1751,6 +1768,12 @@ useEffect(() => {
       );
       const action = candidateActions.find(
         (a) =>
+          // The assistant is a GLOBAL action owned by KeyboardProvider (it has
+          // no Billing action to dispatch). Letting this handler claim it only
+          // showed "Shortcut … is not available on the billing screen" and
+          // preventDefault()'d the event before the provider could open the
+          // panel — so Ctrl+J / the web Ctrl+Alt+J never worked on Billing.
+          a !== 'assistant_open' &&
           isActionAllowedOn(a, 'billing') &&
           resolveCombos(a, shortcutMap).some((combo) => matchesShortcut(combo, e)),
       );
@@ -1938,7 +1961,7 @@ useEffect(() => {
     return () => {
       window.removeEventListener('keydown', handler);
     };
-  }, [scanAdd, newBill, doHold, shortcutMap, repeatLastSale, expressCheckout, items, payTotal, shift, payOpen, success, heldModal, expiredConfirm, belowCostConfirm, showShortcutsModal, splitModalOpen, cashDrawerOpen, busy, receiptTemplate, completeSale, openHeld, onNavigate, onLogout, voidTarget, priceEditUnlockOpen, shortcutModalOpen, openShiftModal, closeShiftModal, custModal, searchOpen, quotationMode, openPay, completeQuotation, browseProducts, browseIndex, openQtyDialog, handlePrintInvoice, openReturnFlow, returnConfirmOpen, returnFindOpen, history, handleBillEditKey, billEditMode, customerSearchSignal, discountType]);
+  }, [scanAdd, newBill, doHold, shortcutMap, billingKeys, repeatLastSale, expressCheckout, items, payTotal, shift, payOpen, success, heldModal, expiredConfirm, belowCostConfirm, showShortcutsModal, splitModalOpen, cashDrawerOpen, busy, receiptTemplate, completeSale, openHeld, onNavigate, onLogout, voidTarget, priceEditUnlockOpen, shortcutModalOpen, openShiftModal, closeShiftModal, custModal, searchOpen, quotationMode, openPay, completeQuotation, browseProducts, browseIndex, openQtyDialog, handlePrintInvoice, openReturnFlow, returnConfirmOpen, returnFindOpen, history, handleBillEditKey, billEditMode, customerSearchSignal, discountType]);
 
   // Apply round-off
   const applyRoundOff = useCallback(() => {

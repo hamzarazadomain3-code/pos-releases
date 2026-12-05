@@ -7,7 +7,7 @@ import { initCurrency } from './utils/currency';
 import { initDateUtils, resetDateUtils } from './utils/dateUtils';
 import { KeyboardProvider } from './keyboard/KeyboardProvider';
 import { buildSidebar, canOpenRoute, landingPageFor, SIDEBAR_GROUPS, SIDEBAR_ITEMS, mobilePinnedFor } from '@shared/sidebarMenu';
-import { resolveCombo, type ScreenId } from '@shared/shortcuts';
+import { effectiveShortcutMap, resolveCombo, type ScreenId } from '@shared/shortcuts';
 import { layoutModeFor } from '@shared/layoutMode';
 import { shortcutHintLabel } from '@shared/sidebarKeyboardNav';
 import { brandDisplayName, brandSubtitle, brandInitials, PRODUCT_NAME } from '@shared/sidebarBrand';
@@ -570,7 +570,12 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState<'self' | 'support' | null>(null);
   const [recoveryPrefill, setRecoveryPrefill] = useState('');
-  const [shortcutMap, setShortcutMap] = useState<Record<string, string>>({});
+  // `window.api.app.platform` is synchronous (filled by the preload), so the
+  // web-safe combos exist from the first render instead of after an RPC.
+  const platform = window.api.app.platform;
+  const [shortcutMap, setShortcutMap] = useState<Record<string, string>>(() =>
+    effectiveShortcutMap({}, platform)
+  );
   /** Settings > Keyboard: the Esc gesture (default ON). */
   const [escapeGestureEnabled, setEscapeGestureEnabled] = useState(true);
   /** Settings > Keyboard: the double-Esc window in ms (default 400). */
@@ -720,13 +725,16 @@ export default function App() {
           // owner's "Disable" would silently do nothing.
           map[r.action] = r.is_active ? r.shortcut_key : '';
         }
-        setShortcutMap(map);
+        // The browser build cannot receive the desktop combos it has claimed
+        // (F5, F12, Ctrl+R, ...). Translate the seeded defaults ONCE, here,
+        // where the admin rows enter the app; owner bindings are untouched.
+        setShortcutMap(effectiveShortcutMap(map, platform));
       })
       .catch(() => undefined);
     return () => {
       mounted = false;
     };
-  }, [user]);
+  }, [user, platform]);
 
   // Settings > Keyboard: the Esc gesture toggle and its double-tap window.
   useEffect(() => {

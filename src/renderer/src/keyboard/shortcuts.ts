@@ -1,6 +1,7 @@
 import {
   SHORTCUT_ACTIONS,
   DEFAULT_SHORTCUTS,
+  BROWSER_SAFE_KEYS,
   resolveCombo,
   isActionAllowedOn,
   actionsForScreen,
@@ -51,7 +52,10 @@ export const GLOBAL_SHORTCUTS: ShortcutActionDef[] = GLOBAL_SHORTCUT_ACTIONS;
 export const BUILTIN_DEFAULTS: Record<string, string> = {
   command_palette: defaultCombo('command_palette'),
   help: defaultCombo('help'),
-  new_record: 'Ctrl+N',
+  // Every migrated page opens its primary "New" modal on this. Ctrl+N is
+  // browser-reserved (new window), so the web build uses the shared safe key.
+  new_record:
+    window.api.app.platform === 'web' ? BROWSER_SAFE_KEYS.new_record : 'Ctrl+N',
   // The assistant must work even before the admin table is seeded (the
   // migration adds the row, but a fresh install must not need a reset).
   assistant_open: defaultCombo('assistant_open'),

@@ -2329,6 +2329,8 @@ export interface TrialStatus {
 
 export interface PosBridge {
   app: {
+    /** Which build is running: the Electron app or the browser app at /app. */
+    platform: 'desktop' | 'web';
     getVersion: () => Promise<string>;
     quit: () => Promise<void>;
     onOpenSupportRecovery: (callback: () => void) => () => void;

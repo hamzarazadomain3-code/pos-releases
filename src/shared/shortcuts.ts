@@ -198,3 +198,145 @@ export function hintRows(screen: ScreenId): { id: string; key: string; label: st
 export const GLOBAL_SHORTCUT_ACTIONS: ShortcutActionDef[] = SHORTCUT_ACTIONS.filter(
   (a) => a.global || a.screens.includes('global')
 );
+
+// ── Phase C gap closure: the browser build ──────────────────────────────────
+//
+// A web page never receives a keydown the browser has already claimed (F5
+// reloads, F12 opens DevTools, Ctrl+T/W/N/L/R are tab/window/address-bar
+// commands). The registry must stay correct for the desktop, so the fix is a
+// WEB-ONLY translation layer:
+//
+//   - keyed BY ACTION, not by combo: F5 is the default of both `billing_new`
+//     and `new_product`, and they need different web chords;
+//   - applied ONLY while the binding still holds the seeded registry default,
+//     so an owner's own binding is never overruled;
+//   - an explicitly empty binding (a disabled row) stays empty.
+//
+// The cloud shim (`cloud/web/electron-browser.ts`) rewrites the rows it serves,
+// and the renderer translates its map with `effectiveShortcutMap()`. One list,
+// one rule, so the served binding, the footer hint and the handler agree.
+
+export type ShortcutPlatform = 'desktop' | 'web';
+
+/** Modifier order every combo comparison uses (matches `eventCombo()`). */
+export const MODIFIER_ORDER = ['ctrl', 'alt', 'shift'] as const;
+
+/** Canonical lowercase combo, modifiers in MODIFIER_ORDER. */
+export function normalizeCombo(combo: string): string {
+  const parts = String(combo || '')
+    .split('+')
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean);
+  const mods = MODIFIER_ORDER.filter((m) => parts.includes(m));
+  const keys = parts.filter((p) => !(MODIFIER_ORDER as readonly string[]).includes(p));
+  return [...mods, ...keys].join('+');
+}
+
+/** Compare two combos without caring about case or modifier order. */
+export function comboEquals(a: string, b: string): boolean {
+  return normalizeCombo(a) === normalizeCombo(b);
+}
+
+/** Combos a browser claims before any page script sees them. */
+export const BROWSER_RESERVED_COMBOS: readonly string[] = [
+  'F5', 'Shift+F5', 'F11', 'F12',
+  'Ctrl+T', 'Ctrl+Shift+T', 'Ctrl+W', 'Ctrl+Shift+W',
+  'Ctrl+N', 'Ctrl+Shift+N', 'Ctrl+L',
+  'Ctrl+R', 'Ctrl+Shift+R',
+  'Ctrl+Shift+I', 'Ctrl+Shift+J', 'Ctrl+Shift+C',
+  'Ctrl+Shift+S', 'Ctrl+J',
+];
+
+/** True when a combo is claimed by the browser before the page runs. */
+export function isBrowserReserved(combo: string): boolean {
+  return BROWSER_RESERVED_COMBOS.some((reserved) => comboEquals(reserved, combo));
+}
+
+/**
+ * The browser-safe default for an action, or undefined when its default is
+ * already safe. Every reserved registry default MUST have an entry here -
+ * `scripts/test_shortcuts.js` pins that rule.
+ */
+export const BROWSER_SAFE_KEYS: Record<string, string> = {
+  billing_new: 'Ctrl+Alt+N',
+  billing_held: 'Ctrl+Alt+H',
+  new_product: 'Ctrl+Alt+P',
+  bulk_product: 'Ctrl+Alt+Shift+P',
+  save_print: 'Ctrl+Alt+Shift+S',
+  assistant_open: 'Ctrl+Alt+J',
+  reports: 'Ctrl+Alt+R',
+  logout: 'Ctrl+Alt+Shift+L',
+  close_shift: 'Ctrl+Alt+Shift+C',
+  // Not a registry action: `new_record` is the provider built-in every page
+  // scope uses for "open the primary New modal". The provider reads this entry
+  // through `keyboard/shortcuts.ts`; it is never a DB row, so the rewrite rule
+  // above does not apply to it.
+  new_record: 'Ctrl+Alt+Shift+N',
+};
+
+/**
+ * A binding as the given platform will actually receive it.
+ *
+ * The web replaces the combo ONLY when it still equals the action's registry
+ * default. An owner binding, an unknown action and an explicit empty binding
+ * are returned untouched.
+ */
+export function browserSafeBinding(
+  actionId: string,
+  combo: string,
+  platform: ShortcutPlatform
+): string {
+  if (platform !== 'web') return combo;
+  const safe = BROWSER_SAFE_KEYS[actionId];
+  if (!safe || !combo) return combo;
+  if (!comboEquals(combo, defaultCombo(actionId))) return combo;
+  return safe;
+}
+
+/**
+ * Rewrite the admin `shortcuts` rows served to the browser. Kept structural so
+ * the cloud shim can hand it the raw RPC result without importing row types.
+ */
+export function browserSafeShortcutRows(rows: unknown, platform: ShortcutPlatform): unknown {
+  if (platform !== 'web' || !Array.isArray(rows)) return rows;
+  return rows.map((row) => {
+    if (!row || typeof row !== 'object') return row;
+    const r = row as { action?: unknown; shortcut_key?: unknown };
+    const key = String(r.shortcut_key ?? '');
+    const next = browserSafeBinding(String(r.action ?? ''), key, platform);
+    return next === key ? row : { ...r, shortcut_key: next };
+  });
+}
+
+/**
+ * The renderer shortcut map as the platform will actually receive it.
+ *
+ * - admin rows keep owner bindings; a seeded default is translated on the web;
+ * - actions with NO row fall back to their registry default at lookup time, so
+ *   the web-safe combo is added for them explicitly;
+ * - an explicit empty binding (disabled) is preserved and never filled in.
+ */
+export function effectiveShortcutMap(
+  shortcutMap: Record<string, string> = {},
+  platform: ShortcutPlatform = 'desktop'
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [id, combo] of Object.entries(shortcutMap)) {
+    out[id] = browserSafeBinding(id, combo, platform);
+  }
+  if (platform === 'web') {
+    for (const [id, safe] of Object.entries(BROWSER_SAFE_KEYS)) {
+      if (!(id in out)) out[id] = safe;
+    }
+  }
+  return out;
+}
+
+/** The combo to show/handle for one action on one platform. */
+export function platformCombo(
+  actionId: string,
+  platform: ShortcutPlatform,
+  shortcutMap: Record<string, string> = {}
+): string {
+  return effectiveShortcutMap(shortcutMap, platform)[actionId] ?? defaultCombo(actionId);
+}
