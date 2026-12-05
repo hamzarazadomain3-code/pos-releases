@@ -414,6 +414,97 @@ async function main() {
     });
     const cashierLoginb = await cashierLogin.json();
     check('cashier login ok', cashierLoginb.ok === true);
+
+    // Get the cashier user's ID for linking to employee
+    const cashierUser = await rpcData(token1b, 'users:list', []);
+    const cashierUserId = cashierUser.data.find(u => u.username === 'cashier1')?.id;
+    check('cashier user found', typeof cashierUserId === 'number');
+
+    // Phase F — HR-Lite (all hr:* IPC channels already work on web via normal dispatch)
+    console.log('== hr (HR-Lite, Phase F) ==');
+    // Create a salary structure
+    const struct = await rpcData(token1b, 'hr:structures:create', [{
+      name: 'Shop Staff',
+      basic: 30000,
+      allowances: [{ label: 'House rent', amount: 5000, type: 'fixed' }],
+      deductions: [{ label: 'Tax', amount: 1000, type: 'fixed' }],
+    }]);
+    check('hr:structures:create ok', struct.ok === true && struct.data?.id > 0);
+    const structId = struct.data.id;
+
+    // List structures
+    const structs = await rpcData(token1b, 'hr:structures:list', []);
+    check('hr:structures:list ok', structs.ok === true && Array.isArray(structs.data) && structs.data.some(s => s.id === structId));
+
+    // Create employee (linked to the cashier user)
+    const emp = await rpcData(token1b, 'hr:employees:create', [{
+      user_id: cashierUserId,
+      name: 'Web Cashier',
+      role: 'cashier',
+      hire_date: '2026-01-05',
+      salary_structure_id: structId,
+    }]);
+    check('hr:employees:create ok', emp.ok === true && emp.data?.id > 0);
+    const empId = emp.data.id;
+
+    // List employees (should have 2 active: owner's existing + this one)
+    const emps = await rpcData(token1b, 'hr:employees:list', []);
+    check('hr:employees:list ok', emps.ok === true && Array.isArray(emps.data) && emps.data.some(e => e.id === empId));
+
+    // Attendance
+    const att = await rpcData(token1b, 'hr:attendance:set', [{
+      employee_id: empId,
+      date: '2026-11-01',
+      status: 'present',
+      in_time: '09:00',
+      out_time: '18:00',
+    }]);
+    check('hr:attendance:set ok', att.ok === true);
+    const attList = await rpcData(token1b, 'hr:attendance:list', ['2026-11-01', '2026-11-01']);
+    check('hr:attendance:list ok', attList.ok === true && Array.isArray(attList.data) && attList.data.length === 1);
+
+    // Advance
+    const adv = await rpcData(token1b, 'hr:advances:create', [{
+      employee_id: empId,
+      amount: 4000,
+      date: '2026-11-01',
+      reason: 'Medical',
+    }]);
+    check('hr:advances:create ok', adv.ok === true && adv.data?.id > 0);
+    const advList = await rpcData(token1b, 'hr:advances:list', [empId]);
+    check('hr:advances:list ok', advList.ok === true && Array.isArray(advList.data) && advList.data[0]?.outstanding === 4000);
+
+    // Payroll run - should have 2 active employees (owner's + cashier's)
+    const run = await rpcData(token1b, 'hr:payroll:create', ['2026-11']);
+    check('hr:payroll:create ok', run.ok === true && run.data?.id > 0);
+    const runId = run.data.id;
+    const runDetail = await rpcData(token1b, 'hr:payroll:get', [runId]);
+    // Only the cashier employee has a salary structure in this test (owner has no employee record)
+    check('hr:payroll:get ok', runDetail.ok === true && runDetail.data?.lines?.length === 1);
+    const cashierLine = runDetail.data.lines.find(l => l.employee_id === empId);
+    check('payroll line exists for cashier employee', !!cashierLine);
+    check('payroll line basic', Math.abs(Number(cashierLine.basic) - 30000) < 0.01);
+    check('payroll line allowances', Math.abs(Number(cashierLine.allowances) - 5000) < 0.01);
+    check('payroll line deductions', Math.abs(Number(cashierLine.deductions) - 1000) < 0.01);
+    // Net = basic + allowances - deductions - absence_deduction - advance_recovery
+    // No absence, no advance recovery for this month (advance is in same month but recovery is in payroll)
+    // Actually the advance IS recovered in this payroll since it's the same month
+    // Net = 30000 + 5000 - 1000 - 0 - 4000 = 30000
+    check('payroll line net', Math.abs(Number(cashierLine.net) - 30000) < 0.01);
+
+    // Lock -> post lifecycle (post requires 'locked' status)
+    const lock = await rpcData(token1b, 'hr:payroll:lock', [runId]);
+    check('hr:payroll:lock ok', lock.ok === true);
+    const post = await rpcData(token1b, 'hr:payroll:post', [runId]);
+    check('hr:payroll:post ok', post.ok === true);
+    const postedRun = await rpcData(token1b, 'hr:payroll:get', [runId]);
+    check('payroll status posted', postedRun.data?.status === 'posted');
+
+    // Owner gate: cashier cannot call HR channels
+    const cashierToken = cashierLoginb.token;
+    const cashierStruct = await rpcData(cashierToken, 'hr:structures:list', []);
+    check('hr owner gate: cashier refused', cashierStruct.ok === false && /owner/i.test(cashierStruct.error || ''));
+
     const gated = await rpc(cashierLoginb.token, 'settings:set', ['shop_name', 'hax']);
     const gatedb = await gated.json();
     check('settings:set owner-gated', gatedb.ok === false && /owner/i.test(gatedb.error || ''), `err=${gatedb.error}`);
