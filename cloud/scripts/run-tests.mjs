@@ -468,6 +468,47 @@ async function main() {
     check('reports:getInventoryAnalysis ok', (await rpcData(token1b, 'reports:getInventoryAnalysis', [])).ok === true);
     check('reports:expenses is array', Array.isArray((await rpcData(token1b, 'reports:expenses', [])).data));
 
+    // Phase E — dashboard:metrics with range, previous period, branch filter
+    const today = new Date().toISOString().slice(0, 10);
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    const twoWeeksAgo = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+    const threeWeeksAgo = new Date(Date.now() - 21 * 86400000).toISOString().slice(0, 10);
+
+    const m1 = await rpcData(token1b, 'dashboard:metrics', [{
+      from: today,
+      to: today,
+      prevFrom: twoWeeksAgo,
+      prevTo: weekAgo,
+      branchId: null,
+    }]);
+    check('dashboard:metrics today vs previous week ok', m1.ok === true, `err=${m1.error}`);
+    check('dashboard:metrics returns range object', m1.data?.range && m1.data.range.days === 1, JSON.stringify(m1.data?.range).slice(0, 100));
+    check('dashboard:metrics has sales/grossProfit/expenses cards', m1.data?.sales && m1.data?.grossProfit && m1.data?.expenses);
+    check('dashboard:metrics change is number or null', m1.data?.sales?.change === null || typeof m1.data?.sales?.change === 'number');
+    check('dashboard:metrics has drawer + topProducts + udhaar', m1.data?.drawer && Array.isArray(m1.data?.topProducts) && typeof m1.data?.udhaarDue === 'number');
+
+    const m2 = await rpcData(token1b, 'dashboard:metrics', [{
+      from: weekAgo,
+      to: today,
+      prevFrom: threeWeeksAgo,
+      prevTo: twoWeeksAgo,
+      branchId: null,
+    }]);
+    check('dashboard:metrics 7-day range ok', m2.ok === true);
+    // daysBetween is inclusive: from=weekAgo, to=today = 8 days
+    check('dashboard:metrics 7-day range has correct days (inclusive)', m2.data?.range?.days === 8);
+
+    // Branch filter test (uses default branch from migration 099)
+    const m3 = await rpcData(token1b, 'dashboard:metrics', [{
+      from: today,
+      to: today,
+      prevFrom: twoWeeksAgo,
+      prevTo: weekAgo,
+      branchId: 1,
+    }]);
+    check('dashboard:metrics with branchId=1 ok', m3.ok === true);
+    check('dashboard:metrics branchId echoed back', m3.data?.branchId === 1);
+
     // expenses + purchases writes
     check(
       'reports:addExpense ok',
