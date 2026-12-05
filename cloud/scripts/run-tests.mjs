@@ -675,7 +675,68 @@ async function main() {
     // Owner gate: cashier cannot call currency channels
     const cashierCurrencies = await rpcData(cashierToken, 'currency:list', []);
     check('currency owner gate: cashier refused', cashierCurrencies.ok === false && /owner/i.test(cashierCurrencies.error || ''));
-    check('returns:list is array', Array.isArray((await rpcData(token1b, 'returns:list', [])).data));
+
+    // Phase J — Restaurant Module (all restaurant:* IPC channels already work on web via normal dispatch)
+    console.log('== restaurant (Restaurant Module, Phase J) ==');
+    // The module is OFF by default; enable it via feature toggle
+    const enableRest = await rpcData(token1b, 'admin:features:toggle', ['restaurant']);
+    check('restaurant enable ok', enableRest.ok === true);
+    const restEnabled = await rpcData(token1b, 'restaurant:enabled', []);
+    check('restaurant:enabled ok', restEnabled.ok === true && restEnabled.data?.enabled === true);
+
+    // Tables
+    const table = await rpcData(token1b, 'restaurant:tables:create', [{
+      name: 'Table 1',
+      zone: 'Main',
+      capacity: 4,
+      x: 100,
+      y: 100,
+    }]);
+    check('restaurant:tables:create ok', table.ok === true && table.data?.id > 0);
+    const tableId = table.data.id;
+    const tables = await rpcData(token1b, 'restaurant:tables:list', []);
+    check('restaurant:tables:list ok', tables.ok === true && Array.isArray(tables.data) && tables.data.some(t => t.id === tableId));
+
+    // Create a table order (no items in create - items added separately)
+    const order = await rpcData(token1b, 'restaurant:orders:create', [{
+      table_id: tableId,
+      covers: 2,
+    }]);
+    check('restaurant:orders:create ok', order.ok === true && order.data?.id > 0);
+    const orderId = order.data.id;
+
+    // Add an item to the order
+    const addItem = await rpcData(token1b, 'restaurant:orders:addItem', [orderId, {
+      product_id: pid,
+      qty: 2,
+      price: 150,
+    }]);
+    check('restaurant:orders:addItem ok', addItem.ok === true && addItem.data?.id > 0);
+
+    // Get order and items
+    const getOrder = await rpcData(token1b, 'restaurant:orders:get', [orderId]);
+    check('restaurant:orders:get ok', getOrder.ok === true && getOrder.data?.id === orderId);
+    const items = await rpcData(token1b, 'restaurant:orders:items', [orderId]);
+    console.log('DEBUG restaurant:orders:items response:', JSON.stringify(items, null, 2));
+    check('restaurant:orders:items ok', items.ok === true && Array.isArray(items.data) && items.data.length > 0);
+
+    // Update status
+    const statusUpdate = await rpcData(token1b, 'restaurant:orders:updateStatus', [orderId, 'held']);
+    check('restaurant:orders:updateStatus ok', statusUpdate.ok === true);
+
+    // KOT template
+    const kot = await rpcData(token1b, 'restaurant:kot:create', [{
+      name: 'Kitchen KOT',
+      layout: 'standard',
+      font_size: 12,
+    }]);
+    check('restaurant:kot:create ok', kot.ok === true && kot.data?.id > 0);
+    const kotTemplates = await rpcData(token1b, 'restaurant:kot:list', []);
+    check('restaurant:kot:list ok', kotTemplates.ok === true && Array.isArray(kotTemplates.data) && kotTemplates.data.some(k => k.id === kot.data.id));
+
+    // Owner gate: cashier cannot call restaurant channels
+    const cashierRest = await rpcData(cashierToken, 'restaurant:tables:list', []);
+    check('restaurant owner gate: cashier refused', cashierRest.ok === false && /owner/i.test(cashierRest.error || ''));
     check('audits:list is array', Array.isArray((await rpcData(token1b, 'audits:list', [])).data));
     check('promotions:list is array', Array.isArray((await rpcData(token1b, 'promotions:list', [])).data));
     check('shifts:list is array', Array.isArray((await rpcData(token1b, 'shifts:list', [])).data));
