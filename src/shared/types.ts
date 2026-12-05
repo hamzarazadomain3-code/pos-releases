@@ -400,7 +400,7 @@ export interface PaymentBatchItemRow {
   created_at: string;
 }
 
-export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'reorder' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'labelStudio' | 'hr' | 'restaurant';
+export type NavPage = 'dashboard' | 'billing' | 'inventory' | 'audits' | 'promotions' | 'purchases' | 'reorder' | 'udhaar' | 'returns' | 'shifts' | 'reports' | 'settings' | 'users' | 'barcode' | 'admin' | 'quotations' | 'invoiceAdmin' | 'branches' | 'quickSale' | 'transfers' | 'expenses' | 'commissions' | 'customReports' | 'fifoStock' | 'stockLedger' | 'stockAdjustment' | 'labelStudio' | 'hr' | 'restaurant';
 
 /** ──────────────────────────────────────────────────────────────────────────
  * Phase I — Multi-Currency types
@@ -1692,6 +1692,108 @@ export interface PurchaseImportLogRow {
   created_at: string;
 }
 
+/* ── Stock Adjustment (manual correction + file import) ──────────────────── */
+
+/** One applied adjustment — the audit trail row. */
+export interface StockAdjustmentRow {
+  id: number;
+  product_id: number;
+  product_name?: string | null;
+  sku?: string | null;
+  barcode?: string | null;
+  /** The signed change: positive added stock, negative removed it. */
+  qty_change: number;
+  stock_before: number;
+  stock_after: number;
+  reason: string;
+  note?: string | null;
+  batch_no?: string | null;
+  expiry_date?: string | null;
+  mfg_date?: string | null;
+  /** 'manual' = the screen, 'import' = a file. */
+  source: 'manual' | 'import';
+  import_id?: number | null;
+  user_id?: number | null;
+  username?: string | null;
+  branch_id?: number | null;
+  created_at: string;
+}
+
+/** What the screen sends for ONE manual adjustment. */
+export interface StockAdjustmentInput {
+  product_id: number;
+  qty_change: number;
+  reason: string;
+  note?: string | null;
+  batch_no?: string | null;
+  expiry_date?: string | null;
+  mfg_date?: string | null;
+}
+
+/** The raw cells of one file row, keyed by the canonical column. */
+export interface StockAdjustmentRowValues {
+  sku?: string | null;
+  barcode?: string | null;
+  product_id?: string | null;
+  qty_change?: unknown;
+  reason?: string | null;
+  batch_no?: string | null;
+  expiry?: unknown;
+  mfg_date?: unknown;
+}
+
+/** One row of the import PREVIEW (never applied yet). */
+export interface StockAdjustmentPreviewRow {
+  /** The file's line number (1-based). */
+  row: number;
+  product_id: number | null;
+  product_name: string | null;
+  sku?: string | null;
+  barcode?: string | null;
+  qty_change: number | null;
+  reason: string;
+  batch_no?: string | null;
+  expiry_date?: string | null;
+  mfg_date?: string | null;
+  /** How the product was found (so the owner can see the match). */
+  matched_by: 'product_id' | 'sku' | 'barcode' | 'none';
+  /** True when the row may be applied. */
+  ok: boolean;
+  /** Every problem with the row (empty when `ok`). */
+  errors: string[];
+  /** The raw cells — sent back to the service, which re-checks them. */
+  values: StockAdjustmentRowValues;
+}
+
+/** The whole import preview. */
+export interface StockAdjustmentPreview {
+  file_name: string;
+  total: number;
+  valid: number;
+  invalid: number;
+  rows: StockAdjustmentPreviewRow[];
+}
+
+/** What one imported file did. */
+export interface StockAdjustmentImportResult {
+  import_id: number | null;
+  applied: number;
+  failed: number;
+  skipped: number;
+  errors: { row: number; message: string }[];
+}
+
+/** One imported file (the import log). */
+export interface StockAdjustmentImportBatchRow {
+  id: number;
+  file_name?: string | null;
+  row_count: number;
+  applied_count: number;
+  failed_count: number;
+  created_at: string;
+  username?: string | null;
+}
+
 export interface PurchasePriceRow {
   id: number;
   unit_cost: number;
@@ -2252,6 +2354,18 @@ export interface PosBridge {
   };
   stockLedger: {
     get: (query: StockLedgerQuery) => Promise<StockLedgerResult>;
+  };
+  stockAdjustment: {
+    list: (opts?: { productId?: number; limit?: number }) => Promise<StockAdjustmentRow[]>;
+    listImports: (limit?: number) => Promise<StockAdjustmentImportBatchRow[]>;
+    adjust: (input: StockAdjustmentInput) => Promise<StockAdjustmentRow>;
+    previewImport: (fileName: string, payload: unknown) => Promise<StockAdjustmentPreview>;
+    import: (payload: {
+      file_name?: string | null;
+      rows?: { row?: number; values?: StockAdjustmentRowValues }[];
+    }) => Promise<StockAdjustmentImportResult>;
+    saveTemplate: () => Promise<boolean | string>;
+    exportCsv: (opts?: { productId?: number; limit?: number }) => Promise<boolean | string>;
   };
   productDimensions: {
     masters: () => Promise<ProductMasters>;

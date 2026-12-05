@@ -42,6 +42,7 @@ export type SidebarIconId =
   | 'audits'
   | 'fifoStock'
   | 'stockLedger'
+  | 'stockAdjustment'
   | 'labelStudio'
   | 'branches'
   | 'quotations'
@@ -136,6 +137,16 @@ export const SIDEBAR_ICON_SHAPES: Record<SidebarIconId, IconShape[]> = {
     { tag: 'line', attrs: { x1: 3, y1: 9, x2: 21, y2: 9 } },
     { tag: 'line', attrs: { x1: 3, y1: 15, x2: 21, y2: 15 } },
     { tag: 'polyline', attrs: { points: '8 12 10 14 13 10' } },
+  ],
+  // A balance scale with a plus and a minus — the manual stock correction.
+  stockAdjustment: [
+    { tag: 'line', attrs: { x1: 12, y1: 4, x2: 12, y2: 20 } },
+    { tag: 'line', attrs: { x1: 5, y1: 7, x2: 19, y2: 7 } },
+    { tag: 'line', attrs: { x1: 8, y1: 20, x2: 16, y2: 20 } },
+    { tag: 'line', attrs: { x1: 3, y1: 12, x2: 7, y2: 12 } },
+    { tag: 'line', attrs: { x1: 5, y1: 10, x2: 5, y2: 14 } },
+    { tag: 'line', attrs: { x1: 17, y1: 12, x2: 21, y2: 12 } },
+    { tag: 'line', attrs: { x1: 19, y1: 10, x2: 19, y2: 14 } },
   ],
   // A price tag — the label studio.
   labelStudio: [

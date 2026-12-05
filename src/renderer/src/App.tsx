@@ -55,6 +55,7 @@ const Commissions = lazy(() => import('./pages/Commissions'));
 const CustomReports = lazy(() => import('./pages/CustomReports'));
 const FIFOStockReport = lazy(() => import('./pages/FIFOStockReport'));
 const StockLedger = lazy(() => import('./pages/StockLedger'));
+const StockAdjustment = lazy(() => import('./pages/StockAdjustment'));
 const HR = lazy(() => import('./pages/HR'));
 const Restaurant = lazy(() => import('./pages/Restaurant'));
 const LoginRecovery = lazy(() => import('./pages/LoginRecovery'));
@@ -1415,6 +1416,7 @@ export default function App() {
           {page === 'customReports' && <CustomReports />}
           {page === 'fifoStock' && <FIFOStockReport />}
           {page === 'stockLedger' && <StockLedger />}
+          {page === 'stockAdjustment' && <StockAdjustment onNavigate={(key) => navigate(key as NavPage)} />}
           {page === 'settings' && <Settings />}
           {page === 'users' && <Users />}
           {page === 'hr' && <HR />}

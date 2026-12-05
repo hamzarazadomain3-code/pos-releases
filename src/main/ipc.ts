@@ -372,6 +372,15 @@ import { commissionsService } from './services/commissions';
 import { expensesService } from './services/expenses';
 import { customReportsService } from './services/customReports';
 import { stockLedgerService } from './services/stockLedger';
+import {
+  applyStockAdjustment,
+  exportStockAdjustmentsCsv,
+  importStockAdjustments,
+  listStockAdjustments,
+  listStockAdjustmentImports,
+  parseStockAdjustmentData,
+  saveStockAdjustmentTemplate,
+} from './services/stockAdjustment';
 import * as productDimensions from './services/productDimensions';
 import * as warehouses from './services/warehouses';
 import * as serials from './services/serials';
@@ -409,6 +418,21 @@ export function registerIpcHandlers(): void {
 
   // ── Stock Transaction ledger (Phase 6, M6.B) ──
   handle('stockLedger:get', (_e, query) => stockLedgerService.get(query));
+
+  // ── Stock Adjustment (manual correction + CSV/XLSX import) ──
+  handle('stockAdjustment:list', (_e, opts?: { productId?: number; limit?: number }) =>
+    listStockAdjustments(opts)
+  );
+  handle('stockAdjustment:listImports', (_e, limit?: number) => listStockAdjustmentImports(limit));
+  handle('stockAdjustment:adjust', (_e, input) => applyStockAdjustment(input));
+  handle('stockAdjustment:previewImport', (_e, fileName: string, payload: unknown) =>
+    parseStockAdjustmentData(fileName, payload)
+  );
+  handle('stockAdjustment:import', (_e, payload) => importStockAdjustments(payload));
+  handle('stockAdjustment:saveTemplate', () => saveStockAdjustmentTemplate(BrowserWindow.getFocusedWindow()));
+  handle('stockAdjustment:exportCsv', (_e, opts?: { productId?: number; limit?: number }) =>
+    exportStockAdjustmentsCsv(BrowserWindow.getFocusedWindow(), opts)
+  );
 
   // ── The deeper product data model (Phase 6, M6.D) ──
   handle('productDimensions:masters', () => productDimensions.listMasters());

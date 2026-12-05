@@ -74,6 +74,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
       { id: 'audits', route: 'audits', i18nKey: 'navigation.audits', iconId: 'audits', minRole: 'manager', badgeId: 'audits' },
       { id: 'fifoStock', route: 'fifoStock', i18nKey: 'navigation.fifoStock', iconId: 'fifoStock', minRole: 'manager' },
       { id: 'stockLedger', route: 'stockLedger', i18nKey: 'navigation.stockLedger', iconId: 'stockLedger', minRole: 'manager' },
+      { id: 'stockAdjustment', route: 'stockAdjustment', i18nKey: 'navigation.stockAdjustment', iconId: 'stockAdjustment', minRole: 'manager' },
       { id: 'labelStudio', route: 'labelStudio', i18nKey: 'navigation.labelStudio', iconId: 'labelStudio', minRole: 'manager' },
       { id: 'branches', route: 'branches', i18nKey: 'navigation.branches', iconId: 'branches', minRole: 'owner', feature: 'multi_branch' },
     ],

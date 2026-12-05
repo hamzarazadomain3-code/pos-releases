@@ -43,6 +43,18 @@ const bridge: PosBridge = {
   stockLedger: {
     get: (query: unknown) => ipcRenderer.invoke('stockLedger:get', query),
   },
+  // ── Stock Adjustment (manual correction + CSV/XLSX import) ──
+  stockAdjustment: {
+    list: (opts?: { productId?: number; limit?: number }) => ipcRenderer.invoke('stockAdjustment:list', opts),
+    listImports: (limit?: number) => ipcRenderer.invoke('stockAdjustment:listImports', limit),
+    adjust: (input) => ipcRenderer.invoke('stockAdjustment:adjust', input),
+    previewImport: (fileName: string, payload: unknown) =>
+      ipcRenderer.invoke('stockAdjustment:previewImport', fileName, payload),
+    import: (payload) => ipcRenderer.invoke('stockAdjustment:import', payload),
+    saveTemplate: () => ipcRenderer.invoke('stockAdjustment:saveTemplate'),
+    exportCsv: (opts?: { productId?: number; limit?: number }) =>
+      ipcRenderer.invoke('stockAdjustment:exportCsv', opts),
+  },
   productDimensions: {
     masters: () => ipcRenderer.invoke('productDimensions:masters'),
     companies: () => ipcRenderer.invoke('productDimensions:companies'),

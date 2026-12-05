@@ -807,6 +807,22 @@ const openQtyDialog = useCallback((p: Product) => {
     );
   }, []);
 
+  // ── Customer auto-reset (after a COMPLETED bill) ───────────────────────
+  // The till must not carry the previous bill's customer into the next one:
+  // a walk-in bill would otherwise inherit that customer's default discount,
+  // loyalty tier and wholesale price level (which silently under-charges the
+  // next customer). Only a completed sale resets it — a Held bill or a
+  // Quotation keeps its customer, because those bills are resumed later.
+  //
+  // The repeat-last-sale snapshot (`lastSaleItems` / `lastSaleCustomer`) is
+  // taken BEFORE this runs, so "Repeat last sale" (F7) still restores the
+  // customer. The price mode goes back to retail with it, because a bill with
+  // no customer must not keep the wholesale prices the customer forced.
+  const resetCustomerAfterSale = useCallback(() => {
+    setCustomerId('');
+    switchPriceMode('retail');
+  }, [switchPriceMode]);
+
   // -------------------------------------------------------------------
   // BayLan RLS1100 Label Scale — barcode parser (v1.7.1)
   // Format: 21 | PPPPP | PPPPP | C  (13 digits, EAN-13 check digit)
@@ -1185,6 +1201,8 @@ useEffect(() => {
       // Save for repeat
       setLastSaleItems([...items]);
       setLastSaleCustomer(customerId);
+      // Customer auto-reset: the next bill starts as a walk-in bill.
+      resetCustomerAfterSale();
       if (!opts?.silent) setSuccess(result);
       setItems([]);
       setBillDiscount('');
@@ -1209,7 +1227,7 @@ useEffect(() => {
     } finally {
       setExpressBusy(false);
     }
-  }, [items, finalTotal, customerId, billDiscount, discountType, discountSource, priceFloorOverride, priceMode, serviceCharge, serviceChargeType, freightAmt, autoPrintReceipt, expressBusy, priceFloorEnabled, receiptTemplate, warnNegativeStockOnce]);
+  }, [items, finalTotal, customerId, billDiscount, discountType, discountSource, priceFloorOverride, priceMode, serviceCharge, serviceChargeType, freightAmt, autoPrintReceipt, expressBusy, priceFloorEnabled, receiptTemplate, warnNegativeStockOnce, resetCustomerAfterSale]);
 
   // ── Repeat Last Sale (F7) ──
   const repeatLastSale = useCallback(() => {
@@ -2291,6 +2309,9 @@ function openPay() {
       // Save for repeat last sale
       setLastSaleItems([...items]);
       setLastSaleCustomer(customerId);
+      // Customer auto-reset: the next bill starts as a walk-in bill (the
+      // repeat snapshot above keeps the customer for F7).
+      resetCustomerAfterSale();
       setItems([]);
       setBillDiscount('');
       setAutoAppliedDiscount(false);
