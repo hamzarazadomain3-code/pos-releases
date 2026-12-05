@@ -616,7 +616,65 @@ async function main() {
     check('purchases:suppliers is array', Array.isArray((await rpcData(token1b, 'purchases:suppliers', [])).data));
     check('purchases:orders is array', Array.isArray((await rpcData(token1b, 'purchases:orders', [])).data));
 
-    // remaining families: registered + run through the reused desktop handlers
+    // Phase I — Multi-Currency (all currency:* IPC channels already work on web via normal dispatch)
+    console.log('== currency (Multi-Currency, Phase I) ==');
+    // Enable multi-currency
+    const updateSettings = await rpcData(token1b, 'currency:updateSettings', [{ enable_multi_currency: 1, currency_decimals: 2 }]);
+    check('currency:updateSettings ok', updateSettings.ok === true);
+    const settings = await rpcData(token1b, 'currency:settings', []);
+    check('currency:settings ok', settings.ok === true && settings.data?.enable_multi_currency === 1);
+    const enabled = await rpcData(token1b, 'currency:enabled', []);
+    check('currency:enabled ok', enabled.ok === true && enabled.data?.enabled === true);
+
+    // Base currency
+    const base = await rpcData(token1b, 'currency:base', []);
+    check('currency:base ok', base.ok === true && typeof base.data?.code === 'string');
+
+    // Create a currency (use a unique code to avoid collision with migration 102 seed)
+    const createTst = await rpcData(token1b, 'currency:create', [{
+      code: 'TST',
+      name: 'Test Currency',
+      symbol: '₮',
+      decimals: 2,
+      is_active: 1,
+      display_order: 10,
+    }]);
+    check('currency:create ok', createTst.ok === true);
+
+    // List currencies
+    const currencies = await rpcData(token1b, 'currency:list', []);
+    check('currency:list ok', currencies.ok === true && Array.isArray(currencies.data) && currencies.data.some(c => c.code === 'TST'));
+
+    // Get currency symbol
+    const symbol = await rpcData(token1b, 'currency:symbol', ['TST']);
+    console.log('DEBUG currency:symbol response:', JSON.stringify(symbol, null, 2));
+    check('currency:symbol ok', symbol.ok === true && symbol.data?.symbol === '₮');
+
+    // Set exchange rate (1 TST = 278 PKR)
+    const setRate = await rpcData(token1b, 'currency:setRate', [{
+      from_code: 'TST',
+      to_code: 'PKR',
+      rate: 278,
+      date: today,
+      source: 'manual',
+    }]);
+    check('currency:setRate ok', setRate.ok === true);
+
+    // List exchange rates
+    const rates = await rpcData(token1b, 'currency:rates', ['TST', 'PKR', today]);
+    check('currency:rates ok', rates.ok === true && Array.isArray(rates.data) && rates.data.length > 0);
+
+    // Convert currency (100 TST to PKR)
+    const converted = await rpcData(token1b, 'currency:convert', [100, 'TST', 'PKR', today]);
+    check('currency:convert ok', converted.ok === true && Math.abs(Number(converted.data?.amount) - 27800) < 0.01);
+
+    // Update currency
+    const updateTst = await rpcData(token1b, 'currency:update', ['TST', { symbol: 'T$', decimals: 2 }]);
+    check('currency:update ok', updateTst.ok === true);
+
+    // Owner gate: cashier cannot call currency channels
+    const cashierCurrencies = await rpcData(cashierToken, 'currency:list', []);
+    check('currency owner gate: cashier refused', cashierCurrencies.ok === false && /owner/i.test(cashierCurrencies.error || ''));
     check('returns:list is array', Array.isArray((await rpcData(token1b, 'returns:list', [])).data));
     check('audits:list is array', Array.isArray((await rpcData(token1b, 'audits:list', [])).data));
     check('promotions:list is array', Array.isArray((await rpcData(token1b, 'promotions:list', [])).data));
