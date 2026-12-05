@@ -409,6 +409,50 @@ async function webInvoke(channel: string, ...args: unknown[]): Promise<unknown> 
     // (disabled) binding stays empty.
     case 'admin:shortcuts:getAll':
       return browserSafeShortcutRows(await rpc(channel, args), 'web');
+
+    // Web backup: the desktop uses file dialogs + fs. The browser has no fs,
+    // so we export/import a SQL text dump via browser download/upload.
+    case 'backup:run':
+    case 'backup:runNow': {
+      const result = await rpc(channel, args) as { ok: boolean; data?: { sql: string; filename: string }; error?: string };
+      if (!result.ok || !result.data) {
+        return { ok: false, message: result.error ?? 'Backup failed' };
+      }
+      // Trigger browser download
+      const blob = new Blob([result.data.sql], { type: 'application/sql' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = result.data.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      return { ok: true, message: `Backup saved as ${result.data.filename}` };
+    }
+    case 'backup:restore': {
+      // Open file picker for .sql or .db files
+      return new Promise((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.sql,.db,.enc';
+        input.onchange = async () => {
+          const file = input.files?.[0];
+          if (!file) {
+            resolve({ ok: false, message: 'Restore cancelled.' });
+            return;
+          }
+          const text = await file.text();
+          const result = await rpc('backup:restore', [text]) as { ok: boolean; data?: { message: string }; error?: string };
+          if (!result.ok) {
+            resolve({ ok: false, message: result.error ?? 'Restore failed' });
+            return;
+          }
+          resolve({ ok: true, message: result.data?.message ?? 'Backup restored. Please reload.' });
+        };
+        input.click();
+      });
+    }
     default:
       // Everything else is the real desktop channel, run server-side.
       return rpc(channel, args);

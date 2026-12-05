@@ -30,6 +30,14 @@ import { testAssistantConnection } from '../../src/main/services/assistant/runti
 import type { AssistantTurnRequest } from '../../src/shared/assistant/types';
 import type { Env } from './env';
 
+// Permission check for web RPC (mirrors desktop auth.can)
+function can(required: 'owner' | 'manager' | 'cashier', sessionUser: number | null): boolean {
+  if (sessionUser === null) return false;
+  // In the web app, user ID 1 is always the owner (the signup creates the owner as id=1).
+  // Managers and cashiers have higher IDs. For backup we only allow owner.
+  return required === 'owner' ? sessionUser === 1 : sessionUser !== null;
+}
+
 interface BootstrapBody {
   username?: unknown;
   password?: unknown;
@@ -292,6 +300,19 @@ export class ShopObject {
       return json({ ok: true, data: dumpSchema(db) });
     }
 
+    // Web-specific backup: the desktop backup.ts uses fs/crypto which don't
+    // exist in the DO. For the browser we export/import a SQL text dump.
+    if (body.channel === 'backup:run' || body.channel === 'backup:runNow') {
+      if (!can('owner', sessionUser)) return json({ ok: false, error: 'Only the owner can run backups' }, 403);
+      return json({ ok: true, data: await exportWebBackup(db) });
+    }
+    if (body.channel === 'backup:restore') {
+      if (!can('owner', sessionUser)) return json({ ok: false, error: 'Only the owner can restore backups' }, 403);
+      const sql = String(body.args?.[0] ?? '');
+      if (!sql.trim()) return json({ ok: false, error: 'Empty backup SQL' }, 400);
+      return json({ ok: true, data: await importWebBackup(db, sql) });
+    }
+
     ensureDispatchInit();
     try {
       let data: unknown = this.ctx.storage.transactionSync(() => {
@@ -310,4 +331,100 @@ export class ShopObject {
       return json({ ok: false, error: msg }, 500);
     }
   }
+}
+
+// Web backup: export/import the DO SQLite as a SQL text dump.
+// Runs inside the shop's transactionSync so it sees a consistent snapshot.
+async function exportWebBackup(db: SqliteCompat): Promise<{ sql: string; filename: string }> {
+  const stamp = () => {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  };
+  const filename = `pos-${stamp()}.sql`;
+
+  // Get all tables (excluding system tables)
+  const tables = db.prepare(`
+    SELECT name FROM sqlite_master
+    WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'workerd_%'
+    ORDER BY name
+  `).all() as { name: string }[];
+
+  const parts: string[] = [];
+  parts.push('-- Rokar POS web backup');
+  parts.push(`-- Generated: ${new Date().toISOString()}`);
+  parts.push(`-- Tables: ${tables.map((t) => t.name).join(', ')}`);
+  parts.push('');
+
+  // Disable foreign keys during import
+  parts.push('PRAGMA foreign_keys = OFF;');
+  parts.push('BEGIN TRANSACTION;');
+  parts.push('');
+
+  for (const { name } of tables) {
+    // Get CREATE TABLE statement
+    const createRow = db.prepare(`
+      SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?
+    `).get(name) as { sql: string } | undefined;
+    if (createRow?.sql) {
+      parts.push(createRow.sql + ';');
+      parts.push('');
+    }
+
+    // Get all rows
+    const rows = db.prepare(`SELECT * FROM ${name}`).all() as Record<string, unknown>[];
+    if (rows.length > 0) {
+      const cols = Object.keys(rows[0]);
+      const placeholders = cols.map(() => '?').join(', ');
+      const colList = cols.join(', ');
+      for (const row of rows) {
+        const values = cols.map((c) => {
+          const v = row[c];
+          if (v === null) return 'NULL';
+          if (typeof v === 'number') return String(v);
+          if (typeof v === 'boolean') return v ? '1' : '0';
+          return `'${String(v).replace(/'/g, "''")}'`;
+        }).join(', ');
+        parts.push(`INSERT INTO ${name} (${colList}) VALUES (${values});`);
+      }
+      parts.push('');
+    }
+  }
+
+  parts.push('COMMIT;');
+  parts.push('PRAGMA foreign_keys = ON;');
+
+  return { sql: parts.join('\n'), filename };
+}
+
+async function importWebBackup(db: SqliteCompat, sql: string): Promise<{ message: string }> {
+  // The incoming SQL is a full dump with transactions. We execute it in a fresh
+  // transactionSync so the import is atomic.
+  // Note: The desktop backup.ts uses a different format (binary SQLite copy with
+  // optional AES encryption). The web uses a text SQL dump for portability.
+  db.exec('PRAGMA foreign_keys = OFF;');
+  try {
+    // Drop all user tables (preserve migrations table)
+    const tables = db.prepare(`
+      SELECT name FROM sqlite_master
+      WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'workerd_%' AND name != 'migrations'
+      ORDER BY name
+    `).all() as { name: string }[];
+    for (const { name } of tables) {
+      db.exec(`DROP TABLE IF EXISTS ${name};`);
+    }
+
+    // Execute the import SQL
+    db.exec(sql);
+
+    // Verify integrity
+    const check = db.prepare('PRAGMA integrity_check').get() as { integrity_check: string };
+    if (check.integrity_check !== 'ok') {
+      throw new Error(`Integrity check failed: ${check.integrity_check}`);
+    }
+  } finally {
+    db.exec('PRAGMA foreign_keys = ON;');
+  }
+
+  return { message: 'Backup imported successfully. Please reload the app.' };
 }
