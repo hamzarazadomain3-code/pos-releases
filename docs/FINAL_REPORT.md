@@ -322,12 +322,110 @@ This run verified a great deal, and this section is the honest inverse.
 
 ---
 
+## 11. Custom Features — Customer Auto-Reset + Stock Adjustment (2026-12-05)
+
+**Commit:** `8eb7ee2` on `main`  
+**Scope:** Two custom features requested by the user, implemented **after** the 12-phase roadmap.
+
+| Feature | Desktop | Web (`/app`) | Tests |
+|---------|---------|-------------|-------|
+| Customer auto-reset after completed bill | ✅ | ✅ (same renderer) | `test:customerReset` 15/15 |
+| Stock Adjustment page (manual + import) | ✅ | ✅ (same renderer) | `test:stockAdjustment` 81/81 |
+
+### 11.1 Customer Auto-Reset
+
+- After a **completed** sale (express checkout `F8` or the payment modal), the selected customer is cleared and `priceMode` returns to `retail`.
+- A **Held bill** or **Quotation** keeps its customer (it is resumed later).
+- **Repeat last sale (F7)** still restores the customer because the repeat snapshot is taken **before** the reset.
+- Implementation: `src/renderer/src/pages/Billing.tsx` — new `resetCustomerAfterSale()` callback called from `expressCheckout()` and `completeSale()`.
+- Test: `scripts/test_customer_reset_ui.cjs` — 15 end-to-end renderer checks (select customer → add line → complete bill → customer gone → discount gone → price mode retail → F7 brings it back → held bill keeps it).
+
+### 11.2 Stock Adjustment
+
+**New page:** Stock sidebar → "Stock Adjustment" (Manager/Owner).
+
+**Two modes:**
+1. **Manual adjustment** — one product, signed change, reason (7 codes), optional batch/expiry/mfg, note.
+2. **File import** — CSV / XLSX with columns `sku`/`barcode`/`product_id`, `qty_change`, `reason`, optional `batch_no`/`expiry`/`mfg_date`. Preview modal shows inline validation errors; only valid rows are applied; the service **re-checks every row** (a tampered row cannot bypass the preview).
+
+**Shared rule book (`src/shared/stockAdjustment.ts`):** Pure module (no Node/Electron/DOM) defining:
+- Canonical columns + header aliases (`Qty Change`, `quantity change` → `qty_change`).
+- Reasons: `stock_count`, `damage`, `expiry`, `theft`, `return_to_supplier`, `opening_stock`, `other`.
+- Numbers: `parseAdjustmentNumber` never returns NaN — unreadable = `null` (error).
+- Dates: `normalizeAdjustmentDate` reads SheetJS `Date` through UTC parts (no day slip) + `dd/mm/yyyy` strings.
+- Row validation: product required (by id/sku/barcode), non-zero qty, batch forbidden on negative change (FIFO takes oldest), optional dates.
+
+**Migration 105:** Two tables (idempotent, non-destructive):
+- `stock_adjustments` — audit trail (product, change, before/after stock, reason, batch, expiry, mfg, source=`manual`/`import`, import_id, user, branch, created_at).
+- `stock_adjustment_imports` — file log (file_name, row_count, applied_count, failed_count, errors_json, user, created_at).
+
+**Service (`src/main/services/stockAdjustment.ts`):**
+- Permission: Manager/Owner (in service, so direct IPC is also gated).
+- Atomic: SAVEPOINT around stock + batches + ledger + audit row.
+- Positive change → `addToBatch` (named batch) or `createBatch` (ADJ-…).
+- Negative change → `deductStockFIFO` (all-or-nothing).
+- Import: one transaction, re-checks every row, writes audit rows (source=`import`) + import log.
+- Template: XLSX with 2 example rows + Instructions sheet.
+- Export: CSV (desktop writes file, web hands bytes → browser download).
+
+**IPC:** 7 channels (`stockAdjustment:list`, `listImports`, `adjust`, `previewImport`, `import`, `saveTemplate`, `exportCsv`) — bridged in preload, typed in `PosBridge`.
+
+**i18n:** Complete EN + UR for every user-facing string.
+
+**Tests:** `scripts/test_stock_adjustment.cjs` — 81 checks (migration, rule book, manual adjustment with permission gate / audit trail / ledger / activity / FIFO write-off / refused write-off, import preview + apply + tamper resistance, template, CSV export).
+
+---
+
+## 12. PARITY TABLE — Desktop vs Web App (Phase A → L + Custom Features)
+
+| Feature | Desktop (Electron) | Web App (`/app`) | Notes |
+|---------|-------------------|------------------|-------|
+| Phase A — Secrets & Repo Hygiene | ✅ DONE | ✅ DONE | `check-no-secrets.js` runs on both builds |
+| Phase B — Smart Reorder | ✅ DONE WITH GAPS | ❌ NOT TESTED | IPC channels exist on web; no cloud test, no UI smoke |
+| Phase C — Keyboard-First Billing | ✅ DONE | ⚠️ GAP | Browser reserves F5/F11/F12, Ctrl+T/W/N; web-safe defaults needed |
+| Phase D — Automatic Backup | ✅ DONE WITH GAPS | ⚠️ GAP | Desktop: file dialog/USB; Web: no R2 integration, file dialog shimmed to no-op |
+| Phase E — Dashboard Upgrade | ✅ DONE WITH GAPS | ❌ NOT TESTED | IPC works; no cloud test for range buttons/branch selector |
+| Phase F — HR-Lite | ✅ DONE | ❌ NOT TESTED | All `hr:*` IPC on web; payslip via print-bridge; no cloud test |
+| Phase G — Themes, Dark Mode | ✅ DONE | ❌ NOT TESTED | CSS tokens + ThemeContext work; no cloud test for toggles |
+| Phase H — E-Receipt / QR / Customer Display | ✅ DONE | ⚠️ GAP | QR: ✅; PDF: print-bridge ✅; WhatsApp: 🚫 "needs Windows app"; Customer Display: 🚫 `/app/display` not implemented |
+| Phase I — Multi-Currency | ✅ DONE | ❌ NOT TESTED | All `currency:*` IPC on web; no cloud test |
+| Phase J — Restaurant Module | ✅ DONE | ❌ NOT TESTED | All `restaurant:*` IPC on web; KOT via print-bridge; no cloud test |
+| Phase K — Cloud Sync Foundation | ✅ DONE | ❌ NOT TESTED | Foundation only (no live sync); `sync:*` IPC on web; no cloud test |
+| Phase L — Technical Debt | ✅ DONE | ❌ NOT TESTED | Version source, IPC folders, Billing extraction — all shared code |
+| **Custom: Customer Auto-Reset** | ✅ DONE | ✅ DONE | Same renderer code |
+| **Custom: Stock Adjustment** | ✅ DONE | ✅ DONE | Same renderer + shared rule book |
+
+### Cross-cutting Platform Differences
+
+| Capability | Desktop | Web | Fallback / Status |
+|------------|---------|-----|-------------------|
+| Printing | Electron hidden window → printer | `print-bridge.ts` returns HTML → `window.print()` | ✅ Works; same document builders |
+| File dialog (backup/restore) | `dialog.showOpenDialog` / `showSaveDialog` | Shimmed to no-op | 🚫 NOT POSSIBLE — needs R2 or Blob download |
+| WhatsApp | `whatsapp-web.js` headless session | Shimmed inert | 🚫 NOT POSSIBLE — shows "needs Windows app" |
+| Customer Display | Second `BrowserWindow` | `/app/display` route | 🚫 NOT POSSIBLE — route not implemented |
+| Auto-updater | `electron-updater` (NSIS + GitHub) | N/A | 🚫 NOT POSSIBLE — desktop only |
+| Keyboard shortcuts | All keys available | Browser reserves F5/F11/F12, Ctrl+T/W/N, Alt+Left | ⚠️ GAP — needs web-safe default map |
+| Scheduled backup | Node `setInterval` + `app.on('quit')` | Durable Object alarm | 🚫 NOT POSSIBLE — not implemented |
+| Local SQLite | `better-sqlite3` | Durable Object SQLite (DO) | ✅ Same migrations; `sqlite-compat.ts` shims differences |
+
+### Test Coverage Gap
+
+| Test Suite | Desktop | Web (Cloud) |
+|------------|---------|-------------|
+| Full `test:*` battery | 136 suites, 136/136 pass | N/A |
+| `cloud/scripts/run-tests.mjs` | N/A | 128/129 pass (foundation only: signup, login, inventory, settings, users, reports dashboard, assistant) |
+| `cloud/scripts/run-web-smoke.mjs` | N/A | **PASS** — 25 pages toured, billing footer ready, shortcuts consumed |
+| Phase-specific cloud tests | N/A | **Custom features only** — B–L have no cloud test, no web smoke assertion |
+
+---
+
 ## 10. Where to read more
 
 | Document | What it holds |
 |----------|---------------|
 | `docs/VERIFICATION_REPORT.md` | The independent 2026-12-03 re-check: the clean-HEAD battery, the missing tests/UI, the conversion/QR defects and the corrected matrix |
 | `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md` | Each phase's scope, the files, the real test results, the self-review and its gaps |
+| `docs/CUSTOM_FEATURES_REPORT.md` | The customer auto-reset + stock adjustment implementation details |
 | `docs/DECISIONS.md` | D1 → D155 — every ambiguous decision and why it was made that way |
 | `docs/SYNC_DESIGN.md` | The cloud sync's design, its conflict rules and exactly what is still missing before a real sync can run |
 | `docs/PLAN.md`, `docs/PLAN.md`'s predecessors | The earlier planning work |
