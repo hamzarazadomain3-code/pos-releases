@@ -524,10 +524,11 @@ Four Electron gotchas cost most of the debugging time here. All four fail
 ### Release
 ```powershell
 $env:PATH = "C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64;$env:PATH"; npm run release
-# After it finishes (exit code 1 is EXPECTED when FINALIZE_FAIL: GH_TOKEN not set), publish the draft:
-$env:PATH = "C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64;$env:PATH"; $line = Get-Content -LiteralPath ".env" | Where-Object { $_ -match '^(?:GH_TOKEN|GITHUB_TOKEN)=' } | Select-Object -First 1; $p = $line -split '=', 2; Set-Item -Path "env:$($p[0])" -Value ($p[1].Trim().Trim('"', "'")); node scripts/finalize-release.js
+# If finalize ever fails with FINALIZE_FAIL: GH_TOKEN not set, publish the draft
+# without reading .env (gh is keyring-authenticated):
+$env:PATH = "C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64;$env:PATH"; $env:GH_TOKEN = gh auth token; node scripts/finalize-release.js
 ```
-Note: `npm run release` = build + electron-builder publish + `node scripts/finalize-release.js`. The finalize step does NOT inherit `.env` (dotenv only wraps electron-builder), so it fails with `FINALIZE_FAIL: GH_TOKEN not set` and leaves the GitHub release as a DRAFT — run the second command above to create the tag and publish it (the auto-updater only sees published releases).
+Note: `npm run release` = build + `set_version` + electron-builder publish + `node scripts/finalize-release.js`. The release script wraps **both** electron-builder and finalize in `dotenv -e .env`, so a normal run publishes the release in one go (v2.35.0 finished with exit code 0). If finalize fails with `FINALIZE_FAIL: GH_TOKEN not set`, the GitHub release is left as a DRAFT — run the fallback above to create the tag and publish it (the auto-updater only sees published releases), then verify with `npm run verify:release -- v<version>`.
 
 **Every release also needs a version-less asset.** Finalize uploads the installer a second time as `RokarPOS-Setup.exe` (no version in the name). The marketing site downloads from `/releases/latest/download/RokarPOS-Setup.exe`, so that name has to exist on every release — otherwise the site's download button silently keeps serving the *previous* installer. If finalize prints `WARN: installer not found`, the alias was skipped and you must upload it by hand (`gh` is installed and reads `GH_TOKEN`):
 ```powershell

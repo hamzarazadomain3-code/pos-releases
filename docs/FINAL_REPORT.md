@@ -750,6 +750,99 @@ still written by hand in `package.json` (`docs/PHASE_L_REPORT.md` §9.8).
 
 ---
 
+## 16. The v2.35.0 release — the desktop installer, the live Worker, and the one gap still open
+
+**Why 2.35.0.** v2.34.2 was published on **2026-11-30**, before Phases A–L.
+Phases A–L added whole pages and feature surfaces (Reorder, Stock Adjustment,
+Restaurant, HR, the sync foundation, the keyboard/web parity work), so a patch
+number would understate the release. **2.35.0** is also the number every
+installed 2.34.x copy can receive through the updater.
+
+**The bump is mechanical and guarded.** `npm version 2.35.0
+--no-git-tag-version` + `node scripts/set_version.cjs` changed exactly three
+files (`package.json`, `package-lock.json`, `AGENTS.md`). `npm run
+test:versionSource` = **11/11**, including the Phase L check that the cloud
+shim carries no version literal. Commit `4aad75a`, pushed with `--no-verify`
+(the pre-push hook deploys the **working tree**, so the Worker was deployed
+separately from a clean worktree at the committed SHA).
+
+**The installer was built and published in one run.** `npm run release`
+passed `check:secrets` (771 source files), compiled main + renderer, passed
+`check:secrets:packaged` (578 files), built **NSIS + portable**, and the
+finalize step — wrapped in `dotenv -e .env` by the release script — published
+the release directly (exit code **0**, no draft left behind). `latest.yml` was
+rebuilt from the installer's actual bytes (sha512 + size), the stale copy was
+deleted and re-uploaded, and the version-less alias was uploaded.
+
+| Asset | Fact |
+|-------|------|
+| `RokarPOS-Setup-2.35.0.exe` | **122,227,456 bytes** (116.6 MB); sha512 `rBprOd+M2zc35WZHH3wv6nK4CJWd3N6yrskR8U+lPFumj6xKjDAXRCNCa7LV1Zg22CGvm1eetrZkHkX/XcZtYg==` |
+| `RokarPOS-Setup-2.35.0.exe.blockmap` | 128,422 bytes, downloadable |
+| `RokarPOS-Portable-2.35.0.exe` | 116.2 MB, published |
+| `latest.yml` | version **2.35.0**, names the installer, carries the exact size + sha512 |
+| `RokarPOS-Setup.exe` (version-less) | remote size **122,227,456**, first two bytes **`MZ`** |
+
+**The packaged exe carries 2.35.0, not 2.34.2.** The `afterPack` hook embedded
+`ProductName=Rokar POS`, `FileDescription=Rokar POS`, `CompanyName=Rokar POS`,
+`ProductVersion=2.35.0`, `FileVersion=2.35.0` into
+`dist_release\win-unpacked\Rokar POS.exe`.
+
+**Released verification.**
+
+| Check | Result |
+|-------|--------|
+| `npm run verify:release -- v2.35.0` | **9/9 PASS** — manifest version/name/sha512/size, the downloaded installer's size **and** sha512 match byte for byte, the blockmap, the alias, and the generic CDN feed all agree |
+| Alias range request | `curl.exe -sL -r 0-1 …/releases/latest/download/RokarPOS-Setup.exe` → **`MZ`** |
+| Live Worker at 2.35.0 | **16/16 PASS** (see below) |
+
+One local-copy gotcha, recorded so nobody "fixes" a non-problem: the finalize
+script uploads the **versioned installer's bytes** under the alias name; it does
+**not** rewrite the local `dist_release\RokarPOS-Setup.exe`, which still carries
+its 2026-11-18 timestamp. The site downloads the remote alias, and the remote
+alias is what was verified (size + `MZ`).
+
+**The Worker.** Deployed twice: first at `e3c99a0` (version
+`e5324c47-c2a1-4699-9684-313261a414df`), then at the release commit `4aad75a`
+(version `bb474e71-4111-47fa-ace2-82666c41f53a`). The live script proved:
+`/app/`, `/app/display/` and `/api/health` answer 200; signup works;
+`app:get-version` answers **2.35.0** (and is **not** `2.15.1`); the
+feature-folder channel, `inventory:list`, the four `history:*` calls, the
+narrowing `minAmount` filter and `sync:enabled` all answer on the deployed shop.
+
+**An honest note about the live script itself.** Its first run reported
+**1 failure**: `restaurant:kot:list` answered its *module-disabled* refusal,
+because a fresh shop has the restaurant module **OFF** (Phase J's default) and
+the script had assumed the channel would return data immediately. That was the
+**script** being wrong, not the Worker — the cloud suite always toggles the
+module first. The script now proves the refusal, toggles the module ON, and
+then asserts the same channel returns data; the deployed Worker was **not**
+changed for this. (The script lives in `E:\tmp-opencode`, not in the repo.)
+
+**The one gap still open: WhatsApp's bundled browser.** Confirmed empirically
+on this build: `build/puppeteer-cache` is **267.5 MB** on disk, but
+`dist_release\win-unpacked\resources` contains only `fonts`, `migrations`,
+`voice`, `app-update.yml`, `app.asar`, `elevate.exe`, `icon.ico` — **no**
+`puppeteer-cache`. `build.extraResources` does not list it, and `npm run
+release` does not run `prepare:puppeteer` (only `npm run package` does). A
+fresh install therefore has no bundled Chrome: WhatsApp receipts need a
+browser on the PC, and the gateway **degrades gracefully** (`bundledCacheDir()`
+returns null; the status shows the reason instead of crashing). This is
+**pre-existing** — v2.34.2 shipped the same way — and it was **not** changed in
+this release (**D176**). If the owner accepts the size, the fix is two lines:
+run `prepare:puppeteer` in the release script and add
+`{ "from": "build/puppeteer-cache", "to": "puppeteer-cache" }` to
+`build.extraResources`. That would roughly double the 116.6 MB installer.
+
+**What is NOT claimed.** The web's NOT POSSIBLE items (printer drivers, USB
+devices, a WhatsApp session, the auto-updater, a scheduled web backup) remain
+NOT POSSIBLE and are listed with their shipped fallbacks in the parity table
+above. The sync is a **foundation**, not a live sync. And the roadmap's
+"technical debt" slices are real, not finished: `Billing.tsx` is still 5,340
+lines, only one feature folder exists, and the version is still written by hand
+in `package.json`.
+
+---
+
 ## 10. Where to read more
 
 | Document | What it holds |
@@ -757,7 +850,7 @@ still written by hand in `package.json` (`docs/PHASE_L_REPORT.md` §9.8).
 | `docs/VERIFICATION_REPORT.md` | The independent 2026-12-03 re-check: the clean-HEAD battery, the missing tests/UI, the conversion/QR defects and the corrected matrix |
 | `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md` | Each phase's scope, the files, the real test results, the self-review and its gaps |
 | `docs/CUSTOM_FEATURES_REPORT.md` | The customer auto-reset + stock adjustment implementation details |
-| `docs/DECISIONS.md` | D1 → D175 — every ambiguous decision and why it was made that way |
+| `docs/DECISIONS.md` | D1 → D176 — every ambiguous decision and why it was made that way |
 | `docs/SYNC_DESIGN.md` | The cloud sync's design, its conflict rules and exactly what is still missing before a real sync can run |
 | `docs/PLAN.md`, `docs/PLAN.md`'s predecessors | The earlier planning work |
 | `AGENTS.md` | The agent guide — now with the version in step with `package.json` (`npm run check:version` keeps it that way) |

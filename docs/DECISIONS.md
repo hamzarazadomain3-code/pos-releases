@@ -1596,3 +1596,38 @@ recorded here because they are **process** decisions, not code decisions:
 Both gaps were found by running the gate **twice** and reading the diff - which
 is the cheapest possible way to catch a non-idempotent guard.
 
+### D176 - v2.35.0 is a minor bump; the WhatsApp browser is documented, not shipped
+
+**Context.** v2.34.2 (2026-11-30) is the last published release; every phase in
+this run (A-L) is newer. The release has to be a number that every installed
+2.34.x copy can receive through the updater.
+
+**Decision 1 - the number is `2.35.0`, not `2.34.3`.** Phases A-L added pages
+and feature surfaces (Reorder, Stock Adjustment, Restaurant, HR, the cloud sync
+foundation, the keyboard/web parity work), so a patch number would understate
+the release. The bump is mechanical (`npm version ... --no-git-tag-version` +
+`set_version.cjs`) and guarded by `test:versionSource` (11 checks: package.json,
+package-lock.json, AGENTS.md and the code all agree, and the cloud shim carries
+no literal of its own).
+
+**Decision 2 - WhatsApp's bundled browser stays OUT of this installer.**
+`build/puppeteer-cache` is **267.5 MB** on disk, but it is not in
+`build.extraResources`, and `npm run release` does not run
+`prepare:puppeteer` (only `npm run package` does), so a fresh install has no
+bundled Chrome and WhatsApp receipts need a browser on the PC. This is
+**pre-existing** - v2.34.2 shipped the same way - and the gateway **degrades
+gracefully** (`bundledCacheDir()` returns null; the status shows the reason
+instead of crashing). The two defaults were (a) keep the 116.6 MB installer and
+record the gap, or (b) grow it by roughly another 116 MB compressed, in a
+release whose scope is the roadmap. (a) is the safer release and the honest one
+as long as it is written down. The exact fix for a later release that chooses
+to pay the size: run `prepare:puppeteer` inside `npm run release` and add
+`{ "from": "build/puppeteer-cache", "to": "puppeteer-cache" }` to
+`build.extraResources`.
+
+**Decision 3 - the live-verification script may be fixed, the Worker may not.**
+The first live run "failed" `restaurant:kot:list` because a fresh shop has the
+module OFF (a default, not a defect). The script now proves the refusal, toggles
+the module ON and asserts the data; nothing on the deployed Worker was changed
+to make a test pass.
+
