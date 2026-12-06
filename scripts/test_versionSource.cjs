@@ -197,5 +197,32 @@ test('no version is hard-coded in src/', () => {
   assertEqual(hits.join(', '), '', 'no source file may hard-code the version');
 });
 
+test('the cloud shim reads the version, it does not carry one', () => {
+  // The Worker bundles the desktop's code, so the shim's `app.getVersion()`
+  // is called by the real `src/main/db.ts` (it names the pre-migration
+  // backup files). It used to answer a hard-coded '2.15.1' while the app was
+  // 2.34.2 — the stale number ended up in the backup file names. The version
+  // must come from the ONE source: the injected `__APP_VERSION__`.
+  const shim = path.join(ROOT, 'cloud', 'src', 'shims', 'electron-server.ts');
+  assert(fs.existsSync(shim), 'the cloud electron shim should exist');
+  const text = fs.readFileSync(shim, 'utf8');
+  // Only the CODE is scanned: the comment that explains this very fix is
+  // allowed to name the old number.
+  const code = text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/\s\/\/.*$/gm, '');
+  const literals = code.match(/['"][0-9]+\.[0-9]+\.[0-9]+[^'"]*['"]/g) || [];
+  assertEqual(literals.join(', '), '', 'the shim must not carry a hard-coded version');
+  assert(
+    /__APP_VERSION__/.test(code),
+    'the shim should read the injected __APP_VERSION__'
+  );
+  assert(
+    /getVersion:\s*\(\)\s*:\s*string\s*=>\s*APP_VERSION/.test(code),
+    'app.getVersion() should answer the injected version'
+  );
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

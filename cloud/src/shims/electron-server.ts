@@ -41,9 +41,31 @@ export const ipcMain: IpcMainShim = {
 
 const noop = (): void => {};
 
+/**
+ * The ONE version source of truth (Phase L, slice L1).
+ *
+ * The desktop's `package.json` is injected at build time by
+ * `cloud/scripts/build.mjs` as `__APP_VERSION__`. The shim used to carry a
+ * hard-coded `'2.15.1'` of its own.
+ *
+ * Nothing on the web's CURRENT path reads this: the Worker answers
+ * `app:get-version` from `cloud/src/dispatch.ts`, which already used
+ * `__APP_VERSION__` — so the stale number was LATENT, not live. But the shim
+ * stands in for the WHOLE `electron` module, and the desktop's other reader
+ * (`db.ts`'s `appVersion()`, which names the pre-migration backup files)
+ * would have stamped `2.15.1` into a file name the moment it was reached. A
+ * stand-in must never carry a number of its own.
+ *
+ * `typeof` first, so the shim still loads in a context where the constant is
+ * not injected (a plain Node import) instead of throwing a ReferenceError.
+ */
+declare const __APP_VERSION__: string;
+const APP_VERSION =
+  typeof __APP_VERSION__ === 'string' && __APP_VERSION__ ? __APP_VERSION__ : 'dev';
+
 export const app = {
   isPackaged: false,
-  getVersion: (): string => '2.15.1',
+  getVersion: (): string => APP_VERSION,
   getName: (): string => 'Rokar POS',
   getAppPath: (): string => '',
   getPath: (): string => '/tmp/rokar',

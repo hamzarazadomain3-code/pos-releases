@@ -37,7 +37,7 @@
 | **I** | Multi-Currency (behind a setting, OFF by default) | `55ab114` + gap closure | **DONE** | `102_multi_currency` | `test:currency` (26), `test:migrationsFHI` (migration 102), corrected maths, Settings currency card | 136 suites, 0 failed |
 | **J** | Restaurant Module (behind a feature toggle, OFF by default) | `39e2841` | **DONE** | `103_restaurant` | `test:restaurant` (104), `test:migration103` (10) | 136 suites, 0 failed |
 | **K** | Cloud Sync Foundation (design + safe foundation, OFF by default) | `7dbe788` + web gap closure | **DONE** (web gap closed 2026-12-05) | `104_sync_log` | `test:sync` (72), `test:syncIpc` (56), `test:migration104` (7) | the web gap closure ran the full battery + the cloud pack (215/215) + the web smoke |
-| **L** | Technical Debt (version source of truth, the first feature folder, the first Billing extraction) | `ddff306` + gap closure | **DONE** | — | `test:versionSource` (10/10), `test:billingHistoryFilters` (10), `test:ipcFeatureFolders` (10) | 136 suites, 0 failed |
+| **L** | Technical Debt (version source of truth, the first feature folder, the first Billing extraction) | `ddff306` + web gap closure | **DONE** (web gap closed 2026-12-05) | — | `test:versionSource` (11/11), `test:billingHistoryFilters` (10), `test:ipcFeatureFolders` (10) | 136 suites, 0 failed at the original gate; the web gap closure ran the full battery + the cloud pack (225/225) + the web smoke (twice) |
 
 ### The final battery (after gap closure)
 
@@ -404,7 +404,7 @@ This run verified a great deal, and this section is the honest inverse.
 | Phase I — Multi-Currency | ✅ DONE | ✅ DONE | Every `currency:*` channel answers on the web; the ONE money helper and the ONE currency setting are shared. Desktop suite + **15 new cloud assertions** (cloud 181/181 at the time). |
 | Phase J — Restaurant Module | ✅ DONE | ✅ DONE | All 19 `restaurant:*` channels work on the web through the normal RPC dispatch — no shim, no second implementation. **13 new cloud assertions** (cloud 192/192): the feature toggle, the tables, the orders (create → addItem → get → items → updateStatus) and the KOT templates, plus the owner gate (a cashier is refused). |
 | Phase K — Cloud Sync Foundation | ✅ DONE | ✅ DONE | The foundation itself was already in the Worker (same service code, same DO SQLite), but it had **no channel at all** (D151), so the web could neither drive nor prove it. Phase K's web parity added the **EIGHT additive `sync:*` channels** (D172) — the same handlers on both platforms — owner-gated, with `sync:enabled` public (D173). New desktop suite `test:syncIpc` **56/56** (the queue, the applier, the idempotency, the stock-never-travels rule, the permission surface) and **23 new cloud assertions** (cloud 215/215). No live sync yet: there is still no server client, no scheduler and no authentication. |
-| Phase L — Technical Debt | ✅ DONE | ✅ SAME SHARED CODE | The version source, the IPC feature folders and the Billing extraction are all in the code **both** builds share — the Worker bundles the real `src/main/ipc.ts` (proved by the 215 cloud assertions) and the cloud pack already asserts `app:get-version` equals the package version. No separate cloud suite was needed; the Phase L guards (`test:ipcFeatureFolders`, `test:versionSource`) are source-level desktop guards. |
+| Phase L — Technical Debt | ✅ DONE | ✅ DONE (web gap closed 2026-12-05) | The version source, the IPC feature folders and the Billing extraction are all in the code **both** builds share — but the parity table's earlier "✅ SAME SHARED CODE" was **half true**. **L1 was not enforced in the Worker**: the cloud electron shim — the stand-in for the whole `electron` module — carried its own hard-coded `getVersion: () => '2.15.1'`. Nothing on the web's current path reads it (the Worker answers `app:get-version` from `dispatch.ts`, which already used `__APP_VERSION__`), so the stale number was **latent, not live** — but a stand-in that carries a number of its own is exactly what the ONE-source rule forbids, and `test:versionSource` scanned `src/` only, so it could not see the Worker. The shim now reads the **injected** `__APP_VERSION__` (D174), the guard grew to **11 checks**, and the cloud pack asserts the **shipped bundle carries no stale version literal**. **10 new cloud assertions** (cloud **225/225**): the web reports the desktop's version, the bundle carries it and **no** stale literal, a **feature-folder** channel (`restaurant:kot:list`) and a **root-file** channel (`inventory:list`) both resolve, and the shared history model answers `history:defaults` / `history:presetRange` / `history:counts` / `history:summary` and **narrows** the summary. The **browser** proof (the renderer's copy of the model) is in the web smoke: typing `999` into the Min amount box must reach the service as the **number** 999. |
 | **Custom: Customer Auto-Reset** | ✅ DONE | ✅ DONE | Same renderer code |
 | **Custom: Stock Adjustment** | ✅ DONE | ✅ DONE | Same renderer + shared rule book |
 
@@ -426,10 +426,11 @@ This run verified a great deal, and this section is the honest inverse.
 
 | Test Suite | Desktop | Web (Cloud) |
 |------------|---------|-------------|
-| Full `test:*` battery (Phase K) | **139/142 passed** — three failures, every one of them **passing when re-run on its own**: `test:recovery:ui` and `test:assistantNvidia` hit the runner's 300 s timeout on the loaded box, `test:dashboardMetrics` missed its timing thresholds under load (standalone: 125/125, 214 ms vs the 300 ms threshold). No suite failed on an assertion. | N/A |
-| `cloud/scripts/run-tests.mjs` | N/A | **215/215 pass** (the foundation + the **both-engine schema comparison** + the Phase B→K feature assertions) |
-| `cloud/scripts/run-web-smoke.mjs` | N/A | **PASS** — 25 pages toured, the Reorder page asserted (mount + RPC + DO settings), the theme/density/contrast attributes asserted, the Billing footer ready, the shortcuts consumed, the **sync foundation's channels answered from the browser** |
-| Phase-specific cloud tests | N/A | **Phases B → K** — every phase from B to K now has cloud assertions (the reorder settings, the dashboard metrics, the HR surface, the currency surface, the restaurant module, the sync foundation). Phase G is proven by the web smoke (the served document), and Phase L is shared code the cloud pack already exercises. |
+| Full `test:*` battery (Phase L) | **142/142 passed, 0 failed (48 min)** | N/A |
+| `cloud/scripts/run-tests.mjs` | N/A | **225/225 pass** (the foundation + the **both-engine schema comparison** + the Phase B→K feature assertions + the **10 new Phase L assertions**) |
+| `cloud/scripts/run-web-smoke.mjs` | N/A | **PASS** — 25 pages toured, the Reorder page asserted (mount + RPC + DO settings), the theme/density/contrast attributes asserted, the Billing footer ready, the shortcuts consumed, the **sync foundation's channels answered from the browser**, and the **extracted history model** proven in the browser (a typed minimum reaches the service as a **number**). The smoke is now **repeatable** (it passes twice in a row — see D175) |
+| `cloud/npm run typecheck` | N/A | **PASS** — it was **red** (Phase D's `backup:restore`) because the cloud typecheck was never in the gate; it is in the gate now (D175) |
+| Phase-specific cloud tests | N/A | **Phases B → L** — every phase from B to L now has cloud assertions (the reorder settings, the dashboard metrics, the HR surface, the currency surface, the restaurant module, the sync foundation, and Phase L's version source + feature folders + shared history model). Phase G is proven by the web smoke (the served document). |
 | Permanent desktop guards added in this run | `test:reorderUi` (68/68), `test:stockAdjustmentUi` (53/53), `test:i18nParity` (10/10), `test:syncIpc` (56/56) | The web app serves the **same** renderer bundle the desktop suites drive, so both guards cover the web path too |
 
 ---
@@ -653,6 +654,102 @@ shop that never touches it still has an untouched database.
 
 ---
 
+## 15. Phase L — the web gap closure (2026-12-05)
+
+**Scope:** Phase L shipped three technical-debt slices (the ONE version source,
+the IPC feature folders, the first Billing extraction). The parity table called
+it "✅ SAME SHARED CODE" — **half true**. The code was shared, but the **Worker
+had a version of its own**, and two of the three slices had never been driven
+on the web at all.
+
+**The gap the parity table had been hiding (D174).** Phase L shipped three
+technical-debt slices (the ONE version source, the IPC feature folders, the
+first Billing extraction). The parity table called it "✅ SAME SHARED CODE" —
+**half true**. The code was shared, but the **ONE-version-source rule was not
+enforced in the Worker**, and two of the three slices had never been driven on
+the web at all.
+
+The cloud **electron shim** — the module that stands in for the whole
+`electron` package inside the Worker — carried its own hard-coded
+`getVersion: () => '2.15.1'`. **The honest size of that defect: it was
+LATENT, not live.** The Worker answers `app:get-version` from
+`cloud/src/dispatch.ts` (`WEB_VERSION = __APP_VERSION__`) — **not** from the
+shim — and the web's backup path is intercepted by `shop-object.ts` before the
+desktop's backup service runs, so the one desktop reader of `app.getVersion()`
+(`db.ts`'s `appVersion()`, which names the `pre-migration-*.db` safety copies)
+was never reached. Had it been reached, it would have stamped `2.15.1` into a
+file name. And `scripts/test_versionSource.cjs` — the guard that exists
+exactly to prevent this — scanned `src/` only, so **it could not see the
+Worker at all**.
+
+The shim now reads the **injected** `__APP_VERSION__`, the guard grew to **11
+checks** (the 11th scans the shim's **code** — comments stripped, so the
+comment that explains the fix may name the old number — for a version literal
+and requires `__APP_VERSION__`), and the cloud pack asserts that the **shipped
+bundle carries no stale version literal**. That last assertion is the one that
+proves the fix: before it, the shim's literal was in the bundle. Running the
+**real** bundler over both versions of the shim shows it directly:
+
+```
+=== esbuild the PRE-FIX shim ===
+  getVersion: () => "2.15.1",
+=== esbuild the CURRENT shim ===
+const APP_VERSION = typeof __APP_VERSION__ === "string" && __APP_VERSION__ ? __APP_VERSION__ : "dev";
+  getVersion: () => APP_VERSION,
+```
+
+**The web proof (10 new cloud assertions, cloud 225/225):**
+
+| Slice | What the web now proves |
+|-------|------------------------|
+| **L1 — the version source** | the web reports the desktop's `package.json` version; the **shipped Worker bundle** carries it; the bundle carries **no** stale literal |
+| **L2 — the feature folders** | a **feature-folder** channel (`restaurant:kot:list`) and a **root-file** channel (`inventory:list`) **both** resolve on the web |
+| **L3 — the shared history model** | `history:defaults` / `history:presetRange` / `history:counts` / `history:summary` all answer from the shared model, and a `minAmount` filter **narrows** the web's summary |
+
+**The browser proof.** The cloud pack proves the **service's** copy of the
+history model; the **renderer's** copy (`pages/Billing/historyFilters.ts`) only
+runs in a browser. The web smoke now opens Billing's Sales History, waits for
+the **Apply** button to become enabled, types **999** into the *Min amount* box,
+presses **Apply**, and requires the service to receive **`minAmount: 999`** — a
+**number**, because the string → number conversion happens only in the extracted
+module. Two races had to be handled: the Apply button is **disabled** while
+the history loads, and `applyHistoryFilters` is **async** — a close that lands
+while the request is in flight is undone by the response (the modal re-opens),
+and an open modal **owns the keyboard**, which made every later Billing chord
+look broken.
+
+**Two real defects this slice found (D175).**
+
+| Defect | The fix |
+|--------|---------|
+| **The cloud typecheck was RED** — `cloud/src/shop-object.ts:311` (Phase D's `backup:restore` indexing an `unknown`). The cloud typecheck was **never in the phase gate**, so the error sat in the committed code since the web backup shipped | the file's own pattern (`Array.isArray(body.args) ? body.args : []`) now guards the index; **`cloud/npm run typecheck` is green and is in the gate from now on** |
+| **The web smoke was NOT repeatable** — the high-contrast control is a **TOGGLE** persisted in `localStorage`, so the **second** consecutive run started with it ON and the click turned it OFF: the smoke failed for a reason that had nothing to do with the app | the smoke now brings the page to the state it is about to assert (switch it OFF first when it is already ON); it passes **twice in a row** |
+
+Both defects were in **committed** code, not in this slice's changes — the
+`git status` before the fix showed `shop-object.ts` untouched.
+
+**The evidence:**
+
+| Check | Result |
+|-------|--------|
+| `npm run typecheck` (desktop main + renderer) | **PASS** |
+| `cloud/npm run typecheck` | **PASS** (it was **red** before the fix) |
+| `npm run test:versionSource` | **11/11 PASS** |
+| `npm run test:ipcFeatureFolders` | **10/10 PASS** (count still **550** — no channel added) |
+| `npm run test:cloudShim` | **15/15 PASS** |
+| `npm run test:billingHistoryFilters` | **10/10 PASS** |
+| `cloud/npm test` | **225/225 PASS** (10 new Phase L assertions) |
+| `cloud/npm run smoke:web` | **PASS** — twice in a row, with the Phase L browser assertions |
+| Full desktop battery | **142/142 passed, 0 failed (48 min)** |
+| `npm run check:migrations` | **PASS** — no migration was added; a **copy** of the populated shop database migrates cleanly |
+
+**What this does NOT change.** The three slices are **real and proven** on the
+web, not complete: `Billing.tsx` is still 5,340 lines, only **one** feature
+folder exists, `types.ts` and `styles.css` are not split, and the version is
+still written by hand in `package.json` (`docs/PHASE_L_REPORT.md` §9.8).
+
+---
+
 ## 10. Where to read more
 
 | Document | What it holds |
@@ -660,7 +757,7 @@ shop that never touches it still has an untouched database.
 | `docs/VERIFICATION_REPORT.md` | The independent 2026-12-03 re-check: the clean-HEAD battery, the missing tests/UI, the conversion/QR defects and the corrected matrix |
 | `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md` | Each phase's scope, the files, the real test results, the self-review and its gaps |
 | `docs/CUSTOM_FEATURES_REPORT.md` | The customer auto-reset + stock adjustment implementation details |
-| `docs/DECISIONS.md` | D1 → D173 — every ambiguous decision and why it was made that way |
+| `docs/DECISIONS.md` | D1 → D175 — every ambiguous decision and why it was made that way |
 | `docs/SYNC_DESIGN.md` | The cloud sync's design, its conflict rules and exactly what is still missing before a real sync can run |
 | `docs/PLAN.md`, `docs/PLAN.md`'s predecessors | The earlier planning work |
 | `AGENTS.md` | The agent guide — now with the version in step with `package.json` (`npm run check:version` keeps it that way) |

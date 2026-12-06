@@ -308,7 +308,8 @@ export class ShopObject {
     }
     if (body.channel === 'backup:restore') {
       if (!can('owner', sessionUser)) return json({ ok: false, error: 'Only the owner can restore backups' }, 403);
-      const sql = String(body.args?.[0] ?? '');
+      const restoreArgs = Array.isArray(body.args) ? body.args : [];
+      const sql = String(restoreArgs[0] ?? '');
       if (!sql.trim()) return json({ ok: false, error: 'Empty backup SQL' }, 400);
       return json({ ok: true, data: await importWebBackup(db, sql) });
     }

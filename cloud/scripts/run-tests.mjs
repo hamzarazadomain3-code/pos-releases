@@ -859,6 +859,65 @@ async function main() {
       JSON.stringify(syncRefused.data ?? syncRefused.error)
     );
 
+    // ── Phase L — the three technical-debt slices on the web ─────────────────
+    // L1 (the ONE version source of truth): the web must report the DESKTOP's
+    //     package.json version, and the shipped Worker bundle must carry it —
+    //     not a stale literal. The electron shim used to answer a hard-coded
+    //     '2.15.1' inside the Worker.
+    // L2 (the IPC feature folders): the Worker bundles the REAL ipc.ts, so a
+    //     channel from a feature folder (restaurant:*) AND a channel from the
+    //     root file (inventory:list) must BOTH resolve.
+    // L3 (the Billing history-filter extraction): the shared sales-history
+    //     model is used by the renderer AND the service — the web's history
+    //     query must filter exactly like the desktop's.
+    console.log('== technical debt (Phase L) ==');
+    const versionOnWeb = await rpcData(token1b, 'app:get-version', []);
+    check("L1: the web reports the desktop's package.json version", versionOnWeb.ok === true && versionOnWeb.data === APP_VERSION, `${versionOnWeb.data} vs ${APP_VERSION}`);
+
+    const phaseLBundle = readFileSync(path.join(root, 'dist', 'index.js'), 'utf8');
+    check('L1: the Worker bundle carries that version', phaseLBundle.includes(`"${APP_VERSION}"`), APP_VERSION);
+    check('L1: the Worker bundle carries NO stale version literal', !phaseLBundle.includes('2.15.1'), 'the old hard-coded shim version');
+
+    const folderChannel = await rpcData(token1b, 'restaurant:kot:list', []);
+    check('L2: a feature-folder channel resolves on the web', folderChannel.ok === true && Array.isArray(folderChannel.data), JSON.stringify(folderChannel.data ?? folderChannel.error));
+    const rootChannel = await rpcData(token1b, 'inventory:list', []);
+    check('L2: a root-file channel resolves on the web too', rootChannel.ok === true && Array.isArray(rootChannel.data), JSON.stringify(rootChannel.data ?? rootChannel.error));
+
+    const historyDefaults = await rpcData(token1b, 'history:defaults', []);
+    check(
+      'L3: history:defaults returns the shared model defaults',
+      historyDefaults.ok === true &&
+        typeof historyDefaults.data?.from === 'string' &&
+        historyDefaults.data.from === historyDefaults.data.to &&
+        Array.isArray(historyDefaults.data?.types) &&
+        historyDefaults.data.types.length > 0,
+      JSON.stringify(historyDefaults.data ?? historyDefaults.error)
+    );
+    const historyRange = await rpcData(token1b, 'history:presetRange', ['today']);
+    check(
+      'L3: the date preset comes from the shared model',
+      historyRange.ok === true && typeof historyRange.data?.from === 'string' && historyRange.data.from === historyRange.data.to,
+      JSON.stringify(historyRange.data ?? historyRange.error)
+    );
+    const historyCounts = await rpcData(token1b, 'history:counts', [{}]);
+    check(
+      'L3: the web counts the real sale through the shared model',
+      historyCounts.ok === true && Array.isArray(historyCounts.data) && historyCounts.data.some((c) => c.event_type === 'sale' && c.count >= 1),
+      JSON.stringify(historyCounts.data ?? historyCounts.error)
+    );
+    const summaryAll = await rpcData(token1b, 'history:summary', [{}]);
+    check(
+      'L3: the web summary counts the real sale',
+      summaryAll.ok === true && summaryAll.data?.salesCount >= 1 && summaryAll.data?.salesTotal === 300,
+      JSON.stringify(summaryAll.data ?? summaryAll.error)
+    );
+    const summaryFiltered = await rpcData(token1b, 'history:summary', [{ minAmount: 999999999 }]);
+    check(
+      'L3: the shared filter model narrows the web summary',
+      summaryFiltered.ok === true && summaryFiltered.data?.salesCount === 0 && summaryFiltered.data?.salesTotal === 0,
+      JSON.stringify(summaryFiltered.data ?? summaryFiltered.error)
+    );
+
     check('audits:list is array', Array.isArray((await rpcData(token1b, 'audits:list', [])).data));
     check('promotions:list is array', Array.isArray((await rpcData(token1b, 'promotions:list', [])).data));
     check('shifts:list is array', Array.isArray((await rpcData(token1b, 'shifts:list', [])).data));

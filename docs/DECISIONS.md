@@ -1542,3 +1542,57 @@ the queue is shop-wide infrastructure, not a till-level setting.
 see (exactly like `restaurant:enabled`), so the renderer can grey the feature
 out without asking the owner for anything.
 
+### D174 - The Worker READS the version; the electron shim carries no number of its own
+Phase L's L1 slice made `package.json` the ONE version source and added a guard
+(`test:versionSource`) that proves **no version is hard-coded in `src/`**. The
+guard scanned the desktop only - and the **Worker** kept its own number in
+`cloud/src/shims/electron-server.ts`: `getVersion: () => '2.15.1'`.
+
+**How big was that?** It was **LATENT, not live**: the Worker answers
+`app:get-version` from `cloud/src/dispatch.ts` (`WEB_VERSION = __APP_VERSION__`),
+not from the shim, and the web's backup path is intercepted by
+`shop-object.ts` before the desktop's backup service runs - so the one desktop
+reader of `app.getVersion()` (`db.ts`'s `appVersion()`, which names the
+`pre-migration-*.db` safety copies) was never reached. Had it been reached, it
+would have stamped `2.15.1` into a file name.
+
+**Decision:** the shim answers the injected constant, and the guard's 11th check
+scans the **shim's code** (comments stripped) for a version literal and
+requires `__APP_VERSION__`. Stripping the comments matters: the comment that
+explains this very fix has to be able to name the old number, otherwise the
+guard would fail on its own explanation. The cloud pack also asserts that the
+**shipped bundle carries no stale version literal** - that assertion is what
+proves the fix, because before it the shim's literal was in the bundle.
+
+The constant is read through `typeof` first (`typeof __APP_VERSION__ === 'string'
+&& __APP_VERSION__ ? __APP_VERSION__ : 'dev'`) so the shim still loads in a
+context where nothing is injected (a plain Node import) instead of throwing a
+`ReferenceError` - the same defensive shape the rest of the shim uses.
+
+The general rule this sets: **a stand-in for a platform module must never carry
+a value of its own.** It either reads the ONE source or it has no value.
+
+### D175 - The cloud typecheck joins the phase gate, and a smoke must be REPEATABLE
+Two gate gaps surfaced while closing Phase L's web parity, and both are
+recorded here because they are **process** decisions, not code decisions:
+
+1. **The cloud typecheck was never in the gate.** Phases A to K ran
+   `cloud/npm test` and `cloud/npm run smoke:web`, but not
+   `cloud/npm run typecheck` - so `cloud/src/shop-object.ts:311` (Phase D's
+   `backup:restore`, indexing an `unknown`) sat **red** in the committed code
+   since the web backup shipped. **Decision:** `cloud/npm run typecheck` is part
+   of the gate from Phase L on. A red typecheck means the next edit's build can
+   break without a single test noticing.
+
+2. **A smoke that only passes on a clean profile is not a smoke.** The
+   high-contrast control is a **TOGGLE** and the choice is persisted in
+   `localStorage`, so the **second** consecutive run of the web smoke started
+   with it ON and the click turned it OFF - the smoke failed for a reason that
+   had nothing to do with the app. **Decision:** a smoke assertion must be
+   idempotent: it must bring the page to the state it is about to assert, not
+   assume the page is already in it. The smoke now switches the toggle OFF
+   first when it is already ON, and it passes twice in a row.
+
+Both gaps were found by running the gate **twice** and reading the diff - which
+is the cheapest possible way to catch a non-idempotent guard.
+

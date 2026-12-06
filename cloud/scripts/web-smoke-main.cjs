@@ -238,7 +238,17 @@ async function run() {
   const compactDensity = await js(`document.documentElement.dataset.density`);
   note('compact density data-density', compactDensity === 'compact');
 
-  // Click high contrast and verify data-high-contrast attribute
+  // Click high contrast and verify data-high-contrast attribute.
+  // The control is a TOGGLE and the choice is persisted in localStorage, so a
+  // second consecutive run of this smoke started with it already ON and the
+  // click turned it OFF — the smoke failed for a reason that had nothing to do
+  // with the app. The smoke must be REPEATABLE: when it is already ON, switch
+  // it OFF first, then click and require it to be ON.
+  const highContrastBefore = await js(`document.documentElement.dataset.highContrast`);
+  if (highContrastBefore === 'true') {
+    await js(`document.querySelector('[data-testid="high-contrast"]')?.click()`);
+    await new Promise(r => setTimeout(r, 500));
+  }
   await js(`document.querySelector('[data-testid="high-contrast"]')?.click()`);
   await new Promise(r => setTimeout(r, 500));
   const highContrast = await js(`document.documentElement.dataset.highContrast`);
@@ -257,6 +267,101 @@ async function run() {
   );
   note('sync enabled on the web', syncEnabled);
   note('sync status on the web', syncStatus);
+
+  // 5.6 Phase L (L3) on the web — the Billing history-filter model was
+  //     EXTRACTED into its own module (src/renderer/src/pages/Billing/
+  //     historyFilters.ts). The web serves the SAME renderer bundle, so the
+  //     extracted converter must really be in the browser's path: a minimum
+  //     amount typed into the form must reach the service as the NUMBER
+  //     (the form's string -> the service's number is that module's job).
+  //     The RPC bodies are captured by wrapping window.fetch.
+  await js(
+    `(() => { window.__rpc = []; if (!window.__realFetch) { window.__realFetch = window.fetch; window.fetch = function(input, init) { try { if (init && typeof init.body === 'string') { const b = JSON.parse(init.body); if (b && b.channel) window.__rpc.push(b); } } catch (e) {} return window.__realFetch.apply(this, arguments); }; } return true; })()`
+  );
+  await js(
+    `(() => { const b = Array.from(document.querySelectorAll('.sidebar-nav .nav-btn')).find(x => (x.dataset.label || '').toLowerCase().includes('billing')); if (b) b.click(); return !!b; })()`
+  );
+  const historyButtonFound = await waitFor(
+    () =>
+      js(
+        `(() => { const btn = Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'History'); if (btn) { btn.click(); return true; } return false; })()`
+      ),
+    25000,
+    'the Billing History button'
+  );
+  const historyModalReady = await waitFor(
+    () => js(`((document.querySelector('.modal-header h3')?.textContent || '')).includes('Sales History')`),
+    15000,
+    'the Sales History modal'
+  );
+  // The Apply button is DISABLED while the history is loading, so wait for it
+  // to be enabled — otherwise the click is swallowed and nothing is queried.
+  const applyReady = await waitFor(
+    () =>
+      js(
+        `(() => { const overlays = document.querySelectorAll('.modal-overlay'); if (!overlays.length) return false; const scope = overlays[overlays.length - 1]; const apply = Array.from(scope.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Apply'); return !!apply && !apply.disabled; })()`
+      ),
+    25000,
+    'the enabled Apply button'
+  );
+  const filterTyped = await js(
+    `(() => {
+       const input = document.querySelector('input[placeholder="Min amount"]');
+       if (!input) return 'NO_INPUT';
+       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+       setter.call(input, '999');
+       input.dispatchEvent(new Event('input', { bubbles: true }));
+       return 'TYPED';
+     })()`
+  );
+  const applyClicked = await js(
+    `(() => { const overlays = document.querySelectorAll('.modal-overlay'); if (!overlays.length) return 'NO_MODAL'; const scope = overlays[overlays.length - 1]; const apply = Array.from(scope.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Apply'); if (!apply) return 'NO_APPLY'; if (apply.disabled) return 'DISABLED'; apply.click(); return 'CLICKED'; })()`
+  );
+  const historyFilterReached = await waitFor(
+    () =>
+      js(
+        `((window.__rpc || []).some(r => r && r.channel === 'history:list' && r.args && r.args[0] && r.args[0].minAmount === 999))`
+      ),
+    15000,
+    'the extracted history filter to reach the service'
+  );
+  note('Phase L: the history modal opened in the browser', historyButtonFound === true && historyModalReady === true);
+  note('Phase L: the Apply button became usable', applyReady === true);
+  note('Phase L: the min amount was typed', filterTyped === 'TYPED');
+  note('Phase L: the Apply button was pressed', applyClicked === 'CLICKED');
+  note('Phase L: the extracted filter reached the web service', historyFilterReached === true);
+
+  // The load must FINISH before the modal is closed. `applyHistoryFilters` is
+  // async: if the close lands while the request is still in flight, the
+  // response re-opens the modal (`setHistory(list.rows)`) and the page keeps a
+  // modal that OWNS the keyboard — every Billing chord after it would then be
+  // swallowed. Wait for the modal's own busy flag ("Loading…" / a disabled
+  // Apply) to clear first.
+  const historyLoadDone = await waitFor(
+    () =>
+      js(
+        `(() => { const overlays = document.querySelectorAll('.modal-overlay'); if (!overlays.length) return true; const scope = overlays[overlays.length - 1]; if ((scope.textContent || '').includes('Loading')) return false; const apply = Array.from(scope.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Apply'); return !!apply && !apply.disabled; })()`
+      ),
+    25000,
+    'the history load to finish'
+  );
+  // Leave the page the way we found it — an open modal owns the keyboard.
+  const closeClicked = await js(
+    `(() => { const overlays = document.querySelectorAll('.modal-overlay'); if (!overlays.length) return 'NO_MODAL'; const scope = overlays[overlays.length - 1]; const close = Array.from(scope.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'Close'); if (!close) return 'NO_CLOSE'; close.click(); return 'CLICKED'; })()`
+  );
+  const historyModalClosed = await waitFor(
+    () => js(`document.querySelectorAll('.modal-overlay').length === 0`),
+    15000,
+    'the Sales History modal to close again'
+  );
+  note('Phase L: the history load finished', historyLoadDone === true);
+  note('Phase L: the history modal was closed again', closeClicked === 'CLICKED' && historyModalClosed === true);
+
+  // Put the page's own fetch back — the capture was only needed for this
+  // section, and the rest of the smoke must run on an untouched page.
+  await js(
+    `(() => { if (window.__realFetch) { window.fetch = window.__realFetch; delete window.__realFetch; } delete window.__rpc; return true; })()`
+  );
 
   // 6. Web keyboard. A browser never delivers the chords it has claimed (F5
   //    reloads, F12 opens DevTools, Ctrl+Shift+S is "Web capture" in Edge and
@@ -411,6 +516,12 @@ async function run() {
   ok = ok && /"enabled":false/.test(String(syncEnabled));
   ok = ok && /"pending":\d+/.test(String(syncStatus));
   ok = ok && /"queued_total":\d+/.test(String(syncStatus));
+  // Phase L (L3) on the web: the EXTRACTED history-filter model is really in
+  // the browser's path — the typed minimum arrives at the service as a number.
+  ok = ok && historyButtonFound === true && historyModalReady === true;
+  ok = ok && applyReady === true && filterTyped === 'TYPED' && applyClicked === 'CLICKED';
+  ok = ok && historyFilterReached === true;
+  ok = ok && historyLoadDone === true && historyModalClosed === true;
   ok = ok && fatal.length === 0 && bootErrors.length === 0 && tdz.length === 0;
 
   if (fatal.length || bootErrors.length || tdz.length) {
