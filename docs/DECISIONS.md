@@ -1631,3 +1631,31 @@ module OFF (a default, not a defect). The script now proves the refusal, toggles
 the module ON and asserts the data; nothing on the deployed Worker was changed
 to make a test pass.
 
+### D177 - the bundled WhatsApp browser ships from v2.35.1
+
+**Context.** D176 chose to keep v2.35.0 at 116.6 MB and record the gap. The
+owner then asked for the fix ("kardo"), which changes the trade-off: shipping
+the browser is now the chosen default.
+
+**Decision.** From v2.35.1 the installer ships `build/puppeteer-cache`
+(268.9 MB of files) in `build.extraResources` as `resources/puppeteer-cache`,
+and `npm run release` runs `prepare:puppeteer` permanently. Measured cost:
+installer **116.6 MB -> 195.5 MB** (+78.8 MB compressed); portable 195.1 MB.
+The cache matches the installed puppeteer 24.38.0 (`chrome-headless-shell`
+146.0.7680.31), and the new guard `test:packagedPuppeteer` (6 checks) fails if
+the folder, the revision or the packaged copy goes missing. `prepare-puppeteer`
+now reuses an existing `build/puppeteer-cache` when the source cache is absent,
+instead of printing a warning that contradicts what ships.
+
+**Why v2.35.1 and not a rebuilt v2.35.0.** The auto-updater only downloads a
+strictly newer version, and replacing the bytes of an already-published
+`latest.yml` would break its checksum for anyone who had not yet downloaded
+it. A patch release is the only clean path.
+
+**Tag hygiene.** electron-builder tags HEAD at build time. The v2.35.1 tag
+initially pointed at the docs commit `2305ceb` because the fix was still
+uncommitted during the build; it was force-moved to `54a5961` (the commit that
+contains the fix) after the fact. Future rule: commit the release changes
+**before** running `npm run release`, or move the tag immediately and record
+it in the release report.
+

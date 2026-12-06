@@ -832,6 +832,7 @@ this release (**D176**). If the owner accepts the size, the fix is two lines:
 run `prepare:puppeteer` in the release script and add
 `{ "from": "build/puppeteer-cache", "to": "puppeteer-cache" }` to
 `build.extraResources`. That would roughly double the 116.6 MB installer.
+**Update:** the owner chose to pay the size; v2.35.1 ships it — see §17.
 
 **What is NOT claimed.** The web's NOT POSSIBLE items (printer drivers, USB
 devices, a WhatsApp session, the auto-updater, a scheduled web backup) remain
@@ -843,6 +844,76 @@ in `package.json`.
 
 ---
 
+## 17. v2.35.1 — the bundled WhatsApp browser now ships
+
+**Why a second release, the same hour.** v2.35.0 was honest about the gap
+(§16): `build/puppeteer-cache` existed, but `build.extraResources` did not ship
+it and `npm run release` never ran `prepare:puppeteer`, so a fresh install had
+no browser. The owner asked for the fix, so it ships as **2.35.1** — a patch
+every 2.35.0 install can receive through the updater.
+
+**The fix (three small changes).**
+
+1. `package.json` → `build.extraResources` now maps `build/puppeteer-cache` →
+   `puppeteer-cache` (the exact folder the gateway reads from
+   `process.resourcesPath`).
+2. `package.json` → `scripts.release` runs `prepare:puppeteer` **before**
+   electron-builder, so a release can never be built without the cache again.
+3. `scripts/prepare-puppeteer.js` — when the source cache is missing but
+   `build/puppeteer-cache` already exists, it **reuses** it and says so,
+   instead of warning that WhatsApp will need a manual browser while silently
+   keeping the old folder.
+
+**The permanent guard: `npm run test:packagedPuppeteer`.**
+`scripts/check_packaged_puppeteer.cjs` checks the config (release runs prepare;
+extraResources maps the folder), the gateway's folder name, that the cache
+matches the installed puppeteer revision (`24.38.0` → `chrome-headless-shell`
+`146.0.7680.31`), that the browser binary is > 100 MB, and — when
+`dist_release/win-unpacked` exists — that the packaged resources **actually
+carry it**.
+
+**Before/after, measured on this machine.**
+
+| Check | v2.35.0 (before) | v2.35.1 (after) |
+|-------|------------------|-----------------|
+| packaged `resources/puppeteer-cache` | absent | **present, 268.9 MB** |
+| `test:packagedPuppeteer` | **5/6** — the packaged check failed | **6/6 PASS** |
+| installer | 122,227,456 B (116.6 MB) | **204,980,768 B (195.5 MB)** |
+| portable | 116.2 MB | 195.1 MB |
+| packaged exe metadata | 2.35.0 | **2.35.1** |
+
+The compressed cache added **78.8 MB**, not the ~116 MB estimate in §16 — the
+measured numbers are above.
+
+**Release verification.** `verify:release -- v2.35.1` = **9/9 PASS** (manifest
+version/size/sha512, the downloaded installer byte-for-byte, the blockmap, the
+version-less alias, the CDN feed). The alias starts with **`MZ`**. Remote and
+local hashes agree: installer sha256
+`c292be778236d0d1d9f1649894b1e394134d4442144632ac781fd5bfaf3d0055`,
+`latest.yml` sha256 `1f37bb63…`; the alias carries the installer's exact sha256.
+
+**An honest process note: the tag was moved.** electron-builder creates the
+GitHub tag at the **current HEAD**, which at build time was `2305ceb` (the
+v2.35.0 docs commit) because the packaging fix was still **uncommitted**. The
+fix + version were committed as `54a5961` afterwards, and `v2.35.1` was
+force-moved to that commit. The release assets are unchanged; the tag now
+points at the code that produced them. Future rule: commit the release changes
+**before** running `npm run release`, or move the tag immediately and record
+it.
+
+**The Worker.** Deployed from a clean worktree at `54a5961` → Worker version
+`8acb62d8-c6dc-41d0-8d25-b48c979391d5`; the live check **16/16 PASS** with
+`app:get-version = 2.35.1`.
+
+**What is still not claimed.** The WhatsApp **web** build remains NOT
+POSSIBLE (a browser cannot link a WhatsApp session; the shipped fallback is
+the bilingual notice). The desktop now has the browser needed to start the
+session; linking a phone is still the user's step, as before. The installer
+itself was not executed on this machine — the proof is the packaged resource,
+the exe metadata and the published bytes.
+
+---
+
 ## 10. Where to read more
 
 | Document | What it holds |
@@ -850,7 +921,7 @@ in `package.json`.
 | `docs/VERIFICATION_REPORT.md` | The independent 2026-12-03 re-check: the clean-HEAD battery, the missing tests/UI, the conversion/QR defects and the corrected matrix |
 | `docs/PHASE_A_REPORT.md` … `docs/PHASE_L_REPORT.md` | Each phase's scope, the files, the real test results, the self-review and its gaps |
 | `docs/CUSTOM_FEATURES_REPORT.md` | The customer auto-reset + stock adjustment implementation details |
-| `docs/DECISIONS.md` | D1 → D176 — every ambiguous decision and why it was made that way |
+| `docs/DECISIONS.md` | D1 → D177 — every ambiguous decision and why it was made that way |
 | `docs/SYNC_DESIGN.md` | The cloud sync's design, its conflict rules and exactly what is still missing before a real sync can run |
 | `docs/PLAN.md`, `docs/PLAN.md`'s predecessors | The earlier planning work |
 | `AGENTS.md` | The agent guide — now with the version in step with `package.json` (`npm run check:version` keeps it that way) |
