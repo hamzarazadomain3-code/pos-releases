@@ -22,6 +22,18 @@ function copyDir(from, to) {
 }
 
 if (!fs.existsSync(shellDir)) {
+  const existing = path.join(__dirname, '..', 'build', 'puppeteer-cache', 'chrome-headless-shell');
+  if (fs.existsSync(existing)) {
+    // A previous run already populated the shipped cache. Keep it — wiping it
+    // here would silently ship an installer with NO browser while the log
+    // claimed the opposite.
+    console.log(
+      '[prepare-puppeteer] Source cache not found at ' +
+        shellDir +
+        '; reusing the existing build/puppeteer-cache.'
+    );
+    process.exit(0);
+  }
   console.warn(
     '[prepare-puppeteer] chrome-headless-shell cache not found at ' +
       shellDir +

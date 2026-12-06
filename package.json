@@ -1,6 +1,6 @@
 {
   "name": "pos-app",
-  "version": "2.35.0",
+  "version": "2.35.1",
   "description": "Local Billing & Inventory POS System",
   "main": "dist/main/main.js",
   "author": "Rokar POS",
@@ -99,6 +99,7 @@
     "test:billingHistoryFilters": "node scripts/test_billingHistoryFilters.cjs",
     "test:ipcFeatureFolders": "node scripts/test_ipcFeatureFolders.cjs",
     "check:migrations": "node scripts/check_migrations_on_copy.cjs",
+    "test:packagedPuppeteer": "node scripts/check_packaged_puppeteer.cjs",
     "test:customerDiscount": "npm run build:main && node scripts/test_customerDiscount.cjs",
     "test:customerDiscountModel": "npm run build:main && node scripts/test_customerDiscountModel.cjs",
     "test:belowCost": "npm run build:main && node scripts/test_belowCost.cjs",
@@ -124,7 +125,7 @@
     "package": "npm run build && npm run prepare:puppeteer && electron-builder",
     "package:dir": "npm run build && npm run prepare:puppeteer && electron-builder --dir",
     "prepare:puppeteer": "node scripts/prepare-puppeteer.js",
-    "release": "npm run build && node scripts/set_version.cjs && dotenv -e .env -- electron-builder --publish always && dotenv -e .env -- node scripts/finalize-release.js",
+    "release": "npm run build && node scripts/set_version.cjs && npm run prepare:puppeteer && dotenv -e .env -- electron-builder --publish always && dotenv -e .env -- node scripts/finalize-release.js",
     "postinstall": "electron-builder install-app-deps",
     "capture:screens": "npm run build && electron scripts/capture_screens.js",
     "seed:demo": "node scripts/seed_demo.js",
@@ -268,6 +269,10 @@
       {
         "from": "resources/voice",
         "to": "voice"
+      },
+      {
+        "from": "build/puppeteer-cache",
+        "to": "puppeteer-cache"
       }
     ],
     "win": {
