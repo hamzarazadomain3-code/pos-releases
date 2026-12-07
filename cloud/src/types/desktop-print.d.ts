@@ -13,6 +13,15 @@ declare module '@desktop/print' {
     html: string;
     paper: string;
     jobName?: string;
+    labelLayout?: 'roll' | 'sheet';
+    labelCols?: number;
+    labelRows?: number;
+    warnings?: string[];
+  }
+  export interface PageGeometry {
+    pageSize: { width: number; height: number };
+    widthMm: number;
+    heightMm: number;
   }
   /** Pure (DB-read only): build the thermal receipt document. */
   export function buildReceiptJob(saleId: number, template?: unknown): PrintJob;
@@ -28,6 +37,13 @@ declare module '@desktop/print' {
   ): Promise<PrintJob>;
   /** Pure (DB-read only): the cash-drawer summary document. */
   export function buildDrawerSummaryHtml(data: unknown): string;
+  /** Exact geometry for labels/sheets; null for roll media that must be measured. */
+  export function fixedPageGeometry(job: PrintJob): PageGeometry | null;
+  /** The configured cut margin / trailing feed for a receipt roll (mm). */
+  export function getReceiptBottomFeedMm(): number;
+  /** The paper physically loaded in the receipt printer. */
+  export function resolveReceiptPaper(): string;
+  export const LABEL_SPECS: Record<string, unknown>;
 }
 
 declare module '@desktop/printdocs' {

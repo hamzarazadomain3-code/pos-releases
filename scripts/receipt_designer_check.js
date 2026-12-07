@@ -146,6 +146,30 @@ async function run() {
     checkTrue('DISCOUNT totals row always shows', /DISCOUNT/.test(text));
   }
 
+  // ── 3b. A stale A4 width in a saved design must not widen the roll ─────────
+  // The PAPER is a physical fact. A design saved while the paper was A4 still
+  // carries `paperWidthMm: 210`, and honouring it printed every receipt as a
+  // full A4 sheet — the reported bug.
+  console.log('Stale paper width in a saved design');
+  {
+    const stale = JSON.parse(JSON.stringify(designedDefault));
+    stale.global.paperWidthMm = 210;
+    const html = designer.buildDesignedReceipt(sample, 'thermal80', stale);
+    checkTrue(
+      'the receipt page rule is 80mm, NOT the stale 210mm',
+      /@page\s*\{[^}]*size:\s*80mm/.test(html) && !/@page\s*\{[^}]*size:\s*210mm/.test(html),
+      (html.match(/@page[^}]*}/) || [''])[0]
+    );
+    checkTrue(
+      'the receipt body is still the 72mm printable width',
+      /width:\s*72mm/.test(html),
+      ''
+    );
+    const audit = await printService.auditJobLayout(job(html, 'thermal80'));
+    checkTrue('no element escapes the 80mm printable width', audit.offenders.length === 0,
+      audit.offenders.map((o) => `${o.tag}.${o.cls} "${o.text}" +${o.overflowRight}px`).join(', '));
+  }
+
   // ── 4. Feature toggles ────────────────────────────────────────────────────
   console.log('Design features');
   {

@@ -4157,7 +4157,7 @@ const handleUnitChange = (newLevel: number) => {
                   Preview Receipt
                 </button>
                 <button
-                  className="btn"
+                  className="btn btn-primary"
                   onClick={() => {
                     window.api.printing.printSale(success.sale.id, receiptTemplate)
                       .then((r) => {
@@ -4227,12 +4227,17 @@ const handleUnitChange = (newLevel: number) => {
                 >
                   Preview Invoice
                 </button>
+                {/* The A4 invoice is the SECONDARY action. The receipt (the roll
+                    the customer takes away) is the primary one — the old order
+                    made "Print Invoice" the blue button, and owners pressed it
+                    by habit and got a full A4 page instead of their 80mm roll. */}
                 <button
-                  className="btn btn-primary"
+                  className="btn"
                   ref={printInvoiceBtnRef}
+                  title="Print a full A4 invoice (not the thermal receipt)"
                   onClick={handlePrintInvoice}
                 >
-                  Print Invoice
+                  Print A4 Invoice
                 </button>
                 <div className="modal-action-row">
                   <input

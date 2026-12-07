@@ -11,6 +11,8 @@
 
 import JsBarcode from 'jsbarcode';
 import { browserSafeShortcutRows } from '../../src/shared/shortcuts';
+import { paperWidthMm } from '../../src/shared/printPageSize';
+import { stampPageSize } from '../../src/shared/printPageStamp';
 
 const LITE_SESSION_KEY = 'rokar_web_session'; // shared with the lite dashboard SPA at "/"
 const RENDERER_SESSION_KEY = 'pos_session'; // read by src/renderer/src/App.tsx
@@ -156,43 +158,53 @@ const PRINT_DOC_CHANNELS = new Set<string>([
   'printing:printTestSheet',
 ]);
 
+/**
+ * The channels that ask for a PREVIEW rather than a print.
+ *
+ * On the desktop the preview is its own window with a toolbar; in the browser
+ * it is the in-app overlay below, so the owner can see the real paper width
+ * BEFORE the browser's print dialog opens.
+ */
+const PREVIEW_CHANNELS = new Set<string>([
+  'printing:previewReceipt',
+  'printing:previewInvoice',
+  'printing:previewBarcodeBatch',
+]);
+
 interface WebPrintDocument {
   ok?: boolean;
   html?: string;
   title?: string;
   paper?: string;
+  /** Exact page size for labels/sheets; roll receipts are measured below. */
+  paperWidthMm?: number;
+  pageHeightMm?: number;
+  /** Trailing feed / cut margin for a receipt roll (mm). */
+  bottomFeedMm?: number;
+  /** Non-fatal notes from the server (e.g. receipt paper is set to A4). */
+  warnings?: string[];
   message?: string;
 }
 
 /** A document that declares a fully fixed paper size needs no measuring. */
 const FIXED_PAGE_RE = /@page\s*\{[^}]*\bsize\s*:\s*[\d.]+mm\s+[\d.]+mm/i;
-/** A width declared by a document, e.g. `@page { size: 80mm auto }`. */
-const DECLARED_WIDTH_RE = /@page\s*\{[^}]*\bsize\s*:\s*([\d.]+)mm/i;
 
 /**
- * Stamp `@page { size: Wmm Hmm }` onto a document whose own CSS does not fix a
- * page size (thermal receipts, drawer summaries, labels). The desktop measures
- * the rendered DOM for exactly this reason — the roll height must come from the
- * laid-out content, never a guess.
+ * Stamp `@page { size: Wmm Hmm }` onto a roll document.
+ *
+ * The rule is the shared one (`src/shared/printPageStamp.ts`), so the browser
+ * and the desktop compute the SAME geometry: the width is the physical paper
+ * (80/58), never a stale design value, and the height is the body's laid-out
+ * border box — never `documentElement.scrollHeight`, which reports the hidden
+ * iframe's 600px viewport (159mm) instead of the receipt's real height.
  */
-function stampPageSize(doc: Document, source: string): void {
-  const root = doc.documentElement;
-  const body = doc.body;
-  if (!root || !body) return;
-  const pxToMm = (px: number): number => (px * 25.4) / 96;
-  const declared = DECLARED_WIDTH_RE.exec(source);
-  const contentWidthPx = Math.max(
-    root.scrollWidth,
-    body.scrollWidth,
-    Math.ceil(body.getBoundingClientRect().width)
-  );
-  const widthMm = declared ? Number(declared[1]) : Math.round(pxToMm(contentWidthPx));
-  const heightMm = Math.round(pxToMm(Math.max(root.scrollHeight, body.scrollHeight)));
-  const w = Math.min(400, Math.max(20, widthMm || 80));
-  const h = Math.min(2000, Math.max(20, heightMm || 100));
-  const style = doc.createElement('style');
-  style.textContent = `@page { size: ${w}mm ${h}mm; margin: 0; }`;
-  doc.head.appendChild(style);
+function stampWebPageSize(doc: Document, source: string, meta: WebPrintDocument): void {
+  stampPageSize(doc, source, {
+    paper: meta.paper ?? null,
+    bottomFeedMm: meta.bottomFeedMm,
+    paperWidthMm: meta.paperWidthMm,
+    pageHeightMm: meta.pageHeightMm,
+  });
 }
 
 /**
@@ -237,7 +249,7 @@ function augmentLabelBarcodes(doc: Document): void {
 }
 
 /** Print an HTML document with the browser's own dialog, via a hidden iframe. */
-function printHtmlInBrowser(html: string): Promise<void> {
+function printHtmlInBrowser(html: string, meta: WebPrintDocument = {}): Promise<void> {
   return new Promise((resolve) => {
     const frame = document.createElement('iframe');
     frame.setAttribute('aria-hidden', 'true');
@@ -268,7 +280,7 @@ function printHtmlInBrowser(html: string): Promise<void> {
 
       const doPrint = (): void => {
         try {
-          if (!FIXED_PAGE_RE.test(html)) stampPageSize(doc, html);
+          if (!FIXED_PAGE_RE.test(html)) stampWebPageSize(doc, html, meta);
           win.focus();
           win.print();
         } catch {
@@ -292,6 +304,140 @@ function printHtmlInBrowser(html: string): Promise<void> {
   });
 }
 
+/**
+ * The paper size the BROWSER must be told to use.
+ *
+ * A web page cannot force the browser's print dialog onto 80mm paper — the
+ * dialog picks the paper from the selected printer. The app can only tell the
+ * owner what to choose, and make sure the DOCUMENT is laid out for that paper.
+ */
+function browserPaperHint(doc: WebPrintDocument): string {
+  if (doc.paper === 'thermal80') {
+    return 'In the print dialog choose your thermal printer and 80mm paper (Margins: None, Scale: 100%).';
+  }
+  if (doc.paper === 'thermal58') {
+    return 'In the print dialog choose your thermal printer and 58mm paper (Margins: None, Scale: 100%).';
+  }
+  if (doc.paper === 'a4') {
+    return 'In the print dialog choose A4 paper (Margins: None, Scale: 100%).';
+  }
+  return 'In the print dialog choose the matching paper size (Margins: None, Scale: 100%).';
+}
+
+/**
+ * An in-app preview of the document, so the owner can SEE the roll width
+ * before the browser's print dialog opens.
+ *
+ * The browser's own preview cannot be styled or sized by the page, and its
+ * default (A4, fit-to-page) is exactly what made an 80mm receipt look like a
+ * full sheet. This preview shows the receipt at its real paper width and
+ * repeats the one instruction the browser needs from the owner.
+ */
+function showWebPreview(doc: WebPrintDocument): Promise<void> {
+  return new Promise((resolve) => {
+    const previewWidthMm = doc.paperWidthMm ?? paperWidthMm(doc.paper ?? '') ?? 80;
+    const overlay = document.createElement('div');
+    overlay.setAttribute('data-rokar-preview', '1');
+    overlay.style.cssText = [
+      'position:fixed', 'inset:0', 'z-index:2147483000',
+      'background:rgba(15,23,42,0.55)', 'display:flex',
+      'align-items:center', 'justify-content:center', 'padding:16px',
+    ].join(';');
+    const panel = document.createElement('div');
+    panel.style.cssText = [
+      'background:#fff', 'border-radius:10px', 'max-width:min(560px,100%)',
+      'max-height:100%', 'display:flex', 'flex-direction:column',
+      'box-shadow:0 20px 60px rgba(0,0,0,.35)', 'overflow:hidden',
+    ].join(';');
+    const head = document.createElement('div');
+    head.style.cssText = [
+      'padding:12px 16px', 'border-bottom:1px solid #e2e8f0',
+      'font:600 14px/1.3 Arial,sans-serif', 'color:#0f172a',
+      'display:flex', 'align-items:center', 'justify-content:space-between', 'gap:12px',
+    ].join(';');
+    const title = document.createElement('span');
+    title.textContent = `${doc.title || 'Document'} preview`;
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = 'Close';
+    closeBtn.style.cssText = 'font:12px Arial,sans-serif;padding:4px 10px;cursor:pointer;border:1px solid #cbd5e1;border-radius:6px;background:#fff;';
+    head.appendChild(title);
+    head.appendChild(closeBtn);
+
+    const hint = document.createElement('div');
+    hint.style.cssText = [
+      'padding:8px 16px', 'background:#f8fafc', 'border-bottom:1px solid #e2e8f0',
+      'font:12px/1.4 Arial,sans-serif', 'color:#334155',
+    ].join(';');
+    hint.textContent = browserPaperHint(doc);
+
+    const body = document.createElement('div');
+    body.style.cssText = 'padding:16px;overflow:auto;background:#e2e8f0;display:flex;justify-content:center;';
+    const frame = document.createElement('iframe');
+    frame.setAttribute('title', 'Print preview');
+    frame.style.cssText = [
+      `width:${Math.max(120, Math.round((previewWidthMm * 96) / 25.4))}px`,
+      'height:520px', 'border:0', 'background:#fff',
+    ].join(';');
+    body.appendChild(frame);
+
+    const foot = document.createElement('div');
+    foot.style.cssText = 'padding:12px 16px;border-top:1px solid #e2e8f0;display:flex;gap:8px;justify-content:flex-end;';
+    const printBtn = document.createElement('button');
+    printBtn.type = 'button';
+    printBtn.textContent = 'Print';
+    printBtn.style.cssText = 'font:600 13px Arial,sans-serif;padding:7px 16px;cursor:pointer;border:0;border-radius:6px;background:#2563eb;color:#fff;';
+    foot.appendChild(printBtn);
+
+    panel.appendChild(head);
+    panel.appendChild(hint);
+    panel.appendChild(body);
+    panel.appendChild(foot);
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+
+    let settled = false;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      try {
+        overlay.remove();
+      } catch {
+        /* ignore */
+      }
+      resolve();
+    };
+    closeBtn.onclick = finish;
+    overlay.onclick = (e) => {
+      if (e.target === overlay) finish();
+    };
+    printBtn.onclick = async () => {
+      printBtn.disabled = true;
+      try {
+        await printHtmlInBrowser(doc.html || '', doc);
+      } finally {
+        finish();
+      }
+    };
+    // The preview iframe shows the document as it prints; the page rule is
+    // stamped on it too, so the on-screen width matches the paper width.
+    frame.srcdoc = doc.html || '';
+    try {
+      frame.addEventListener('load', () => {
+        const inner = frame.contentDocument;
+        if (!inner) return;
+        try {
+          if (!FIXED_PAGE_RE.test(doc.html || '')) stampWebPageSize(inner, doc.html || '', doc);
+        } catch {
+          /* ignore */
+        }
+      });
+    } catch {
+      /* ignore */
+    }
+  });
+}
+
 async function webPrint(channel: string, args: unknown[]): Promise<unknown> {
   let doc: WebPrintDocument | null = null;
   try {
@@ -305,8 +451,19 @@ async function webPrint(channel: string, args: unknown[]): Promise<unknown> {
       message: (doc && doc.message) || 'Could not prepare the document for printing.',
     };
   }
-  await printHtmlInBrowser(doc.html);
-  return { ok: true, message: 'Print dialog opened.' };
+  const warnings = Array.isArray(doc.warnings) ? doc.warnings.slice() : [];
+  // A preview opens the in-app preview (so the owner can see the real paper
+  // width first); every other channel prints straight away, as it does on the
+  // desktop.
+  if (PREVIEW_CHANNELS.has(channel)) {
+    await showWebPreview(doc);
+    return { ok: true, message: 'Preview opened.', warnings };
+  }
+  await printHtmlInBrowser(doc.html, doc);
+  // The browser picks the paper, not the app, so the owner gets told exactly
+  // what to choose in the dialog that is now open.
+  warnings.push(browserPaperHint(doc));
+  return { ok: true, message: 'Print dialog opened.', warnings };
 }
 
 /**

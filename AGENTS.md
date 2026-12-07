@@ -1,7 +1,7 @@
 # Rokar POS — Agent Guide
 
 ## Version
-**v2.36.0** (Perpetual one-time licence: no expiry, device-locked, revocable)
+**v2.36.1** (Perpetual one-time licence: no expiry, device-locked, revocable)
 
 ## Environment
 - Node.js v24.18.0 (portable at `C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64`)
@@ -484,6 +484,48 @@ Three layers of checking, because page dimensions alone hide real defects:
 - **Content audit** (`readJobText`) — reads back the laid-out text and asserts the expected fields are present, so a markup slip cannot silently drop a column.
 
 The audit runs the *production* job builders (`buildReceiptJob`/`buildInvoiceJob`), so it also covers the template/paper clamping. If `C:` is full, point the DB elsewhere first: `$env:TEMP="E:\tmp-opencode"; $env:ROKAR_SMOKE_USERDATA="E:\tmp-opencode\smokedata"`.
+
+### The roll page geometry (ONE rule, desktop + web)
+
+```powershell
+$env:PATH = "C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64;$env:PATH"; npm run test:printPageSize   # 26 checks, pure Node
+$env:PATH = "C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64;$env:PATH"; npm run test:webPrintPage    # 16 checks, REAL headless Chrome
+```
+
+The web app printed its 80mm receipts as a full A4 sheet. Three causes, all now
+covered by ONE shared rule — **do not write a second copy of it**:
+
+- `src/shared/printPageSize.ts` — the PURE geometry: `computeRollPageSize()`.
+  The page WIDTH is the physical paper (`paperWidthMm('thermal80') === 80`), never
+  a stale saved design value; the page HEIGHT is the measured body + the cut
+  margin (`receipt_bottom_feed_mm`, default 4mm), floored at `width + 2mm` so the
+  driver never rotates the page to landscape. Labels carry their exact pitch and
+  get NO feed.
+- `src/shared/printPageStamp.ts` — the BROWSER half: it measures the **body**
+  (`getBoundingClientRect().height` + the vertical margins) and appends
+  `@page { size: Wmm Hmm; margin: 0 }` AFTER the document's own CSS.
+  **`documentElement.scrollHeight` must NEVER be used** — the root is at least as
+  tall as the hidden 10×600 print iframe, so it asked for 159mm of paper for
+  every receipt.
+- `src/main/services/printService.ts` `resolveGeometry()` — the DESKTOP half,
+  calling the same `computeRollPageSize()`. `fixedPageGeometry()` returns the
+  exact box for labels/sheets (and `null` for a roll, which must be measured).
+
+The desktop engine honours the CSS `@page` rule (`preferCSSPageSize: true`); the
+browser honours it too, so the SAME rule gives the SAME paper on both. The
+browser's print dialog still picks the PAPER — an app cannot force it — so the
+web app ships an **in-app preview** at the real roll width plus the one
+instruction the owner needs (thermal printer + 80mm/58mm + Margins None +
+Scale 100% + headers off).
+
+`npm run test:webPrintPage` proves it in REAL Chrome: it loads the real
+renderer output into a 10×600 iframe, stamps it with the shipped module, prints
+it and measures the PDF's **MediaBox** — 80mm wide, the receipt's own height,
+one page (and the A4 invoice still 210×297). Chrome writes its PDF with
+compressed object streams, so the MediaBox lives inside a FlateDecode stream:
+inflate every stream before searching, and remember `page.pdf()` returns a
+`Uint8Array` (`Buffer.from(bytes)` — `Uint8Array.toString('latin1')` silently
+returns `"227,64,..."`).
 
 ### Marketing screenshots (capture_screens.js)
 ```powershell

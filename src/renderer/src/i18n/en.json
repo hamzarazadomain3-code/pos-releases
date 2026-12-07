@@ -1072,6 +1072,12 @@
       "d300": "300 dpi",
       "hint": "Match your label printer's head so barcode bars snap to whole dots."
     },
+    "paper": {
+      "wrongA4": "A4 (full page — wrong for receipts)",
+      "unknown": "unrecognised paper",
+      "wrongHint": "Receipts are set to a paper that is not a thermal roll, so every receipt prints as a full page. Set the receipt paper to Thermal 80mm so it prints on your roll.",
+      "set80": "Set to Thermal 80mm"
+    },
     "test": {
       "sending": "Sending…",
       "receipt": "Print Test Page (Receipt)",

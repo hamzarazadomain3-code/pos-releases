@@ -1007,7 +1007,12 @@ export function renderDocument(
   const sheet = paper === 'a4' || paper === 'a5';
   const narrow = paper === 'thermal58';
   const spec = { thermal80: 80, thermal58: 58, a4: 210, a5: 148 } as Record<DocumentPaper, number>;
-  const widthMm = design.global.paperWidthMm && !sheet ? design.global.paperWidthMm : spec[paper];
+  // A ROLL's page width is a physical fact (the paper loaded in the printer).
+  // A stale saved design that still carries `paperWidthMm: 210` from an A4
+  // template must never turn an 80mm receipt into a full A4 page — the browser
+  // then prints a whole sheet, which is exactly the reported bug. Sheet media
+  // keeps its own fixed width.
+  const widthMm = spec[paper];
   const heightMm = paper === 'a4' ? 297 : paper === 'a5' ? 210 : 0;
   const margin = design.global.marginMm ?? (sheet ? 8 : 4);
   const contentMm = sheet ? widthMm - 2 * margin : paper === 'thermal58' ? 48 : 72;

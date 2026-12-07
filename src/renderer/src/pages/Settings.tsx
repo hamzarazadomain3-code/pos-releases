@@ -880,6 +880,12 @@ export default function Settings() {
                   : slot === 'invoice'
                     ? Object.entries(printSettings?.papers ?? {}).filter(([k]) => k === 'a4' || k === 'a5')
                     : Object.entries(printSettings?.labelSizes ?? {});
+              // The receipt slot only offers THERMAL papers, so a shop whose
+              // stored value is 'a4' (a restored backup, or a legacy setting)
+              // used to see an EMPTY dropdown and never learned why every
+              // receipt printed as a full page. Show the real value, flagged.
+              const receiptPaperIsWrong =
+                slot === 'receipt' && !!currentPaper && !currentPaper.startsWith('thermal');
               return (
                 <div
                   key={slot}
@@ -927,6 +933,15 @@ export default function Settings() {
                           else setNotice(t('printing.notice.paperSaved', { title }));
                         }}
                       >
+                        {receiptPaperIsWrong && (
+                          // Keep the stored value VISIBLE — an empty dropdown
+                          // hid the real cause of "my receipt prints on A4".
+                          <option value={currentPaper}>
+                            {currentPaper === 'a4'
+                              ? t('printing.paper.wrongA4')
+                              : `${currentPaper} (${t('printing.paper.unknown')})`}
+                          </option>
+                        )}
                         {paperOptions.map(([k, v]) => {
                           const spec = v as { label?: string; w?: number; h?: number; widthMm?: number; contentMm?: number };
                           const detail =
@@ -942,6 +957,34 @@ export default function Settings() {
                       </select>
                     </label>
                   </div>
+                  {receiptPaperIsWrong && (
+                    <div
+                      style={{
+                        marginTop: '8px',
+                        padding: '8px 10px',
+                        border: '1px solid #f59e0b',
+                        borderRadius: '6px',
+                        background: '#fffbeb',
+                        color: '#92400e',
+                        fontSize: 12,
+                      }}
+                    >
+                      <div style={{ marginBottom: '6px' }}>{t('printing.paper.wrongHint')}</div>
+                      <button
+                        className="btn btn-sm"
+                        onClick={async () => {
+                          // This button only renders for the RECEIPT slot, so
+                          // `receiptPaper` is the right key here.
+                          setPrintSettings((s) => (s ? { ...s, receiptPaper: 'thermal80' } : s));
+                          const r = await window.api.printing.setPaper('receipt', 'thermal80');
+                          if (!r.ok) setNotice(r.message);
+                          else setNotice(t('printing.notice.paperSaved', { title: t('printing.slots.receipt') }));
+                        }}
+                      >
+                        {t('printing.paper.set80')}
+                      </button>
+                    </div>
+                  )}
                   {slot === 'label' && (
                     <div style={{ marginTop: '8px' }}>
                       <label className="field" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>

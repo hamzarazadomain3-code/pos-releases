@@ -17,6 +17,10 @@ import {
   buildInvoiceJob,
   buildLabelJob,
   buildDrawerSummaryHtml,
+  fixedPageGeometry,
+  getReceiptBottomFeedMm,
+  resolveReceiptPaper,
+  type PrintJob,
 } from '@desktop/print';
 import { buildCalibrationHtml } from '@desktop/printdocs';
 import { buildLabelStudioJob, buildCalibrationLabelHtml } from '@desktop/labelstudio';
@@ -29,6 +33,16 @@ export interface WebPrintDocument {
   title?: string;
   /** Paper the document is meant for (informational). */
   paper?: string;
+  /**
+   * Exact page size for documents whose height is known up front (labels,
+   * sheets). Roll receipts are measured in the browser instead.
+   */
+  paperWidthMm?: number;
+  pageHeightMm?: number;
+  /** Trailing feed / cut margin for a receipt roll (mm). */
+  bottomFeedMm?: number;
+  /** Non-fatal notes worth surfacing next to the print button. */
+  warnings?: string[];
   message?: string;
 }
 
@@ -55,12 +69,26 @@ const copies = (v: unknown): number => {
 const str = (v: unknown): string | undefined =>
   typeof v === 'string' && v.trim() ? v.trim() : undefined;
 
-const job = (j: { html: string; paper?: string }, title: string): WebPrintDocument => ({
-  ok: true,
-  html: j.html,
-  title,
-  paper: j.paper,
-});
+const job = (
+  j: PrintJob,
+  title: string,
+  extra?: Pick<WebPrintDocument, 'bottomFeedMm'>
+): WebPrintDocument => {
+  // Labels/sheets carry their exact geometry from the desktop engine; roll
+  // receipts return null and are measured from the rendered body in the browser.
+  const fixed = fixedPageGeometry(j);
+  return {
+    ok: true,
+    html: j.html,
+    title,
+    paper: j.paper,
+    paperWidthMm: fixed?.widthMm,
+    pageHeightMm: fixed?.heightMm,
+    bottomFeedMm: extra?.bottomFeedMm,
+    // Always an array: the renderer reads `warnings.length` without a guard.
+    warnings: j.warnings ? j.warnings.slice() : [],
+  };
+};
 
 const unsupported = (message: string): WebPrintDocument => ({ ok: false, message });
 
@@ -77,7 +105,9 @@ export async function buildPrintDocument(
     switch (channel) {
       case 'printing:printSale':
       case 'printing:previewReceipt':
-        return job(buildReceiptJob(num(a[0]), a[1]), 'Receipt');
+        return job(buildReceiptJob(num(a[0]), a[1]), 'Receipt', {
+          bottomFeedMm: getReceiptBottomFeedMm(),
+        });
 
       case 'printing:printInvoice':
       case 'printing:previewInvoice':
@@ -122,6 +152,8 @@ export async function buildPrintDocument(
           ok: true,
           html: buildDrawerSummaryHtml((a[0] ?? {}) as never),
           title: 'Cash drawer summary',
+          paper: resolveReceiptPaper(),
+          bottomFeedMm: getReceiptBottomFeedMm(),
         };
 
       case 'printing:printTestSheet': {

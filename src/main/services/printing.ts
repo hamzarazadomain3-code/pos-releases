@@ -61,6 +61,8 @@ import {
   getLabelLayout,
   getReceiptCopies,
   getCashDrawerKickEnabled,
+  getReceiptBottomFeedMm,
+  fixedPageGeometry,
   openCashDrawer,
   invalidatePrinterCache,
   type LabelSize,
@@ -70,6 +72,10 @@ import {
 } from './printService';
 
 export { buildReceiptHtml, buildInvoiceHtml, getAvailableTemplates, registerPrintProtocol };
+export {
+  fixedPageGeometry,
+  getReceiptBottomFeedMm,
+};
 export type { PrintResult, ReceiptTemplate, LabelSize, PaperKind, PrintSaleOptions, PrintPreviewLabels };
 // Phase 4, item 3 — the cash drawer pulse moved into `printService`, so the
 // whole "after a successful print" behaviour lives in ONE module. It is
@@ -96,12 +102,26 @@ function duplicateLabelEnabled(): boolean {
  * sets it we fall back to the legacy `receipt_width` admin setting, then to
  * 80mm (the historical default).
  */
-function resolveReceiptPaper(): PaperKind {
+export function resolveReceiptPaper(): PaperKind {
   const configured = getConfiguredPaper('receipt');
   if (configured === 'thermal58' || configured === 'thermal80' || configured === 'a4') return configured;
   const legacy = getPrintSettings().receipt_width;
   if (legacy === '58mm') return 'thermal58';
   return 'thermal80';
+}
+
+/**
+ * A receipt is a ROLL document. If the receipt paper is set to A4, the job is
+ * (by design) the full A4 invoice, which is exactly the "my receipt printed as
+ * a whole page" complaint. Say so instead of letting the shop discover it on
+ * paper. The Settings panel offers a one-click "Set to 80mm" fix.
+ */
+export function receiptPaperWarnings(paper: PaperKind): string[] {
+  if (paper !== 'a4') return [];
+  return [
+    'Receipt paper is set to A4, so this receipt prints as a full A4 invoice. ' +
+      'Change Settings -> Printers & Paper -> Receipts to Thermal 80mm (or Thermal 58mm).',
+  ];
 }
 
 export function buildReceiptJob(
@@ -113,7 +133,7 @@ export function buildReceiptJob(
   const paper = resolveReceiptPaper();
   const requested: ReceiptTemplate = template || 'standard';
   const { template: fitted, adjusted } = fitTemplateToPaper(requested, paper);
-  const warnings: string[] = [];
+  const warnings: string[] = receiptPaperWarnings(paper);
   if (adjusted) {
     warnings.push(
       `Note: the "${requested}" layout does not fit ${PAPER_SPECS[paper].label}, so the ${PAPER_SPECS[
@@ -194,7 +214,7 @@ export async function buildReceiptJobAsync(
           paper,
           printerKey: 'receipt',
           jobName: 'Receipt',
-          warnings: [],
+          warnings: receiptPaperWarnings(paper),
         };
       }
     } catch (e) {

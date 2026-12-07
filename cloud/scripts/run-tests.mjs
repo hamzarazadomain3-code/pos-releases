@@ -1102,6 +1102,65 @@ async function main() {
         /@page/i.test(invoiceDoc.data?.html || ''),
       `err=${invoiceDoc.error}`
     );
+    // ── The page geometry the browser needs ────────────────────────────────
+    // The browser picks the PAPER, but the app owns the DOCUMENT. These are the
+    // numbers the browser needs to lay the document out for the real roll.
+    check(
+      'the receipt names the physical roll it is printed on',
+      receiptDoc.data?.paper === 'thermal80',
+      `paper=${receiptDoc.data?.paper}`
+    );
+    check(
+      'the receipt carries the cut margin (the 4mm feed)',
+      receiptDoc.data?.bottomFeedMm === 4,
+      `feed=${receiptDoc.data?.bottomFeedMm}`
+    );
+    check(
+      'a roll receipt is MEASURED in the browser (no fixed page box)',
+      receiptDoc.data?.paperWidthMm === undefined && receiptDoc.data?.pageHeightMm === undefined,
+      `w=${receiptDoc.data?.paperWidthMm} h=${receiptDoc.data?.pageHeightMm}`
+    );
+    check(
+      'the receipt HTML declares the 80mm roll, not A4',
+      /@page\s*\{[^}]*size:\s*80mm/.test(receiptDoc.data?.html || '') &&
+        !/@page\s*\{[^}]*size:\s*210mm/.test(receiptDoc.data?.html || ''),
+      'the receipt must never declare a 210mm page'
+    );
+    check(
+      'the receipt carries no paper warning on a healthy 80mm roll',
+      Array.isArray(receiptDoc.data?.warnings) && receiptDoc.data.warnings.length === 0,
+      `warnings=${JSON.stringify(receiptDoc.data?.warnings)}`
+    );
+    check(
+      'the invoice carries the exact A4 page box (it is never measured)',
+      invoiceDoc.data?.paperWidthMm === 210 && invoiceDoc.data?.pageHeightMm === 297,
+      `w=${invoiceDoc.data?.paperWidthMm} h=${invoiceDoc.data?.pageHeightMm}`
+    );
+    // A receipt whose paper was set to A4 prints as a full page — by design, and
+    // the reason the shop's "my receipt is an A4 sheet" complaint exists. The
+    // worker must say so instead of letting the owner find it on paper.
+    await rpc(token1b, 'admin:settings:set', ['receipt_paper', 'a4']);
+    const a4ReceiptDoc = await rpcData(token1b, 'cloud:print', ['printing:printSale', [saleId]]);
+    check(
+      'a receipt set to A4 warns the owner',
+      Array.isArray(a4ReceiptDoc.data?.warnings) &&
+        a4ReceiptDoc.data.warnings.some((w) => /A4/i.test(String(w))),
+      `warnings=${JSON.stringify(a4ReceiptDoc.data?.warnings)}`
+    );
+    check(
+      'the A4 receipt reports the A4 paper',
+      a4ReceiptDoc.data?.paper === 'a4',
+      `paper=${a4ReceiptDoc.data?.paper}`
+    );
+    await rpc(token1b, 'admin:settings:set', ['receipt_paper', 'thermal80']);
+    const backToRoll = await rpcData(token1b, 'cloud:print', ['printing:printSale', [saleId]]);
+    check(
+      'the warning clears once the paper is back on the roll',
+      backToRoll.data?.paper === 'thermal80' &&
+        Array.isArray(backToRoll.data?.warnings) &&
+        backToRoll.data.warnings.length === 0,
+      `paper=${backToRoll.data?.paper} warnings=${JSON.stringify(backToRoll.data?.warnings)}`
+    );
     const labelDoc = await rpcData(token1b, 'cloud:print', [
       'printing:printBarcodeBatch',
       [[pid], '38x25', 1],
@@ -1110,6 +1169,13 @@ async function main() {
       'cloud:print builds the label batch HTML',
       labelDoc.ok === true && /class="label/.test(labelDoc.data?.html || ''),
       `err=${labelDoc.error}`
+    );
+    check(
+      'a label carries its exact page box (38mm wide, the label pitch tall)',
+      labelDoc.data?.paperWidthMm === 38 &&
+        labelDoc.data?.pageHeightMm > 25 &&
+        labelDoc.data?.pageHeightMm < 40,
+      `w=${labelDoc.data?.paperWidthMm} h=${labelDoc.data?.pageHeightMm}`
     );
     const drawerDoc = await rpcData(token1b, 'cloud:print', [
       'printing:printDrawerSummary',

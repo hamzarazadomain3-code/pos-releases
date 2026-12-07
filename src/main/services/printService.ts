@@ -39,6 +39,17 @@ import path from 'node:path';
 import { getAllAdminSettings } from './admin';
 import { getDb } from '../db';
 import { log } from '../logger';
+import {
+  computeRollPageSize,
+  DEFAULT_BOTTOM_FEED_MM,
+  MAX_ROLL_HEIGHT_MM,
+  MIN_ROLL_HEIGHT_MM,
+} from '../../shared/printPageSize';
+
+// The roll limits live in the shared module (the browser uses the same rule),
+// but the print engine's public surface still exposes them: `print_smoke` and
+// any other consumer reads them off this module.
+export { MIN_ROLL_HEIGHT_MM, MAX_ROLL_HEIGHT_MM, DEFAULT_BOTTOM_FEED_MM };
 
 // ═══════════════════════════════════════════════════════════════════
 //  UNITS
@@ -397,7 +408,7 @@ export function getReceiptBottomFeedMm(): number {
   // treat an empty value as "unset" so the 4mm default actually applies.
   const raw = safeAdminSetting('receipt_bottom_feed_mm');
   const n = raw === '' ? NaN : Number(raw);
-  return Number.isFinite(n) && n >= 0 ? Math.min(30, n) : 4;
+  return Number.isFinite(n) && n >= 0 ? Math.min(30, n) : DEFAULT_BOTTOM_FEED_MM;
 }
 
 /**
@@ -771,9 +782,6 @@ async function measureContentHeightPx(win: BrowserWindow): Promise<number> {
   }
 }
 
-export const MIN_ROLL_HEIGHT_MM = 40;
-const MAX_ROLL_HEIGHT_MM = 2000;
-
 export interface PageGeometry {
   pageSize: { width: number; height: number };
   widthMm: number;
@@ -784,7 +792,7 @@ export interface PageGeometry {
  * Geometry for papers whose size is fully known up front (all sheet media and
  * every label layout). No window access, no round trip.
  */
-function geometryFromSpec(job: PrintJob): PageGeometry | null {
+export function fixedPageGeometry(job: PrintJob): PageGeometry | null {
   const paper = job.paper;
 
   if (isLabelSize(paper)) {
@@ -813,32 +821,29 @@ function geometryFromSpec(job: PrintJob): PageGeometry | null {
 }
 
 async function resolveGeometry(win: BrowserWindow, job: PrintJob): Promise<PageGeometry> {
-  const known = geometryFromSpec(job);
+  const known = fixedPageGeometry(job);
   if (known) return known;
 
-  // geometryFromSpec only returns null for roll media.
+  // fixedPageGeometry only returns null for roll media.
   const paper = job.paper;
   if (isLabelSize(paper)) throw new Error(`Label geometry should have been pre-computed for ${paper}`);
-  const spec = PAPER_SPECS[paper];
   // Roll media: measure so the cut lands right after the last line of text.
   const px = await measureContentHeightPx(win);
   const measured = px > 0 ? pxToMm(px) : MIN_ROLL_HEIGHT_MM;
-  // Keep the page PORTRAIT. If the measured height were ever shorter than the
-  // paper width, the driver treats the page as landscape and rotates it 90° on
-  // the roll. A one-item receipt can be ~70mm tall, so the floor is width + 2mm
-  // (a real receipt is always taller than this, so it costs no blank paper).
-  const portraitFloor = spec.widthMm + 2;
-  // The trailing feed is the cut margin: the page ends here, and the printer's
-  // auto-cutter fires at the page boundary. `receipt_bottom_feed_mm` (default 4)
-  // gives the cutter room so it never slices the footer.
-  const heightMm = Math.min(
-    MAX_ROLL_HEIGHT_MM,
-    Math.max(MIN_ROLL_HEIGHT_MM, portraitFloor, Math.ceil(measured) + getReceiptBottomFeedMm())
-  );
+  // The desktop and the browser share ONE geometry rule. The trailing feed is
+  // the cut margin (`receipt_bottom_feed_mm`, default 4mm) and the page is
+  // floored at width + 2mm so the driver never treats it as landscape.
+  const size = computeRollPageSize({
+    paper,
+    measuredHeightMm: measured,
+    bottomFeedMm: getReceiptBottomFeedMm(),
+    minHeightMm: MIN_ROLL_HEIGHT_MM,
+    maxHeightMm: MAX_ROLL_HEIGHT_MM,
+  });
   return {
-    pageSize: { width: mmToMicrons(spec.widthMm), height: mmToMicrons(heightMm) },
-    widthMm: spec.widthMm,
-    heightMm,
+    pageSize: { width: mmToMicrons(size.widthMm), height: mmToMicrons(size.heightMm) },
+    widthMm: size.widthMm,
+    heightMm: size.heightMm,
   };
 }
 
@@ -945,7 +950,7 @@ async function renderJob<T>(
   job: PrintJob,
   fn: (win: BrowserWindow, geo: PageGeometry) => Promise<T>
 ): Promise<T> {
-  const known = geometryFromSpec(job);
+  const known = fixedPageGeometry(job);
   const seedHeight = known ? known.heightMm : MIN_ROLL_HEIGHT_MM;
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -1643,7 +1648,7 @@ export async function previewDocument(job: PrintJob, opts: PreviewOptions): Prom
   });
 
   try {
-    const known = geometryFromSpec(job);
+    const known = fixedPageGeometry(job);
     await loadDocument(win, job, known ? known.heightMm : MIN_ROLL_HEIGHT_MM);
     try {
       await win.webContents.executeJavaScript(
