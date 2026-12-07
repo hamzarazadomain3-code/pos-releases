@@ -7,6 +7,7 @@ import { listLowStock } from './inventory';
 import { getBackupStatus } from './backup';
 import { getPeriodCashAndReturns } from './sales';
 import { daysBetween } from '../../shared/dashboardMath';
+import { expectedDrawerCash } from '../../shared/cashDrawer';
 import type { TopProductRow } from '../../shared/types';
 
 /**
@@ -41,7 +42,9 @@ export interface DashboardCashDrawer {
   cashSales: number;
   /** Cash refunds paid out of the drawer in the open shift. */
   refunds: number;
-  /** opening + cash sales - refunds (the drawer's expected cash). */
+  /** Cash expenses paid out of the drawer in the open shift. */
+  cashExpenses: number;
+  /** The ONE shared expected-cash formula (opening + all cash in - all cash out). */
   expected: number;
   /** The drawer's own variance (counted - expected); null while it is open. */
   variance: number | null;
@@ -144,19 +147,20 @@ function profitRowsFor(
 function drawerState(): DashboardCashDrawer {
   const shift = currentShift();
   if (!shift) {
-    return { shiftId: null, opening: 0, cashSales: 0, refunds: 0, expected: 0, variance: null, isOpen: false };
+    return { shiftId: null, opening: 0, cashSales: 0, refunds: 0, cashExpenses: 0, expected: 0, variance: null, isOpen: false };
   }
   const session = getCurrentDrawer(shift.id);
   if (!session) {
-    return { shiftId: shift.id, opening: 0, cashSales: 0, refunds: 0, expected: 0, variance: null, isOpen: false };
+    return { shiftId: shift.id, opening: 0, cashSales: 0, refunds: 0, cashExpenses: 0, expected: 0, variance: null, isOpen: false };
   }
   const breakdown = getBreakdown(shift.id);
-  const expected = (Number(session.opening_cash) || 0) + (Number(breakdown.cash_sales) || 0) - (Number(breakdown.refunds) || 0);
+  const expected = expectedDrawerCash(Number(session.opening_cash) || 0, breakdown);
   return {
     shiftId: shift.id,
     opening: Number(session.opening_cash) || 0,
     cashSales: Number(breakdown.cash_sales) || 0,
     refunds: Number(breakdown.refunds) || 0,
+    cashExpenses: Number(breakdown.cash_expenses) || 0,
     expected,
     variance: session.closing_cash == null ? null : Number(session.variance) || 0,
     isOpen: true,

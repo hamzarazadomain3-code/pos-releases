@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ExpenseCategoryRow, ExpenseRow } from '../../../shared/types';
+import type { ExpenseCategoryRow, ExpenseRow, ShiftRow } from '../../../shared/types';
 import { toLocalDateString, formatDateAdmin } from '../utils/dateUtils';
 import { formatMoney, getCurrencySymbol } from '../utils/currency';
 import { Modal } from '../components/Modal';
@@ -16,6 +16,7 @@ export default function Expenses() {
   const { t } = useTranslation();
   const [expenses, setExpenses] = useState<ExpenseRow[]>([]);
   const [categories, setCategories] = useState<ExpenseCategoryRow[]>([]);
+  const [currentShift, setCurrentShift] = useState<ShiftRow | null>(null);
   const [summary, setSummary] = useState<{ total: number; byCategory: Array<{ category: string; total: number; count: number }> }>({ total: 0, byCategory: [] });
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'list' | 'categories'>('list');
@@ -35,6 +36,7 @@ export default function Expenses() {
   const [formDate, setFormDate] = useState(toLocalDateString(new Date()));
   const [formRecurring, setFormRecurring] = useState(false);
   const [formRecType, setFormRecType] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
+  const [formFromDrawer, setFormFromDrawer] = useState(false);
 
   // Category form
   const [catFormOpen, setCatFormOpen] = useState(false);
@@ -52,14 +54,16 @@ export default function Expenses() {
       if (filterCategory) filters.category_id = filterCategory;
       if (filterFrom) filters.from = filterFrom;
       if (filterTo) filters.to = filterTo;
-      const [e, c, s] = await Promise.all([
+      const [e, c, s, shift] = await Promise.all([
         window.api.expenses.list(filters),
         window.api.expenses.categories(),
         window.api.expenses.summary(filterFrom || undefined, filterTo || undefined),
+        window.api.shifts.current().catch(() => null),
       ]);
       setExpenses(e);
       setCategories(c);
       setSummary(s);
+      setCurrentShift(shift);
     } catch (e) { setErr(String(e)); }
     finally { setLoading(false); }
   }, [filterCategory, filterFrom, filterTo]);
@@ -73,7 +77,7 @@ export default function Expenses() {
   const resetForm = () => {
     setFormOpen(false); setEditId(null); setFormCat(''); setFormTitle('');
     setFormDesc(''); setFormAmount(''); setFormDate(toLocalDateString(new Date()));
-    setFormRecurring(false); setFormRecType('monthly');
+    setFormRecurring(false); setFormRecType('monthly'); setFormFromDrawer(false);
   };
 
   const openNew = () => {
@@ -86,27 +90,35 @@ export default function Expenses() {
     setFormCat(e.category_id); setFormTitle(e.title); setFormDesc(e.description || '');
     setFormAmount(String(e.amount)); setFormDate(e.expense_date.slice(0, 10));
     setFormRecurring(!!e.is_recurring); setFormRecType(e.recurrence_type || 'monthly');
+    setFormFromDrawer(e.shift_id != null);
   };
 
   const saveExpense = async () => {
     if (!formCat || !formTitle || !formAmount) return;
+    if (formFromDrawer && !currentShift) {
+      setErr('Open a shift first so the expense can be linked to the cash drawer.');
+      return;
+    }
     const amt = parseFloat(formAmount);
     if (isNaN(amt) || amt <= 0) return;
-    const payload = {
-      category_id: formCat, user_id: 1, title: formTitle, description: formDesc || undefined,
+    const payload: any = {
+      category_id: formCat, title: formTitle, description: formDesc || undefined,
       amount: amt, expense_date: formDate, is_recurring: formRecurring,
       recurrence_type: formRecurring ? formRecType : null,
     };
+    if (formFromDrawer && currentShift) payload.shift_id = currentShift.id;
     const res = editId
       ? await window.api.expenses.update(editId, payload)
       : await window.api.expenses.create(payload);
-    if (res.ok) { setSuccess(editId ? 'Expense updated' : 'Expense added'); resetForm(); load(); }
-    else setErr(res.message || 'Error');
+    if (res.ok) {
+      setSuccess(editId ? 'Expense updated' : formFromDrawer ? 'Cash expense added to the current drawer' : 'Expense added');
+      resetForm(); load();
+    } else setErr(res.message || 'Error');
   };
 
-  const deleteExpense = async (id: number) => {
+  const deleteExpense = async (expense: ExpenseRow) => {
     if (!confirm('Delete this expense?')) return;
-    const res = await window.api.expenses.delete(id);
+    const res = await window.api.expenses.delete(expense.id);
     if (res.ok) { setSuccess('Deleted'); load(); } else setErr(res.message || 'Error');
   };
 
@@ -131,7 +143,7 @@ export default function Expenses() {
   const expList = useListKeyboard({
     count: expenses.length,
     onOpen: (i) => { const e = expenses[i]; if (e) openEdit(e); },
-    onDelete: (i) => { const e = expenses[i]; if (e) deleteExpense(e.id); },
+    onDelete: (i) => { const e = expenses[i]; if (e) deleteExpense(e); },
   });
 
   const catList = useListKeyboard({
@@ -235,6 +247,25 @@ export default function Expenses() {
                 <DateInput value={formDate} onChange={(v) => setFormDate(v)} />
               </Field>
             </div>
+            {!editId && (
+              <div className="form-group">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={formFromDrawer}
+                    disabled={!currentShift}
+                    onChange={(e) => setFormFromDrawer(e.target.checked)}
+                  />{' '}
+                  Pay from current cash drawer
+                  {currentShift ? ` (shift #${currentShift.id})` : ' — open a shift first'}
+                </label>
+                {formFromDrawer && (
+                  <p className="muted small" style={{ margin: '4px 0 0' }}>
+                    This expense will reduce the cash drawer&apos;s expected cash.
+                  </p>
+                )}
+              </div>
+            )}
             <div className="form-group">
               <label>
                 <input type="checkbox" checked={formRecurring} onChange={(e) => setFormRecurring(e.target.checked)} /> Recurring
@@ -303,7 +334,14 @@ export default function Expenses() {
               {expenses.map((e, i) => (
                 <tr key={e.id} {...expList.getRowProps(i)}>
                   <td>{formatDateAdmin(e.expense_date)}</td>
-                  <td>{e.title}</td>
+                  <td>
+                    <div>{e.title}</div>
+                    {e.shift_id != null && (
+                      <span className="badge badge-warn" title="Paid from this cash drawer">
+                        Cash Drawer #{e.shift_id}
+                      </span>
+                    )}
+                  </td>
                   <td>
                     <span className="badge" style={{ background: e.category_color || '#6B7280', color: '#fff' }}>
                       {e.category_name}
@@ -313,8 +351,14 @@ export default function Expenses() {
                   <td className="muted">{e.username}</td>
                   <td><span className={`badge ${e.status === 'active' ? 'badge-ok' : 'badge-warn'}`}>{e.status}</span></td>
                   <td>
-                    <button className="btn btn-sm" onClick={() => openEdit(e)}>Edit</button>{' '}
-                    <button className="btn btn-sm btn-danger" onClick={() => deleteExpense(e.id)}>Del</button>
+                    {e.status === 'cancelled' ? (
+                      <span className="muted small">Cancelled</span>
+                    ) : (
+                      <>
+                        <button className="btn btn-sm" onClick={() => openEdit(e)}>Edit</button>{' '}
+                        <button className="btn btn-sm btn-danger" onClick={() => deleteExpense(e)}>Del</button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}

@@ -223,6 +223,33 @@ export default function Shifts() {
               <span>Cash refunds</span>
               <span>-{detail.cash_refunds.toFixed(2)}</span>
             </div>
+            {detail.breakdown.cash_collected_in > 0 && (
+              <div className="summary-row">
+                <span>Cash in</span>
+                <span>+{detail.breakdown.cash_collected_in.toFixed(2)}</span>
+              </div>
+            )}
+            {detail.breakdown.supplier_cash_paid > 0 && (
+              <div className="summary-row">
+                <span>Supplier payments (cash)</span>
+                <span>-{detail.breakdown.supplier_cash_paid.toFixed(2)}</span>
+              </div>
+            )}
+            {detail.breakdown.amendment_cash !== 0 && (
+              <div className="summary-row">
+                <span>Bill amendments (cash)</span>
+                <span>
+                  {detail.breakdown.amendment_cash >= 0 ? '+' : '-'}
+                  {Math.abs(detail.breakdown.amendment_cash).toFixed(2)}
+                </span>
+              </div>
+            )}
+            {detail.cash_expenses > 0 && (
+              <div className="summary-row">
+                <span>Cash expenses</span>
+                <span>-{detail.cash_expenses.toFixed(2)}</span>
+              </div>
+            )}
             <div className="summary-row">
               <span>Expected cash</span>
               <span>{(detail.expected_cash ?? detail.expected_preview).toFixed(2)}</span>
@@ -275,6 +302,41 @@ export default function Shifts() {
                 </tbody>
               </table>
             </div>
+            {detail.expenses.length > 0 && (
+              <>
+                <h3 className="section-title" style={{ marginTop: 16 }}>Cash expenses</h3>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Time</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>User</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detail.expenses.map((expense) => (
+                        <tr key={expense.id}>
+                          <td>{expense.created_at ? formatDateTimeAdmin(expense.created_at) : '—'}</td>
+                          <td>{expense.title}</td>
+                          <td>{expense.category_name || '—'}</td>
+                          <td>{expense.username || '—'}</td>
+                          <td>{expense.amount.toFixed(2)}</td>
+                          <td>
+                            <span className={`badge ${expense.status === 'active' ? 'badge-ok' : 'badge-warn'}`}>
+                              {expense.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
             <div className="modal-actions">
               <button className="btn" onClick={() => setDetail(null)}>
                 Close

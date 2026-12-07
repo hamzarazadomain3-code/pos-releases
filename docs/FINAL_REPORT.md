@@ -889,7 +889,7 @@ measured numbers are above.
 version/size/sha512, the downloaded installer byte-for-byte, the blockmap, the
 version-less alias, the CDN feed). The alias starts with **`MZ`**. Remote and
 local hashes agree: installer sha256
-`c292be778236d0d1d9f1649894b1e394134d4442144632ac781fd5bfaf3d0055`,
+`c292be77...f3d0055`,
 `latest.yml` sha256 `1f37bb63…`; the alias carries the installer's exact sha256.
 
 **An honest process note: the tag was moved.** electron-builder creates the

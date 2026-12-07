@@ -5345,6 +5345,33 @@ const handleUnitChange = (newLevel: number) => {
               <span>Cash refunds</span>
               <span>-{closeShiftModal.cash_refunds.toFixed(2)}</span>
             </div>
+            {closeShiftModal.breakdown.cash_collected_in > 0 && (
+              <div className="summary-row">
+                <span>Cash in</span>
+                <span>+{closeShiftModal.breakdown.cash_collected_in.toFixed(2)}</span>
+              </div>
+            )}
+            {closeShiftModal.breakdown.supplier_cash_paid > 0 && (
+              <div className="summary-row">
+                <span>Supplier payments (cash)</span>
+                <span>-{closeShiftModal.breakdown.supplier_cash_paid.toFixed(2)}</span>
+              </div>
+            )}
+            {closeShiftModal.breakdown.amendment_cash !== 0 && (
+              <div className="summary-row">
+                <span>Bill amendments (cash)</span>
+                <span>
+                  {closeShiftModal.breakdown.amendment_cash >= 0 ? '+' : '-'}
+                  {Math.abs(closeShiftModal.breakdown.amendment_cash).toFixed(2)}
+                </span>
+              </div>
+            )}
+            {closeShiftModal.cash_expenses > 0 && (
+              <div className="summary-row">
+                <span>Cash expenses</span>
+                <span>-{closeShiftModal.cash_expenses.toFixed(2)}</span>
+              </div>
+            )}
             <div className="summary-row total">
               <span>Expected cash</span>
               <span>{closeShiftModal.expected_preview.toFixed(2)}</span>

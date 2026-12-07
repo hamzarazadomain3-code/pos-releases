@@ -1,6 +1,7 @@
 import { getDb } from '../db';
 import { getSessionUserId } from './auth';
 import { logActivity } from './activity';
+import { expectedDrawerCash } from '../../shared/cashDrawer';
 
 export interface CashDrawerSession {
   id: number;
@@ -44,6 +45,10 @@ export interface CashDrawerBreakdown {
    * back from a supplier.
    */
   cash_collected_in: number;
+  /** Cash expenses paid out of this drawer/shift. */
+  cash_expenses: number;
+  /** Number of active cash expenses linked to this shift. */
+  expense_count: number;
   total_bills: number;
   average_bill: number;
 }
@@ -94,7 +99,7 @@ export function closeDrawer(shiftId: number, closingCash: number, notes?: string
   }
 
   const breakdown = getBreakdown(shiftId);
-  const expected = session.opening_cash + breakdown.cash_sales - breakdown.refunds;
+  const expected = expectedDrawerCash(session.opening_cash, breakdown);
   const variance = closingCash - expected;
 
   const closingTime = new Date().toISOString();
@@ -243,6 +248,16 @@ export function getBreakdown(shiftId: number): CashDrawerBreakdown {
     )
     .get(shiftId) as { t: number };
 
+  // Cash expenses paid out of this shift. Only expenses explicitly linked to
+  // the shift count; the general Expenses page rows stay out of the drawer.
+  const cashExpenses = db
+    .prepare(
+      `SELECT COALESCE(SUM(amount), 0) AS t, COUNT(*) AS c
+       FROM expenses
+       WHERE shift_id = ? AND status = 'active'`
+    )
+    .get(shiftId) as { t: number; c: number };
+
   return {
     cash_sales: Number(cashSales?.t ?? 0),
     card_sales: Number(cardSales?.t ?? 0),
@@ -254,6 +269,8 @@ export function getBreakdown(shiftId: number): CashDrawerBreakdown {
     amendment_cash: Number(amendmentCash?.t ?? 0),
     supplier_cash_paid: Math.abs(Number(supplierCash?.t ?? 0)),
     cash_collected_in: Number(cashCollectedIn?.t ?? 0),
+    cash_expenses: Number(cashExpenses?.t ?? 0),
+    expense_count: Number(cashExpenses?.c ?? 0),
     total_bills: Number(totalBills?.t ?? 0),
     average_bill: totalBills?.t > 0 ? Number(totalSales?.t ?? 0) / Number(totalBills.t) : 0,
   };

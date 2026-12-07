@@ -2,7 +2,10 @@ import { getDb } from '../db';
 import { can, getSessionUserId } from './auth';
 import { logActivity } from './activity';
 import { markShiftClose, markShiftOpen } from './hr';
-import type { ShiftRow } from '../../shared/types';
+import { getBreakdown, type CashDrawerBreakdown } from './cashDrawer';
+import { listExpenses } from './expenses';
+import { expectedDrawerCash } from '../../shared/cashDrawer';
+import type { ShiftDetail, ShiftRow } from '../../shared/types';
 
 function mapShift(r: any): ShiftRow {
   return {
@@ -74,17 +77,15 @@ function closeOpenDrawerForShift(
   closingCash: number,
   uid: number,
   notes: string | null,
-  cashSales: number,
-  cashRefunds: number
+  expected: number
 ): void {
   const db = getDb();
   const drawer = db
     .prepare(
-      'SELECT id, opening_cash FROM cash_drawer_sessions WHERE shift_id = ? AND closing_time IS NULL ORDER BY id DESC LIMIT 1'
+      'SELECT id FROM cash_drawer_sessions WHERE shift_id = ? AND closing_time IS NULL ORDER BY id DESC LIMIT 1'
     )
-    .get(shiftId) as { id: number; opening_cash: number } | undefined;
+    .get(shiftId) as { id: number } | undefined;
   if (!drawer) return;
-  const expected = Number(drawer.opening_cash || 0) + cashSales - cashRefunds;
   const variance = closingCash - expected;
   db.prepare(
     `UPDATE cash_drawer_sessions
@@ -112,117 +113,32 @@ export function currentShift(): ShiftRow | null {
   return shift ? mapShift(shift) : null;
 }
 
-/**
- * The cash an amendment moved INTO this shift.
- *
- * An amendment never rewrites the original payment rows of a bill that belongs
- * to a closed shift — the money it moved is carried here instead, so the
- * drawer's expected cash, the shift summary and the reports all agree.
- */
-function shiftAmendmentCash(shiftId: number): number {
-  const db = getDb();
-  try {
-    const row = db
-      .prepare('SELECT COALESCE(SUM(cash_effect), 0) AS t FROM sale_amendments WHERE shift_id = ?')
-      .get(shiftId) as { t: number };
-    const total = Number(row?.t ?? 0);
-    return Number.isFinite(total) ? total : 0;
-  } catch {
-    return 0;
-  }
-}
-
-/**
- * The cash paid to a SUPPLIER from this shift.
- *
- * A purchase order's "paid now" amount in CASH leaves the drawer, so the
- * expected cash must come down by it. The ledger row carries the shift it was
- * paid from (`supplier_transactions.shift_id`) and the amount is stored
- * NEGATIVE (a payment), so the effect is its absolute value.
- */
-function shiftSupplierCash(shiftId: number): number {
-  const db = getDb();
-  try {
-    const row = db
-      .prepare(
-        `SELECT COALESCE(SUM(amount), 0) AS t FROM supplier_transactions
-         WHERE shift_id = ? AND type LIKE 'payment:cash%'`
-      )
-      .get(shiftId) as { t: number };
-    return Math.abs(Number(row?.t ?? 0));
-  } catch {
-    return 0;
-  }
-}
-
-export function shiftTotals(shiftId: number): { cash_sales: number; cash_refunds: number; expected: number } {
+export function shiftTotals(shiftId: number): {
+  cash_sales: number;
+  cash_refunds: number;
+  cash_expenses: number;
+  expected: number;
+  breakdown: CashDrawerBreakdown;
+} {
   const db = getDb();
   const shift = db.prepare('SELECT * FROM shifts WHERE id = ?').get(shiftId) as
     | { start_cash: number }
     | undefined;
   if (!shift) throw new Error('Shift not found');
-  const cashSales = db
-    .prepare(
-      `SELECT COALESCE(SUM(p.amount), 0) AS t FROM payments p
-       JOIN sales s ON s.id = p.sale_id
-       WHERE s.shift_id = ? AND s.status = 'completed' AND LOWER(p.mode) = 'cash'`
-    )
-    .get(shiftId) as { t: number };
-  const cashRefunds = db
-    .prepare(
-      `SELECT COALESCE(SUM(r.refund_amount), 0) AS t FROM returns r
-       JOIN sales s ON s.id = r.sale_id
-       WHERE s.shift_id = ? AND r.refund_mode = 'cash'`
-    )
-    .get(shiftId) as { t: number };
-  const plainCashRefunds = db
-    .prepare(
-      `SELECT COALESCE(SUM(amount), 0) AS t FROM cash_refunds WHERE shift_id = ?`
-    )
-    .get(shiftId) as { t: number };
-  const cashSalesN = Number(cashSales?.t ?? 0);
-  const cashRefundsN = Number(cashRefunds?.t ?? 0) + Number(plainCashRefunds?.t ?? 0);
-  const amendmentCash = shiftAmendmentCash(shiftId);
-  const supplierCash = shiftSupplierCash(shiftId);
-  // The money that came IN to the shop during this shift:
-  //   - a bulk collection from the customers (`ref_type = 'payment_in'`),
-  //   - a refund the shop received back from a supplier
-  //     (`ref_type = 'purchase_return'`).
-  // The money that went OUT (a cash payment to a supplier) is already counted
-  // by `shiftSupplierCash` above, so it is NOT added again here.
-  const cashCollectedIn = shiftCashCollectedIn(shiftId);
-  return {
-    cash_sales: cashSalesN,
-    cash_refunds: cashRefundsN,
-    expected: shift.start_cash + cashSalesN - cashRefundsN + amendmentCash - supplierCash + cashCollectedIn,
-  };
-}
 
-/**
- * The CASH that came INTO the shop during this shift.
- *
- * Phase 6, M6.C — a bulk collection round (the collector brings the money
- * back) and a supplier's refund both join the drawer. The rows live in the ONE
- * payments table with their `ref_type` and the shift they belong to.
- *
- * A table order's payment (Phase J) joins too: the guest paid at the table,
- * so the money is in the till's drawer.
- */
-function shiftCashCollectedIn(shiftId: number): number {
-  const db = getDb();
-  try {
-    const row = db
-      .prepare(
-        `SELECT COALESCE(SUM(amount), 0) AS t FROM payments
-          WHERE shift_id = ? AND LOWER(mode) = 'cash'
-            AND ref_type IN ('payment_in', 'purchase_return', 'restaurant_order')`
-      )
-      .get(shiftId) as { t: number };
-    const total = Number(row?.t ?? 0);
-    return Number.isFinite(total) ? total : 0;
-  } catch {
-    return 0;
-  }
+  // ONE source for every cash line: the same breakdown the drawer shows, the
+  // dashboard reads and the printed summary prints. It already contains the
+  // amendment, supplier-payment and cash-collection lines plus the new cash
+  // expenses.
+  const breakdown = getBreakdown(shiftId);
+  const expected = expectedDrawerCash(shift.start_cash, breakdown);
+  return {
+    cash_sales: breakdown.cash_sales,
+    cash_refunds: breakdown.refunds,
+    cash_expenses: breakdown.cash_expenses,
+    expected,
+    breakdown,
+  };
 }
 
 export function closeShift(id: number, countedCash: number, notes?: string): ShiftRow {
@@ -240,13 +156,13 @@ export function closeShift(id: number, countedCash: number, notes?: string): Shi
     throw new Error('You can only close your own shift');
   }
   const closedAt = new Date().toISOString();
-  const { expected, cash_sales, cash_refunds } = shiftTotals(id);
+  const { expected } = shiftTotals(id);
   const variance = countedCash - expected;
   db.prepare(
     `UPDATE shifts SET closed_at = ?, end_cash = ?, expected_cash = ?, variance = ?, forced = 0, notes = ?
      WHERE id = ?`
   ).run(closedAt, countedCash, expected, variance, notes?.trim() || null, id);
-  closeOpenDrawerForShift(id, countedCash, uid, notes?.trim() || null, cash_sales, cash_refunds);
+  closeOpenDrawerForShift(id, countedCash, uid, notes?.trim() || null, expected);
   logActivity('shift_closed', 'shift', id, `counted=${countedCash} expected=${expected} variance=${variance}`, uid);
   // The shift belongs to `shift.user_id`; a manager may be the one closing it.
   markShiftClose(shift.user_id, id);
@@ -268,14 +184,14 @@ export function forceCloseShift(id: number, countedCash?: number, notes?: string
   if (!shift) throw new Error('Shift not found');
   if (shift.closed_at) throw new Error('This shift is already closed');
   const closedAt = new Date().toISOString();
-  const { expected, cash_sales, cash_refunds } = shiftTotals(id);
+  const { expected } = shiftTotals(id);
   const counted = countedCash ?? expected;
   const variance = counted - expected;
   db.prepare(
     `UPDATE shifts SET closed_at = ?, end_cash = ?, expected_cash = ?, variance = ?, forced = 1, notes = ?
      WHERE id = ?`
   ).run(closedAt, counted, expected, variance, reason, id);
-  closeOpenDrawerForShift(id, counted, uid, reason, cash_sales, cash_refunds);
+  closeOpenDrawerForShift(id, counted, uid, reason, expected);
   logActivity(
     'shift_force_closed',
     'shift',
@@ -303,20 +219,27 @@ export function listShifts(): ShiftRow[] {
   ).map(mapShift);
 }
 
-export function getShift(
-  id: number
-): ShiftRow & { sales: any[]; cash_sales: number; cash_refunds: number; expected_preview: number } {
+export function getShift(id: number): ShiftDetail {
   if (!can('manager')) throw new Error('Only the owner or manager can view shift details');
   const db = getDb();
   const shift = db
     .prepare(`SELECT s.*, u.username FROM shifts s JOIN users u ON u.id = s.user_id WHERE s.id = ?`)
     .get(id) as unknown as Record<string, any> | undefined;
   if (!shift) throw new Error('Shift not found');
-  const { cash_sales, cash_refunds, expected } = shiftTotals(id);
+  const totals = shiftTotals(id);
   const sales = db
     .prepare(
       `SELECT id, invoice_no, total_amount, status, created_at FROM sales WHERE shift_id = ? ORDER BY id`
     )
     .all(id) as unknown as any[];
-  return { ...mapShift(shift), sales, cash_sales, cash_refunds, expected_preview: expected };
+  return {
+    ...mapShift(shift),
+    sales,
+    cash_sales: totals.cash_sales,
+    cash_refunds: totals.cash_refunds,
+    cash_expenses: totals.cash_expenses,
+    expenses: listExpenses({ shift_id: id }),
+    expected_preview: totals.expected,
+    breakdown: totals.breakdown,
+  };
 }

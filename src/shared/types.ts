@@ -1102,6 +1102,7 @@ export interface DashboardCashDrawer {
   opening: number;
   cashSales: number;
   refunds: number;
+  cashExpenses: number;
   expected: number;
   variance: number | null;
   isOpen: boolean;
@@ -2032,7 +2033,10 @@ export interface ShiftDetail extends ShiftRow {
   sales: { id: number; invoice_no: string; total_amount: number; status: string; created_at: string }[];
   cash_sales: number;
   cash_refunds: number;
+  cash_expenses: number;
+  expenses: ExpenseRow[];
   expected_preview: number;
+  breakdown: CashDrawerBreakdown;
 }
 
 // ── Phase F — HR-Lite (staff, attendance, salary) ──────────────────────────
@@ -2565,7 +2569,7 @@ export interface PosBridge {
     printZReport: () => Promise<PrintResult>;
     previewXReport: (shiftId?: number) => Promise<string | null>;
     previewZReport: () => Promise<string | null>;
-    printDrawerSummary: (data: { opening_cash: number; closing_cash: number; cash_sales: number; card_sales: number; udhaar_sales: number; other_payments: number; cash_refunds: number; cash_in: number; cash_out: number; expected_cash: number; actual_cash: number; variance: number; opened_at: string; closed_at: string; cashier: string; notes?: string }) => Promise<PrintResult>;
+    printDrawerSummary: (data: { opening_cash: number; closing_cash: number; cash_sales: number; card_sales: number; udhaar_sales: number; other_payments: number; cash_refunds: number; cash_in: number; cash_out: number; cash_expenses: number; expected_cash: number; actual_cash: number; variance: number; opened_at: string; closed_at: string; cashier: string; notes?: string }) => Promise<PrintResult>;
     getPrinters: () => Promise<PrinterInfo[]>;
     getPrinterSettings: () => Promise<PrinterSettingsSnapshot>;
     setPrinter: (slot: string, printer: string) => Promise<{ ok: boolean; message: string }>;
@@ -3181,11 +3185,12 @@ export interface PosBridge {
     createCategory: (input: any) => Promise<{ ok: boolean; id?: number; message?: string }>;
     updateCategory: (id: number, input: any) => Promise<{ ok: boolean; message?: string }>;
     deleteCategory: (id: number) => Promise<{ ok: boolean; message?: string }>;
-    list: (filters?: { category_id?: number; user_id?: number; from?: string; to?: string; status?: string }) => Promise<ExpenseRow[]>;
+    list: (filters?: { category_id?: number; user_id?: number; shift_id?: number; from?: string; to?: string; status?: string }) => Promise<ExpenseRow[]>;
     create: (input: any) => Promise<{ ok: boolean; id?: number; message?: string }>;
     get: (id: number) => Promise<ExpenseRow | null>;
     update: (id: number, input: any) => Promise<{ ok: boolean; message?: string }>;
     delete: (id: number) => Promise<{ ok: boolean; message?: string }>;
+    void: (id: number, reason?: string) => Promise<{ ok: boolean; message?: string }>;
     summary: (from?: string, to?: string) => Promise<{ total: number; byCategory: Array<{ category: string; total: number; count: number }>; byStatus: Array<{ status: string; total: number; count: number }> }>;
   };
   customReports: {
@@ -3395,6 +3400,10 @@ export interface CashDrawerBreakdown {
   supplier_cash_paid: number;
   /** Cash that came INTO the drawer (a bulk collection round, a supplier refund). */
   cash_collected_in: number;
+  /** Cash expenses paid out of this drawer/shift. */
+  cash_expenses: number;
+  /** Number of active cash expenses linked to this shift. */
+  expense_count: number;
   total_bills: number;
   average_bill: number;
 }
@@ -3754,6 +3763,8 @@ export interface ExpenseRow {
   category_color?: string;
   user_id: number;
   username?: string;
+  /** The shift this expense was paid from, when it is a cash-drawer expense. */
+  shift_id: number | null;
   title: string;
   description: string | null;
   amount: number;

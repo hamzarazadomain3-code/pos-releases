@@ -496,6 +496,7 @@ export function buildDrawerSummaryHtml(data: {
   cash_refunds: number;
   cash_in: number;
   cash_out: number;
+  cash_expenses: number;
   expected_cash: number;
   actual_cash: number;
   variance: number;
@@ -547,6 +548,7 @@ td.r { text-align: right; }
   ${data.cash_refunds > 0 ? `<tr><td>Cash refunds</td><td class="r">-${fmt(data.cash_refunds)}</td></tr>` : ''}
   ${data.cash_in > 0 ? `<tr><td>Cash in</td><td class="r">+${fmt(data.cash_in)}</td></tr>` : ''}
   ${data.cash_out > 0 ? `<tr><td>Cash out</td><td class="r">-${fmt(data.cash_out)}</td></tr>` : ''}
+  ${data.cash_expenses > 0 ? `<tr><td>Cash expenses</td><td class="r">-${fmt(data.cash_expenses)}</td></tr>` : ''}
 </table>
 <div class="line"></div>
 <table class="totals">

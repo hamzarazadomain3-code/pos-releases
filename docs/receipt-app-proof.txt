@@ -1,0 +1,6 @@
+REAL receipt preview capture
+date: 2026-11-30T01:50:16.875Z
+sale: 1 INV-20261130-0001
+build: 2.34.1
+thermal80: window 720x1305, stddev 74.1, dark 11.3%, file 90218 bytes, marker=absent
+thermal58: window 720x1425, stddev 67.1, dark 9.5%, file 77025 bytes, marker=absent

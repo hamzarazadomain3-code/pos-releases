@@ -1795,11 +1795,12 @@ export function registerIpcHandlers(): void {
   handle('expenses:createCategory', (_e, input) => expensesService.createCategory(input));
   handle('expenses:updateCategory', (_e, id: number, input) => expensesService.updateCategory(id, input));
   handle('expenses:deleteCategory', (_e, id: number) => expensesService.deleteCategory(id));
-  handle('expenses:list', (_e, filters?: { category_id?: number; user_id?: number; from?: string; to?: string; status?: string }) => expensesService.listExpenses(filters || {}));
+  handle('expenses:list', (_e, filters?: { category_id?: number; user_id?: number; shift_id?: number; from?: string; to?: string; status?: string }) => expensesService.listExpenses(filters || {}));
   handle('expenses:create', (_e, input) => expensesService.createExpense(input));
   handle('expenses:get', (_e, id: number) => expensesService.getExpense(id));
   handle('expenses:update', (_e, id: number, input) => expensesService.updateExpense(id, input));
   handle('expenses:delete', (_e, id: number) => expensesService.deleteExpense(id));
+  handle('expenses:void', (_e, id: number, reason?: string) => expensesService.voidExpense(id, reason));
   handle('expenses:summary', (_e, from?: string, to?: string) => expensesService.getExpenseSummary(from, to));
 
   // ── Custom Reports ──

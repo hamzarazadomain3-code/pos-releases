@@ -237,7 +237,7 @@ const bridge: PosBridge = {
     previewXReport: (shiftId?: number) => ipcRenderer.invoke('printing:previewXReport', shiftId),
     previewZReport: () => ipcRenderer.invoke('printing:previewZReport'),
     printInvoice: (saleId: number) => ipcRenderer.invoke('printing:printInvoice', saleId),
-    printDrawerSummary: (data: { opening_cash: number; closing_cash: number; cash_sales: number; card_sales: number; udhaar_sales: number; other_payments: number; cash_refunds: number; cash_in: number; cash_out: number; expected_cash: number; actual_cash: number; variance: number; opened_at: string; closed_at: string; cashier: string; notes?: string }) => ipcRenderer.invoke('printing:printDrawerSummary', data),
+    printDrawerSummary: (data: { opening_cash: number; closing_cash: number; cash_sales: number; card_sales: number; udhaar_sales: number; other_payments: number; cash_refunds: number; cash_in: number; cash_out: number; cash_expenses: number; expected_cash: number; actual_cash: number; variance: number; opened_at: string; closed_at: string; cashier: string; notes?: string }) => ipcRenderer.invoke('printing:printDrawerSummary', data),
     // ── Printer selection ──
     getPrinters: () => ipcRenderer.invoke('printing:getPrinters'),
     getPrinterSettings: () => ipcRenderer.invoke('printing:getPrinterSettings'),
@@ -815,11 +815,12 @@ const bridge: PosBridge = {
     createCategory: (input: any) => ipcRenderer.invoke('expenses:createCategory', input),
     updateCategory: (id: number, input: any) => ipcRenderer.invoke('expenses:updateCategory', id, input),
     deleteCategory: (id: number) => ipcRenderer.invoke('expenses:deleteCategory', id),
-    list: (filters?: { category_id?: number; user_id?: number; from?: string; to?: string; status?: string }) => ipcRenderer.invoke('expenses:list', filters),
+    list: (filters?: { category_id?: number; user_id?: number; shift_id?: number; from?: string; to?: string; status?: string }) => ipcRenderer.invoke('expenses:list', filters),
     create: (input: any) => ipcRenderer.invoke('expenses:create', input),
     get: (id: number) => ipcRenderer.invoke('expenses:get', id),
     update: (id: number, input: any) => ipcRenderer.invoke('expenses:update', id, input),
     delete: (id: number) => ipcRenderer.invoke('expenses:delete', id),
+    void: (id: number, reason?: string) => ipcRenderer.invoke('expenses:void', id, reason),
     summary: (from?: string, to?: string) => ipcRenderer.invoke('expenses:summary', from, to),
   },
   customReports: {
