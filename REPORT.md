@@ -3820,6 +3820,47 @@ against the final code, each on its own saved file:
   on an older version gets v2.32.0 through the app's own updater; a fresh
   install uses the installer above.
 
+# Client guide run (2026-12-08, branch `feature/client-guide`)
+
+This section tracks the strict-run build of the client guide package for
+**Rokar POS v2.36.4**. Live status is in `PROGRESS.md`; this section records the
+evidence and the owner-facing notes.
+
+## STEP 0 — routes, menu, shortcuts, i18n, web build, site source
+
+Full recon with file:line is in `docs/guide/STEP0_FINDINGS.md`. The short form:
+
+- Sidebar/routes: `src/shared/sidebarMenu.ts:54-114`, guard `:205-217`,
+  landing page `:231-289`. Feature-gated pages: `transfers`, `branches`
+  (`multi_branch`), `restaurant` (`restaurant`).
+- Shortcuts: `src/shared/shortcuts.ts:75-120` (registry), `:127-129`
+  (defaults), `:156-177` (resolution). The guide uses action ids, never keys.
+- i18n: `src/renderer/src/i18n/en.json:380-456` (navigation / sidebar /
+  buttons); many screens still carry English literals that are recorded with
+  their page source.
+- F1 help: `src/renderer/src/components/KeyboardHelp.tsx:34-120`; provider
+  `src/renderer/src/keyboard/KeyboardProvider.tsx:37-216`. The app menu
+  (`src/main/appMenu.ts:45-65`) has **no Help menu** yet — Item 6 adds one.
+- Capture/seed patterns reused: `scripts/seed_demo.js:147-323`,
+  `scripts/capture_screens.js` (anti-throttle `:499`, ready probes `:130`,
+  painted-frame check `:357`, capture retry `:406`).
+- Web build: `cloud/web-dist/app/`; it needs a Worker-backed session, so a
+  signed-in web Billing screenshot is recorded as NOT CAPTURED unless a safe
+  local session is possible. The phone-width layout shot uses the real desktop
+  renderer at 390×844.
+- Rokar website: source exists **outside this repository** at
+  `E:\antigravty\rokar-site` (Vite/React site; `src/App.tsx`,
+  `src/components/Navbar.tsx`, `src/components/Download.tsx`,
+  `src/content.json`). Because the source is not in this repo, Item 7 produces
+  the downloadable package + ready-to-paste snippet + README and is reported
+  **PARTIAL**; the sibling repo is not modified.
+- Privacy: fresh temp DB only, shop **Demo General Store**, fake phones
+  (`0300-0000000`), no real names/prices/secrets. The guide scan checks captured
+  DOM text and PDF-extracted text for the repo's identity literals, secret
+  *values* (password/SMTP/API-key/licence-key shaped), and real shop data.
+  Bare UI labels quoted by the guide (e.g. "Forgot password?", "SMTP host")
+  are allowed; any actual value is a failure.
+
 
 
 
