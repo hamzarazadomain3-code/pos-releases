@@ -19,12 +19,27 @@ import {
   classifyRpcResponse,
   rpcErrorStatus,
   rpcFailureMessage,
+  startRpcKeepAlive,
   withRpcRetry,
 } from '../../src/shared/rpcRetry';
 
 const LITE_SESSION_KEY = 'rokar_web_session'; // shared with the lite dashboard SPA at "/"
 const RENDERER_SESSION_KEY = 'pos_session'; // read by src/renderer/src/App.tsx
 const SHOP_KEY = 'rokar_web_shop';
+
+// The QUIC keep-alive.
+//
+// The edge ALWAYS advertises HTTP/3 for this origin and it overwrites any
+// `alt-svc` a Worker sends (verified live), so the browser uses QUIC whether we
+// like it or not. A QUIC session that has been idle for ~60-70 s is dead
+// without the browser knowing, and the next POST on it dies with
+// net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT (Chrome never
+// replays a POST). The app polls /api/rpc every 60 s — right at that edge.
+//
+// A tiny GET every 15 s keeps the session alive, so no call ever lands on a
+// dead connection. The ping is a static file served by the edge, so it costs no
+// Worker request and no Durable Object work. See src/shared/rpcRetry.ts.
+startRpcKeepAlive();
 
 // Injected at bundle time from the desktop package.json (see web/vite.config.mjs).
 declare const __APP_VERSION__: string;

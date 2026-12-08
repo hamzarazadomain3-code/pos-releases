@@ -36,6 +36,135 @@
 /** The header that carries the idempotency id. Mirrored by the Worker + the DO. */
 export const RPC_REQUEST_ID_HEADER = 'x-rokar-rpc-id';
 
+// ---------------------------------------------------------------------------
+// The keep-alive — why the connection must never go idle
+// ---------------------------------------------------------------------------
+//
+// The edge on `workers.dev` ALWAYS advertises HTTP/3 (`alt-svc: h3=":443"`) and
+// it OVERWRITES a Worker's own `alt-svc` header (verified live: a Worker that
+// answered `alt-svc: clear` still shipped `alt-svc: h3=":443"; ma=86400`), so
+// the browser will always try QUIC for this origin. Measured on the live
+// worker: a connection that has been idle for ~60-70 s is dead without the
+// browser knowing, and the next POST on it fails with
+// `net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT` (Chrome does not
+// replay a POST).
+//
+// The app polls `/api/rpc` every 60 s — right at that edge — which is why one
+// poll per minute died and the retry had to carry the call. The real fix is to
+// stop the connection from EVER going idle: a tiny GET every 15 s keeps the
+// QUIC session fresh, so the POST never lands on a dead connection. Measured
+// live: after 90 s of pinging the POST answered in 46 ms.
+//
+// The ping is a STATIC FILE served by the edge, not a Worker route: it costs
+// no Worker request, no Durable Object work and no account quota.
+
+/** The static file the keep-alive pings. Served by the edge (no Worker). */
+export const RPC_KEEPALIVE_PATH = '/app/ping.txt';
+
+/**
+ * How often the transport pings the origin. The measured idle timeout that
+ * killed the calls was ~60-70 s, so the ping must stay well under it — 15 s
+ * leaves a 4x margin even on a network with a shorter timeout.
+ */
+export const RPC_KEEPALIVE_INTERVAL_MS = 15000;
+
+/**
+ * How long the keep-alive waits after a FAILED ping. A dead QUIC session is
+ * NOT discarded by the browser on the first failure (measured: the next
+ * attempt failed too), so pinging every 15 s into a dead connection would
+ * print one red line every 15 s. The ping therefore backs off.
+ */
+export const RPC_KEEPALIVE_BACKOFF_MAX = 4;
+
+let lastRpcActivityAt = 0;
+
+/** Remember that the origin was just used (a call succeeded, or a ping landed). */
+export function markRpcActivity(at: number = Date.now()): void {
+  lastRpcActivityAt = at;
+}
+
+/** How long the origin has been idle, in ms (0 when it was never used). */
+export function rpcIdleMs(now: number = Date.now()): number {
+  if (!lastRpcActivityAt) return Number.POSITIVE_INFINITY;
+  return Math.max(0, now - lastRpcActivityAt);
+}
+
+export interface RpcKeepAliveOptions {
+  /** How often to ping. Defaults to `RPC_KEEPALIVE_INTERVAL_MS`. */
+  intervalMs?: number;
+  /** The URL to ping. Defaults to `RPC_KEEPALIVE_PATH`. */
+  path?: string;
+  /** Injectable fetch (the tests). */
+  fetchImpl?: (url: string, init?: RequestInit) => Promise<unknown>;
+  /** Injectable timer (the tests). */
+  setTimeoutImpl?: (fn: () => void, ms: number) => unknown;
+  /** Injectable timer cancel (the tests). */
+  clearTimeoutImpl?: (handle: unknown) => void;
+}
+
+/**
+ * Keep the origin's connection alive so no `/api/rpc` call ever lands on a
+ * dead QUIC session.
+ *
+ * The ping is fire-and-forget: it never throws and never surfaces anything to
+ * the user — the app's own retry policy is what handles a call. A failed ping
+ * means the connection is gone (a Wi-Fi change, a sleeping laptop); the ping
+ * then backs off instead of printing a red line every 15 s.
+ *
+ * Returns a function that stops the keep-alive.
+ */
+export function startRpcKeepAlive(options: RpcKeepAliveOptions = {}): () => void {
+  const intervalMs = Math.max(1000, options.intervalMs ?? RPC_KEEPALIVE_INTERVAL_MS);
+  const path = options.path ?? RPC_KEEPALIVE_PATH;
+  const doFetch =
+    options.fetchImpl ??
+    ((url: string) => fetch(url, { method: 'GET', cache: 'no-store' }));
+  const setTimer =
+    options.setTimeoutImpl ?? ((fn: () => void, ms: number) => globalThis.setTimeout(fn, ms));
+  const clearTimer =
+    options.clearTimeoutImpl ?? ((handle: unknown) => globalThis.clearTimeout(handle as number));
+
+  let stopped = false;
+  let failures = 0;
+  let handle: unknown = null;
+
+  const schedule = (): void => {
+    if (stopped) return;
+    // The FIRST failure already doubles the wait: a dead QUIC session is not
+    // discarded by the browser on the first failure, so pinging again after
+    // 15 s would very likely fail again (and print another red line).
+    const wait =
+      failures > 0 ? intervalMs * Math.min(RPC_KEEPALIVE_BACKOFF_MAX, failures + 1) : intervalMs;
+    handle = setTimer(() => {
+      void tick();
+    }, wait);
+  };
+
+  const tick = async (): Promise<void> => {
+    if (stopped) return;
+    // The origin was used a moment ago — the connection is fresh, nothing to do.
+    if (rpcIdleMs() < intervalMs) {
+      schedule();
+      return;
+    }
+    try {
+      await doFetch(path);
+      markRpcActivity();
+      failures = 0;
+    } catch {
+      // The connection is gone. Back off; the app's retry policy rebuilds it.
+      failures += 1;
+    }
+    schedule();
+  };
+
+  schedule();
+  return () => {
+    stopped = true;
+    if (handle !== null) clearTimer(handle);
+  };
+}
+
 /**
  * The wait BEFORE each attempt, in ms. Index 0 is the first attempt (no wait).
  * Three attempts: now, +0.4 s, +1.2 s — long enough for Chrome to drop the
@@ -179,7 +308,11 @@ export async function withRpcRetry<T>(
     const wait = delays[Math.min(i, delays.length - 1)] ?? 0;
     if (wait > 0) await sleep(wait + jitter());
     try {
-      return await attempt(requestId);
+      const result = await attempt(requestId);
+      // The origin answered, so the connection is fresh — the keep-alive does
+      // not need to ping while the app is busy.
+      markRpcActivity();
+      return result;
     } catch (error) {
       lastError = error;
       if (!isRetryableRpcError(error)) throw error;

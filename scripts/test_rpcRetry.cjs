@@ -43,12 +43,18 @@ function section(title) {
 const {
   RPC_REQUEST_ID_HEADER,
   RPC_RETRY_DELAYS_MS,
+  RPC_KEEPALIVE_PATH,
+  RPC_KEEPALIVE_INTERVAL_MS,
+  RPC_KEEPALIVE_BACKOFF_MAX,
   RpcTransportError,
   classifyRpcResponse,
   isRetryableRpcError,
+  markRpcActivity,
   newRpcRequestId,
   rpcErrorStatus,
   rpcFailureMessage,
+  rpcIdleMs,
+  startRpcKeepAlive,
   withRpcRetry,
 } = require(path.join(PROJECT_ROOT, 'dist', 'shared', 'rpcRetry.js'));
 
@@ -242,6 +248,109 @@ async function main() {
     check('the id is a non-empty string', typeof a === 'string' && a.length > 8, a);
     check('two ids differ', a !== b, `${a} / ${b}`);
     check('the header name is the one the server reads', RPC_REQUEST_ID_HEADER === 'x-rokar-rpc-id', RPC_REQUEST_ID_HEADER);
+  }
+
+  // ── E. The keep-alive ────────────────────────────────────────────────────
+  //
+  // The edge ALWAYS advertises HTTP/3 for workers.dev and overwrites any
+  // `alt-svc` a Worker sends, so the browser uses QUIC. A QUIC session idle for
+  // ~60-70 s is dead without the browser knowing and the next POST on it dies
+  // with net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT. The ping
+  // keeps the session alive so no call ever lands on a dead connection.
+  section('E. The keep-alive');
+
+  {
+    check('the ping is a static file on the edge (no Worker request)', RPC_KEEPALIVE_PATH === '/app/ping.txt', RPC_KEEPALIVE_PATH);
+    check(
+      'the ping interval is well under the measured ~60-70 s idle timeout',
+      RPC_KEEPALIVE_INTERVAL_MS > 0 && RPC_KEEPALIVE_INTERVAL_MS <= 20000,
+      `${RPC_KEEPALIVE_INTERVAL_MS}ms`
+    );
+    check('a failed ping backs off instead of firing every 15 s', RPC_KEEPALIVE_BACKOFF_MAX >= 2, RPC_KEEPALIVE_BACKOFF_MAX);
+  }
+
+  {
+    // A fresh connection is NOT idle -> no ping needed.
+    markRpcActivity();
+    check('a just-used origin is not idle', rpcIdleMs() < 1000, `${rpcIdleMs()}ms`);
+  }
+
+  {
+    // The ping fires when the origin has been idle, and it stops on request.
+    const urls = [];
+    let ticks = [];
+    const stop = startRpcKeepAlive({
+      intervalMs: 1000,
+      path: '/app/ping.txt',
+      fetchImpl: async (url) => {
+        urls.push(url);
+        return { ok: true };
+      },
+      setTimeoutImpl: (fn, ms) => {
+        ticks.push(ms);
+        return ticks.length;
+      },
+      clearTimeoutImpl: () => {},
+    });
+    check('the keep-alive schedules a timer', ticks.length === 1, `ticks=${ticks.length}`);
+    check('the first wait is the interval', ticks[0] === 1000, `${ticks[0]}ms`);
+    stop();
+  }
+
+  {
+    // The origin has been quiet for a while -> the ping must go out.
+    markRpcActivity(Date.now() - 10 * 60 * 1000);
+    const urls = [];
+    let next = null;
+    const stop = startRpcKeepAlive({
+      intervalMs: 1000,
+      fetchImpl: async (url) => {
+        urls.push(url);
+        return { ok: true };
+      },
+      setTimeoutImpl: (fn) => {
+        next = fn;
+        return 1;
+      },
+      clearTimeoutImpl: () => {},
+    });
+    await next();
+    check('an idle origin is pinged', urls.length === 1, `urls=${JSON.stringify(urls)}`);
+    check('the ping asks for the static file', urls[0] === '/app/ping.txt', urls[0]);
+    stop();
+  }
+
+  {
+    // A FAILED ping must back off: pinging a dead connection every second
+    // would print one red line every second.
+    markRpcActivity(Date.now() - 10 * 60 * 1000);
+    const waits = [];
+    let next = null;
+    const stop = startRpcKeepAlive({
+      intervalMs: 1000,
+      fetchImpl: async () => {
+        throw new Error('connection gone');
+      },
+      setTimeoutImpl: (fn, ms) => {
+        waits.push(ms);
+        next = fn;
+        return waits.length;
+      },
+      clearTimeoutImpl: () => {},
+    });
+    await next();
+    await next();
+    check('a failed ping waits longer than the interval', waits[1] > waits[0], `${waits[0]} -> ${waits[1]}`);
+    check('the back-off is capped', waits[1] <= 1000 * RPC_KEEPALIVE_BACKOFF_MAX, `${waits[1]}ms`);
+    stop();
+  }
+
+  {
+    // A successful call marks the origin as used, so the keep-alive stays
+    // quiet while the cashier is working.
+    markRpcActivity();
+    await withRpcRetry(async () => 'ok', { sleep: async () => {}, jitter: () => 0 });
+    check('a successful call keeps the origin fresh', rpcIdleMs() < 1000, `${rpcIdleMs()}ms`);
   }
 
   console.log(`\n${checks - failures}/${checks} checks passed`);

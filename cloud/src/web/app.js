@@ -55,6 +55,22 @@
   // sales).
   const RPC_REQUEST_ID_HEADER = 'x-rokar-rpc-id';
   const RPC_RETRY_DELAYS_MS = [0, 400, 1200];
+  // The keep-alive (mirrors src/shared/rpcRetry.ts).
+  //
+  // The edge ALWAYS advertises HTTP/3 for this origin and it overwrites any
+  // `alt-svc` a Worker sends, so the browser uses QUIC whether we like it or
+  // not. A QUIC session idle for ~60-70 s is dead without the browser knowing,
+  // and the next POST on it dies with
+  // net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT. A tiny GET every
+  // 15 s keeps the session alive, so no call ever lands on a dead connection.
+  // The ping is a static file served by the edge: no Worker request, no
+  // Durable Object work.
+  const RPC_KEEPALIVE_PATH = '/app/ping.txt';
+  const RPC_KEEPALIVE_INTERVAL_MS = 15000;
+  const RPC_KEEPALIVE_BACKOFF_MAX = 4;
+  let lastRpcActivityAt = 0;
+  const markRpcActivity = () => { lastRpcActivityAt = Date.now(); };
+  const rpcIdleMs = () => (lastRpcActivityAt ? Date.now() - lastRpcActivityAt : Infinity);
   const rpcRequestId = () =>
     globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function'
       ? globalThis.crypto.randomUUID()
@@ -77,6 +93,7 @@
         } else if (data === null && gateway) {
           lastError = new Error('The server is temporarily unreachable. Please try again.');
         } else {
+          markRpcActivity();
           return { status: res.status, data };
         }
       } catch (e) {
@@ -86,6 +103,31 @@
     }
     throw lastError || new Error('Could not reach the server. Check your internet connection and try again.');
   }
+
+  // The QUIC keep-alive. The ping is fire-and-forget: it never throws and
+  // never shows anything to the owner. A failed ping means the connection is
+  // gone, so the ping backs off instead of printing a red line every 15 s.
+  function startKeepAlive() {
+    let stopped = false;
+    let failures = 0;
+    const tick = async () => {
+      if (stopped) return;
+      const wait = failures > 0
+        ? RPC_KEEPALIVE_INTERVAL_MS * Math.min(RPC_KEEPALIVE_BACKOFF_MAX, failures + 1)
+        : RPC_KEEPALIVE_INTERVAL_MS;
+      if (rpcIdleMs() >= RPC_KEEPALIVE_INTERVAL_MS) {
+        try {
+          const res = await fetch(RPC_KEEPALIVE_PATH, { method: 'GET', cache: 'no-store' });
+          if (res && res.ok) { markRpcActivity(); failures = 0; } else { failures += 1; }
+        } catch {
+          failures += 1;
+        }
+      }
+      if (!stopped) setTimeout(tick, wait);
+    };
+    setTimeout(tick, RPC_KEEPALIVE_INTERVAL_MS);
+  }
+  startKeepAlive();
 
   async function api(pathname, { method = 'GET', body, token, retry = false } = {}) {
     const headers = {};
@@ -100,6 +142,7 @@
       const res = await fetch(pathname, options);
       let data = null;
       try { data = await res.json(); } catch { /* non-JSON body */ }
+      markRpcActivity();
       return { status: res.status, data };
     }
     // The id is generated ONCE and travels with every attempt.

@@ -1,7 +1,7 @@
 # Rokar POS — Agent Guide
 
 ## Version
-**v2.36.2** (Perpetual one-time licence: no expiry, device-locked, revocable)
+**v2.36.3** (Perpetual one-time licence: no expiry, device-locked, revocable)
 
 ## Environment
 - Node.js v24.18.0 (portable at `C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64`)
@@ -726,10 +726,11 @@ The rules now:
   with uncommitted `cloud/**` changes unless you intend to deploy them: use
   `git push --no-verify`, then run `npm run deploy` from a clean worktree.
 
-### The web RPC transport (retry + idempotency) — ONE rule
+### The web RPC transport (keep-alive + retry + idempotency) — ONE rule
 
 ```powershell
-$env:PATH = "C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64;$env:PATH"; npm run test:rpcRetry   # 29 checks, pure Node
+$env:PATH = "C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64;$env:PATH"; npm run test:rpcRetry   # 41 checks, pure Node
+node scripts/test_quicLive.js   # the LIVE proof: real Chrome, the real site
 ```
 
 The web app's `/api/rpc` calls failed in the browser with
@@ -741,14 +742,35 @@ it fails, and **Chrome does not replay a POST** (only idempotent methods are
 replayed). The app polls `/api/rpc` every minute (badges, dashboard, trial), so
 a backgrounded tab, a sleeping laptop or a Wi-Fi change hit exactly that case.
 
-The fix has TWO halves and they belong together:
+**Measured on the live site (real Chrome, 2026-12-08):**
 
-- **`src/shared/rpcRetry.ts` — the ONE policy** (pure, tested): three attempts
-  (now, +0.4 s, +1.2 s + jitter). Retried: a network failure, a 502/503/504,
-  and a body that never arrived as JSON. **NOT retried:** any answer the server
-  gave (4xx, or `{ok:false}`) — that answer is the truth. `classifyRpcResponse`
-  owns that decision; `rpcFailureMessage` owns the wording (a dropped
-  connection must NEVER be shown as "wrong password").
+| fact | value |
+| --- | --- |
+| the edge's `alt-svc` | `h3=":443"; ma=86400` on EVERY response |
+| a Worker that answers `alt-svc: clear` | the edge **overwrites it** — the client still gets `h3` |
+| the idle window that kills the connection | ~60-70 s |
+| the POST after 95 s idle, WITH the keep-alive | **59 ms, no error** |
+| the POST after 95 s idle, WITHOUT it | `ERR_QUIC_PROTOCOL_ERROR`, ~4 s, and the retry failed too |
+
+So **the connection must never go idle** — that is the fix, and the retry is
+only the safety net. Three halves, and they belong together:
+
+- **The keep-alive — `src/shared/rpcRetry.ts` → `startRpcKeepAlive()`.** A tiny
+  `GET /app/ping.txt` every **15 s** keeps the QUIC session fresh, so no call
+  ever lands on a dead connection. The ping is a **static file served by the
+  edge** (`cloud/web/public/ping.txt`), NOT a Worker route: it costs no Worker
+  request, no Durable Object work and no account quota (verified with
+  `wrangler tail` — the ping never appears there). A successful call marks the
+  origin as used, so the ping stays quiet while the cashier works; a **failed**
+  ping backs off (2x → 4x), because a dead QUIC session is not discarded by the
+  browser on the first failure and pinging it every 15 s would print one red
+  line every 15 s.
+- **The retry policy — the SAME module.** Three attempts (now, +0.4 s, +1.2 s +
+  jitter). Retried: a network failure, a 502/503/504, and a body that never
+  arrived as JSON. **NOT retried:** any answer the server gave (4xx, or
+  `{ok:false}`) — that answer is the truth. `classifyRpcResponse` owns that
+  decision; `rpcFailureMessage` owns the wording (a dropped connection must
+  NEVER be shown as "wrong password").
 - **The id that makes the retry safe — `x-rokar-rpc-id`.** ONE id per logical
   call, the SAME on every attempt. The Worker forwards it to the shop's
   Durable Object, which remembers the answer of a successful call in its
@@ -771,14 +793,15 @@ signed the cashier out of the till.
 `npm run test:rpcRetry` pins the policy; `cloud/npm test` pins the server
 half (a replayed sale exists ONCE and takes the stock ONCE). The lite
 dashboard (`cloud/src/web/app.js`) mirrors the policy in plain JS — it is a
-dependency-free SPA, so it cannot import the shared module; keep its delays
-and header name in step with `src/shared/rpcRetry.ts`.
+dependency-free SPA, so it cannot import the shared module; keep its delays,
+its header name **and its keep-alive** in step with `src/shared/rpcRetry.ts`.
 
-**HTTP/3 cannot be turned off on `workers.dev`** (it is Cloudflare's own zone),
-and `rokarpos.co.uk` is on LCN nameservers, not Cloudflare — so a custom
-domain + "HTTP/3 off" is a DNS project, not a code fix. The browser still logs
-the failed attempt in DevTools even when the retry succeeds; that is the
-network layer's log, and it cannot be suppressed from the page.
+**HTTP/3 cannot be turned off on `workers.dev`** (it is Cloudflare's own zone)
+and the edge overwrites any `alt-svc` a Worker sends, so the browser will use
+QUIC whether we like it or not. The Cloudflare account has **no zone** at all
+(`zone (read)` only), so a custom domain + "HTTP/3 off" is a DNS project the
+owner must start (create a zone, delegate `app.rokarpos.co.uk` at LCN, turn
+HTTP/3 off) — it is NOT a code fix, and the keep-alive makes it unnecessary.
 
 
 ## Components
