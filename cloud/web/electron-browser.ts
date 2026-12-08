@@ -13,6 +13,14 @@ import JsBarcode from 'jsbarcode';
 import { browserSafeShortcutRows } from '../../src/shared/shortcuts';
 import { paperWidthMm } from '../../src/shared/printPageSize';
 import { stampPageSize } from '../../src/shared/printPageStamp';
+import {
+  RPC_REQUEST_ID_HEADER,
+  RpcTransportError,
+  classifyRpcResponse,
+  rpcErrorStatus,
+  rpcFailureMessage,
+  withRpcRetry,
+} from '../../src/shared/rpcRetry';
 
 const LITE_SESSION_KEY = 'rokar_web_session'; // shared with the lite dashboard SPA at "/"
 const RENDERER_SESSION_KEY = 'pos_session'; // read by src/renderer/src/App.tsx
@@ -54,25 +62,67 @@ function resolveShopSlug(): string {
   }
 }
 
+/**
+ * One call to the worker's `/api/rpc`.
+ *
+ * Chrome carries this origin over HTTP/3 (QUIC) whenever it can, and a QUIC
+ * connection that has been idle for longer than the negotiated idle timeout is
+ * dead without the browser knowing — the next POST on it fails with
+ * `net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT` and Chrome does NOT
+ * replay a POST. The app polls `/api/rpc` every minute (badges, dashboard,
+ * trial), so a backgrounded tab or a sleeping laptop hits exactly that case.
+ *
+ * So the call is retried — with the SAME request id on every attempt, so the
+ * Durable Object answers a replay from its cache instead of running the
+ * handler twice (a retried sale must not become two sales). See
+ * `src/shared/rpcRetry.ts` for the one policy.
+ */
 async function rpc(channel: string, args: unknown[]): Promise<unknown> {
   const token = currentToken();
   if (!token) throw new Error('Not signed in');
-  const res = await fetch('/api/rpc', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-    body: JSON.stringify({ channel, args }),
-  });
-  const body = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
-  if (!body || !body.ok) throw new Error((body && body.error) || `Request failed (${res.status})`);
-  return body.data;
+  try {
+    return await withRpcRetry(async (requestId) => {
+      let res: Response;
+      try {
+        res = await fetch('/api/rpc', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            authorization: 'Bearer ' + token,
+            [RPC_REQUEST_ID_HEADER]: requestId,
+          },
+          body: JSON.stringify({ channel, args }),
+        });
+      } catch {
+        // The connection died (the QUIC idle-timeout case, an offline tablet).
+        throw new RpcTransportError('Network request failed', { retryable: true, kind: 'network' });
+      }
+      const body = (await res.json().catch(() => null)) as { ok?: boolean; data?: unknown; error?: string } | null;
+      // Throws for every failure; only a real `{ ok:true }` gets through.
+      classifyRpcResponse(res.status, body);
+      return (body as { data?: unknown }).data;
+    });
+  } catch (e) {
+    const kind = e instanceof RpcTransportError ? e.kind : 'network';
+    throw new RpcTransportError(rpcFailureMessage(e), {
+      retryable: false,
+      status: rpcErrorStatus(e),
+      kind,
+    });
+  }
 }
 
 async function currentUser(): Promise<unknown> {
   if (!currentToken()) return null;
   try {
     return await rpc('auth:currentUser', []);
-  } catch {
-    return null;
+  } catch (e) {
+    // A rejected session (401/403) means "signed out". A network failure does
+    // NOT — it must never look like a sign-out, or one dropped connection
+    // signs the cashier out of the till.
+    const status = rpcErrorStatus(e);
+    if (status === 401 || status === 403) return null;
+    throw e;
   }
 }
 
@@ -86,14 +136,35 @@ async function webLogin(
   }
   let body: (Record<string, unknown> & { ok?: boolean; error?: string; token?: string; user?: unknown; shop?: unknown }) | null = null;
   try {
-    const res = await fetch('/api/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ shop, username, password }),
+    // Signing in is safe to replay, so the same retry policy applies. The
+    // message matters: a dropped connection must NOT be reported as "Invalid
+    // username or password" — that sends the owner hunting for the wrong fault.
+    body = await withRpcRetry(async (requestId) => {
+      let res: Response;
+      try {
+        res = await fetch('/api/login', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            [RPC_REQUEST_ID_HEADER]: requestId,
+          },
+          body: JSON.stringify({ shop, username, password }),
+        });
+      } catch {
+        throw new RpcTransportError('Network request failed', { retryable: true, kind: 'network' });
+      }
+      const parsed = (await res.json().catch(() => null)) as typeof body;
+      if (!parsed) {
+        throw new RpcTransportError(`Sign-in failed (${res.status})`, {
+          retryable: res.status >= 500,
+          status: res.status,
+          kind: res.status >= 500 ? 'gateway' : 'rpc',
+        });
+      }
+      return parsed;
     });
-    body = (await res.json().catch(() => null)) as typeof body;
-  } catch {
-    body = null;
+  } catch (e) {
+    return { ok: false, message: rpcFailureMessage(e, 'Could not sign in — please try again.') };
   }
   if (!body || !body.ok) {
     return { ok: false, message: (body && body.error) || 'Invalid username or password' };

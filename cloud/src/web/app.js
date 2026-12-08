@@ -40,24 +40,82 @@
     clear() { localStorage.removeItem(SESSION_KEY); },
   };
 
-  async function api(pathname, { method = 'GET', body, token } = {}) {
+  // ── the one retry policy (mirrors src/shared/rpcRetry.ts) ─────────────────
+  //
+  // Chrome carries this origin over HTTP/3 (QUIC) whenever it can, and a QUIC
+  // connection that has been idle for longer than the negotiated idle timeout
+  // is dead without the browser knowing: the next POST on it fails with
+  // `net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT` and Chrome does
+  // NOT replay a POST. The dashboard loads three screens at once, so one dead
+  // connection used to blank the whole page.
+  //
+  // The retry is safe because the SAME request id goes out on every attempt
+  // and the worker's Durable Object answers a repeated id from its cache
+  // instead of running the handler twice (a retried sale must not become two
+  // sales).
+  const RPC_REQUEST_ID_HEADER = 'x-rokar-rpc-id';
+  const RPC_RETRY_DELAYS_MS = [0, 400, 1200];
+  const rpcRequestId = () =>
+    globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function'
+      ? globalThis.crypto.randomUUID()
+      : `rpc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function fetchWithRetry(pathname, options) {
+    let lastError = null;
+    for (let i = 0; i < RPC_RETRY_DELAYS_MS.length; i++) {
+      const wait = RPC_RETRY_DELAYS_MS[Math.min(i, RPC_RETRY_DELAYS_MS.length - 1)];
+      if (wait > 0) await sleep(wait + Math.floor(Math.random() * 120));
+      try {
+        const res = await fetch(pathname, options);
+        let data = null;
+        try { data = await res.json(); } catch { /* non-JSON body */ }
+        const gateway = res.status === 502 || res.status === 503 || res.status === 504;
+        if (data === null && res.status >= 200 && res.status < 300) {
+          // A 200 whose body never arrived as JSON — a cut-off response.
+          lastError = new Error('The server sent an incomplete response. Please try again.');
+        } else if (data === null && gateway) {
+          lastError = new Error('The server is temporarily unreachable. Please try again.');
+        } else {
+          return { status: res.status, data };
+        }
+      } catch (e) {
+        // The connection died (the QUIC idle-timeout case, an offline device).
+        lastError = e;
+      }
+    }
+    throw lastError || new Error('Could not reach the server. Check your internet connection and try again.');
+  }
+
+  async function api(pathname, { method = 'GET', body, token, retry = false } = {}) {
     const headers = {};
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (token) headers.authorization = 'Bearer ' + token;
-    const res = await fetch(pathname, {
+    const options = {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-    let data = null;
-    try { data = await res.json(); } catch { /* non-JSON body */ }
-    return { status: res.status, data };
+    };
+    if (!retry) {
+      const res = await fetch(pathname, options);
+      let data = null;
+      try { data = await res.json(); } catch { /* non-JSON body */ }
+      return { status: res.status, data };
+    }
+    // The id is generated ONCE and travels with every attempt.
+    const requestId = rpcRequestId();
+    const retryOptions = {
+      method,
+      headers: { ...headers, [RPC_REQUEST_ID_HEADER]: requestId },
+      body: options.body,
+    };
+    return fetchWithRetry(pathname, retryOptions);
   }
 
   async function rpc(channel, args = []) {
     const s = session.get();
     if (!s || !s.token) throw new Error('Not signed in');
-    const { status, data } = await api('/api/rpc', { method: 'POST', body: { channel, args }, token: s.token });
+    const { status, data } = await api('/api/rpc', { method: 'POST', body: { channel, args }, token: s.token, retry: true });
     if (status === 402 && data && data.error === 'trial_expired') {
       const e = new Error('trial_expired');
       e.trialExpired = true;
@@ -143,7 +201,7 @@
           res = await api('/api/signup', { method: 'POST', body: { shopName: fd.get('shopName'), username: fd.get('username'), password: p } });
           if (!res || !res.data || !res.data.ok) throw new Error((res && res.data && res.data.error) || 'Signup failed');
         } else {
-          res = await api('/api/login', { method: 'POST', body: { shop: fd.get('shop'), username: fd.get('username'), password: fd.get('password') } });
+          res = await api('/api/login', { method: 'POST', body: { shop: fd.get('shop'), username: fd.get('username'), password: fd.get('password') }, retry: true });
           if (!res.data || !res.data.ok) throw new Error((res.data && res.data.error) || 'Sign in failed');
         }
         const d = res.data;

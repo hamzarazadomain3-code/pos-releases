@@ -124,10 +124,13 @@ async function main() {
   const worker = server.getWorker('rokar-pos');
   const env = await worker.getEnv();
 
-  async function api(pathname, { method = 'GET', token, body } = {}) {
+  async function api(pathname, { method = 'GET', token, body, requestId } = {}) {
     const headers = {};
     if (token) headers.authorization = `Bearer ${token}`;
     if (body !== undefined) headers['content-type'] = 'application/json';
+    // The idempotency id the browser transport sends on every attempt of ONE
+    // logical call (the QUIC idle-timeout replay).
+    if (requestId) headers['x-rokar-rpc-id'] = requestId;
     return worker.fetch(pathname, {
       method,
       headers,
@@ -135,13 +138,13 @@ async function main() {
     });
   }
 
-  async function rpc(token, channel, args) {
-    return api('/api/rpc', { method: 'POST', token, body: { channel, args: args ?? [] } });
+  async function rpc(token, channel, args, requestId) {
+    return api('/api/rpc', { method: 'POST', token, body: { channel, args: args ?? [] }, requestId });
   }
 
   /** rpc + parsed JSON body in one call (avoids double-reading the response). */
-  async function rpcData(token, channel, args) {
-    const res = await rpc(token, channel, args);
+  async function rpcData(token, channel, args, requestId) {
+    const res = await rpc(token, channel, args, requestId);
     const body = await res.json();
     return { status: res.status, ...body };
   }
@@ -1241,6 +1244,67 @@ async function main() {
     const cust2 = await rpcData(token2, 'customers:list', []);
     check('shop 2 has no customers (isolation)', Array.isArray(cust2.data) && cust2.data.length === 0);
     check('shop 2 reports:dashboard ok', (await rpcData(token2, 'reports:dashboard', [])).ok === true);
+
+    console.log('== idempotent rpc replay (the QUIC retry) ==');
+    {
+      // The browser sends the SAME request id when it replays a call whose
+      // connection died (net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT
+      // — Chrome does NOT replay a POST by itself). The handler must run ONCE:
+      // a retried sale must not become two sales.
+      const id = 'replay-customer-1';
+      const first = await rpcData(token1b, 'customers:create', ['Replay Customer', '0300-9990001'], id);
+      const second = await rpcData(token1b, 'customers:create', ['Replay Customer', '0300-9990001'], id);
+      check('a replayed request succeeds', first.ok === true && second.ok === true, JSON.stringify(second).slice(0, 160));
+      check('a replayed request returns the SAME answer', first.data?.id === second.data?.id, `${first.data?.id} vs ${second.data?.id}`);
+      const afterReplay = await rpcData(token1b, 'customers:list', []);
+      const replayedRows = (afterReplay.data || []).filter((c) => c.name === 'Replay Customer');
+      check('the handler ran ONCE (one customer, not two)', replayedRows.length === 1, `rows=${replayedRows.length}`);
+    }
+
+    {
+      // A DIFFERENT id is a different call - it must run.
+      const a = await rpcData(token1b, 'customers:create', ['Fresh Customer A', '0300-9990002'], 'replay-customer-2');
+      const b = await rpcData(token1b, 'customers:create', ['Fresh Customer B', '0300-9990003'], 'replay-customer-3');
+      check('two different ids are two different calls', a.ok === true && b.ok === true && a.data?.id !== b.data?.id);
+    }
+
+    {
+      // No id at all = the old behaviour (every call runs).
+      const a = await rpcData(token1b, 'customers:create', ['No Id Customer A', '0300-9990004']);
+      const b = await rpcData(token1b, 'customers:create', ['No Id Customer B', '0300-9990005']);
+      check('a call without an id still runs', a.ok === true && b.ok === true && a.data?.id !== b.data?.id);
+    }
+
+    {
+      // A FAILED handler is not remembered - its transaction rolled back, so a
+      // replay is free to run it again. The SAME channel and the SAME id: the
+      // first call fails (a password the policy refuses), the second succeeds.
+      const bad = await rpcData(token1b, 'users:create', [{ username: 'replay_user', password: 'abc', role: 'cashier' }], 'replay-customer-4');
+      const good = await rpcData(token1b, 'users:create', [{ username: 'replay_user', password: 'ReplayPass1', pin: '4321', role: 'cashier' }], 'replay-customer-4');
+      check('a failed handler is answered (not cached as success)', bad.ok === false, JSON.stringify(bad).slice(0, 160));
+      check('the same id can still run afterwards', good.ok === true && good.data?.id > 0, JSON.stringify(good).slice(0, 160));
+    }
+
+    {
+      // The money case: a replayed sale must stay ONE sale, and the stock must
+      // be taken ONCE.
+      const stockBefore = (await rpcData(token1b, 'inventory:get', [pid])).data?.stock_qty;
+      const saleId = 'replay-sale-1';
+      const payload = [{
+        items: [{ product_id: pid, qty: 1, price: 150, line_discount: 0, tax_rate: 0, unit_name: 'Bottle' }],
+        payments: [{ mode: 'Cash', amount: 150 }],
+        customer_id: custId,
+      }];
+      const s1 = await rpcData(token1b, 'sales:create', payload, saleId);
+      const s2 = await rpcData(token1b, 'sales:create', payload, saleId);
+      check('the replayed sale succeeds', s1.ok === true && s2.ok === true, JSON.stringify(s2).slice(0, 200));
+      check('the replayed sale is the SAME sale', s1.data?.sale?.id === s2.data?.sale?.id, `${s1.data?.sale?.id} vs ${s2.data?.sale?.id}`);
+      const salesAfter = await rpcData(token1b, 'sales:list', []);
+      const sameSale = (salesAfter.data || []).filter((s) => s.id === s1.data?.sale?.id);
+      check('the sale exists ONCE', sameSale.length === 1, `rows=${sameSale.length}`);
+      const stockAfter = (await rpcData(token1b, 'inventory:get', [pid])).data?.stock_qty;
+      check('the stock was taken ONCE', stockAfter === stockBefore - 1, `${stockBefore} -> ${stockAfter}`);
+    }
 
     console.log('== trial expiry ==');
     try {

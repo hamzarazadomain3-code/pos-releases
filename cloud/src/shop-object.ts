@@ -72,6 +72,10 @@ function dumpSchema(db: SqliteCompat): Record<string, string[]> {
     // `__miniflare_do_name` and friends are the runtime's own bookkeeping
     // tables (the Durable Object's name), not part of the POS schema.
     if (table.name.startsWith('__')) continue;
+    // `web_rpc_dedup` is WEB-ONLY bookkeeping (the idempotency cache of a
+    // replayed request). It is not a POS table, so the both-engine schema
+    // comparison must not see it.
+    if (table.name === DEDUP_TABLE) continue;
     const columns = db.prepare(`PRAGMA table_info(${table.name})`).all() as unknown as {
       name: string;
     }[];
@@ -79,6 +83,97 @@ function dumpSchema(db: SqliteCompat): Record<string, string[]> {
   }
   return out;
 }
+
+/**
+ * The idempotency cache for a replayed `/api/rpc`.
+ *
+ * A browser retry of the SAME request id must not run the handler twice — a
+ * retried sale must not become two sales. The Durable Object therefore
+ * remembers the answer of every request that carried an id, and answers a
+ * repeated id from that record instead of running the handler again.
+ *
+ * The table is WEB-ONLY on purpose: it is not a desktop migration, so the
+ * desktop's own database never grows a table it has no use for.
+ */
+const DEDUP_TABLE = 'web_rpc_dedup';
+
+/** How long a remembered answer stays valid. */
+const DEDUP_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** A bigger answer is not worth remembering (a backup dump, a schema dump). */
+const DEDUP_MAX_RESPONSE_CHARS = 64 * 1024;
+
+/** The header the browser transport sends with every call. */
+const RPC_REQUEST_ID_HEADER = 'x-rokar-rpc-id';
+
+/** Prune the cache every N writes (a delete per write would be needless churn). */
+let dedupWrites = 0;
+
+function ensureDedupTable(db: SqliteCompat): void {
+  db.exec(
+    `CREATE TABLE IF NOT EXISTS ${DEDUP_TABLE} (
+      cache_key TEXT PRIMARY KEY,
+      channel TEXT NOT NULL,
+      response TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    )`
+  );
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_${DEDUP_TABLE}_created_at ON ${DEDUP_TABLE} (created_at)`);
+}
+
+/** The request id, cleaned to something safe to use as a key. */
+function sanitizeRequestId(raw: string | null): string {
+  if (!raw) return '';
+  const id = raw.trim();
+  if (!id || id.length > 128) return '';
+  return /^[A-Za-z0-9._:-]+$/.test(id) ? id : '';
+}
+
+/** The remembered answer for this id, if it is still fresh. */
+function readDedup(
+  db: SqliteCompat,
+  cacheKey: string,
+  channel: string
+): string | null {
+  const row = db
+    .prepare(`SELECT channel, response, created_at FROM ${DEDUP_TABLE} WHERE cache_key = ?`)
+    .get(cacheKey) as { channel?: unknown; response?: unknown; created_at?: unknown } | undefined;
+  if (!row) return null;
+  if (String(row.channel) !== channel) return null;
+  const createdAt = Number(row.created_at ?? 0);
+  if (!createdAt || Date.now() - createdAt > DEDUP_TTL_MS) return null;
+  return typeof row.response === 'string' ? row.response : null;
+}
+
+/** Remember the answer of a successful call. */
+function writeDedup(
+  db: SqliteCompat,
+  cacheKey: string,
+  channel: string,
+  payload: unknown
+): void {
+  let serialized: string;
+  try {
+    serialized = JSON.stringify(payload);
+  } catch {
+    return;
+  }
+  if (serialized.length > DEDUP_MAX_RESPONSE_CHARS) return;
+  const now = Date.now();
+  db.prepare(
+    `INSERT OR REPLACE INTO ${DEDUP_TABLE} (cache_key, channel, response, created_at) VALUES (?, ?, ?, ?)`
+  ).run(cacheKey, channel, serialized, now);
+  dedupWrites++;
+  if (dedupWrites % 100 === 0) {
+    db.prepare(`DELETE FROM ${DEDUP_TABLE} WHERE created_at < ?`).run(now - DEDUP_TTL_MS);
+  }
+}
+
+/** What one `transactionSync` of an RPC produced. */
+type RpcTxOutcome =
+  | { kind: 'cached'; cached: string }
+  | { kind: 'async'; promise: Promise<unknown> }
+  | { kind: 'value'; value: unknown };
 
 export class ShopObject {
   private dbPromise: Promise<SqliteCompat> | null = null;
@@ -95,6 +190,7 @@ export class ShopObject {
         const db = new SqliteCompat(this.ctx.storage);
         setWebDb(db);
         await runMigrations(db);
+        ensureDedupTable(db);
         return db;
       })();
     }
@@ -325,20 +421,60 @@ export class ShopObject {
     }
 
     ensureDispatchInit();
+    // The idempotency key of THIS call: the browser sends the same id on every
+    // retry of the same logical call, so a replay is answered from the cache
+    // instead of running the handler again (a retried sale must not become
+    // two sales). The key carries the POS user id, so one user's answer can
+    // never be replayed by another.
+    const requestId = sanitizeRequestId(request.headers.get(RPC_REQUEST_ID_HEADER));
+    const cacheKey = requestId ? `${requestId}:${sessionUser ?? 0}` : '';
+    const channel = body.channel as string;
+
+    // A replay that arrives while the first attempt is still running finds
+    // nothing here and waits for the transaction below; the re-check inside
+    // the transaction then finds the answer.
+    if (cacheKey) {
+      const cached = readDedup(db, cacheKey, channel);
+      if (cached !== null) return new Response(cached, { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+
     try {
-      let data: unknown = this.ctx.storage.transactionSync(() => {
+      const tx = this.ctx.storage.transactionSync((): RpcTxOutcome => {
         setWebDb(db);
-        return dispatch(body.channel as string, Array.isArray(body.args) ? body.args : [], sessionUser);
+        // Re-check INSIDE the transaction: a concurrent replay may have stored
+        // the answer while this request was still reading its body.
+        if (cacheKey) {
+          const hit = readDedup(db, cacheKey, channel);
+          if (hit !== null) return { kind: 'cached', cached: hit };
+        }
+        const value = dispatch(channel, Array.isArray(body.args) ? body.args : [], sessionUser);
+        // Async handlers (licensing, printing, export, backup, mail) return a
+        // Promise — they are awaited after the transaction commits.
+        if (value && typeof (value as { then?: unknown }).then === 'function') {
+          return { kind: 'async', promise: value as Promise<unknown> };
+        }
+        // The answer of a SYNCHRONOUS handler is remembered inside the same
+        // transaction, so the write and the record commit together: a replay
+        // can never slip between them.
+        if (cacheKey) writeDedup(db, cacheKey, channel, { ok: true, data: value });
+        return { kind: 'value', value };
       });
-      // Async handlers (licensing, printing, export, backup, mail) return a Promise.
-      // Await it after the transaction commits so the JSON body holds the value.
-      if (data && typeof (data as { then?: unknown }).then === 'function') {
-        data = await (data as Promise<unknown>);
+      if (tx.kind === 'cached') {
+        return new Response(tx.cached, { status: 200, headers: { 'content-type': 'application/json' } });
       }
-      return json({ ok: true, data });
+      if (tx.kind === 'async') {
+        const value = await tx.promise;
+        // An async handler's answer is remembered after it settles (these
+        // handlers — backup, export, print, licence — are not money writes).
+        if (cacheKey) writeDedup(db, cacheKey, channel, { ok: true, data: value });
+        return json({ ok: true, data: value });
+      }
+      return json({ ok: true, data: tx.value });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       console.error('handleRpc error:', e);
+      // A failed handler is NOT remembered: its transaction rolled back, so a
+      // replay is free to run it again.
       return json({ ok: false, error: msg }, 500);
     }
   }

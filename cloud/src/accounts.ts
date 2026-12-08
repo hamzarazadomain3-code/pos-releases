@@ -353,9 +353,17 @@ export async function handleRpc(env: Env, request: Request): Promise<Response> {
   if (!channel) return json({ ok: false, error: 'channel is required' }, 400);
 
   const stub = env.SHOP.get(env.SHOP.idFromName(session.shop_slug));
+  // The idempotency id travels with the request: the browser sends the SAME
+  // id on every retry of one logical call, and the Durable Object answers a
+  // repeated id from its cache instead of running the handler twice (a
+  // retried sale must not become two sales).
+  const requestId = request.headers.get('x-rokar-rpc-id');
   const rpcRes = await stub.fetch('https://shop/rpc', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      ...(requestId ? { 'x-rokar-rpc-id': requestId } : {}),
+    },
     body: JSON.stringify({ channel, args, sessionUser: session.user_id }),
   });
   const rpc = (await rpcRes.json()) as { ok?: boolean; data?: unknown; error?: string };

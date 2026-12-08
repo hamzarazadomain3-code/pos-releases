@@ -1,7 +1,7 @@
 # Rokar POS — Agent Guide
 
 ## Version
-**v2.36.1** (Perpetual one-time licence: no expiry, device-locked, revocable)
+**v2.36.2** (Perpetual one-time licence: no expiry, device-locked, revocable)
 
 ## Environment
 - Node.js v24.18.0 (portable at `C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64`)
@@ -725,6 +725,60 @@ The rules now:
 - **The hook deploys the WORKING TREE, not the pushed commit.** Never push
   with uncommitted `cloud/**` changes unless you intend to deploy them: use
   `git push --no-verify`, then run `npm run deploy` from a clean worktree.
+
+### The web RPC transport (retry + idempotency) — ONE rule
+
+```powershell
+$env:PATH = "C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64;$env:PATH"; npm run test:rpcRetry   # 29 checks, pure Node
+```
+
+The web app's `/api/rpc` calls failed in the browser with
+`net::ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT`. That is **not** an
+application bug: Chrome carries the origin over HTTP/3 (the live worker sends
+`alt-svc: h3=":443"`), and a QUIC connection idle for longer than the
+negotiated idle timeout is dead without the browser knowing — the next POST on
+it fails, and **Chrome does not replay a POST** (only idempotent methods are
+replayed). The app polls `/api/rpc` every minute (badges, dashboard, trial), so
+a backgrounded tab, a sleeping laptop or a Wi-Fi change hit exactly that case.
+
+The fix has TWO halves and they belong together:
+
+- **`src/shared/rpcRetry.ts` — the ONE policy** (pure, tested): three attempts
+  (now, +0.4 s, +1.2 s + jitter). Retried: a network failure, a 502/503/504,
+  and a body that never arrived as JSON. **NOT retried:** any answer the server
+  gave (4xx, or `{ok:false}`) — that answer is the truth. `classifyRpcResponse`
+  owns that decision; `rpcFailureMessage` owns the wording (a dropped
+  connection must NEVER be shown as "wrong password").
+- **The id that makes the retry safe — `x-rokar-rpc-id`.** ONE id per logical
+  call, the SAME on every attempt. The Worker forwards it to the shop's
+  Durable Object, which remembers the answer of a successful call in its
+  **web-only** `web_rpc_dedup` table (`shop-object.ts`; the sync handler's
+  answer is written **inside the same `transactionSync`** as the write, so the
+  two commit together). A repeated id is answered from that table instead of
+  running the handler again — **a retried sale must not become two sales.**
+  Only successes are remembered (a failed handler rolled back), the key carries
+  the POS user id, the answer is capped at 64 KB and expires after 24 h.
+
+**Never retry an `/api/rpc` POST without an id.** A blind replay can bill the
+customer twice. Never cache an error as a success either.
+
+`currentUser()` (the web shim) returns `null` for a 401/403 and **re-throws a
+network failure**, and `App.tsx`'s session restore keeps the saved session on
+a network error (it retries, then shows the sign-in screen with the session
+still stored). Before this, one dropped connection DELETED `pos_session` and
+signed the cashier out of the till.
+
+`npm run test:rpcRetry` pins the policy; `cloud/npm test` pins the server
+half (a replayed sale exists ONCE and takes the stock ONCE). The lite
+dashboard (`cloud/src/web/app.js`) mirrors the policy in plain JS — it is a
+dependency-free SPA, so it cannot import the shared module; keep its delays
+and header name in step with `src/shared/rpcRetry.ts`.
+
+**HTTP/3 cannot be turned off on `workers.dev`** (it is Cloudflare's own zone),
+and `rokarpos.co.uk` is on LCN nameservers, not Cloudflare — so a custom
+domain + "HTTP/3 off" is a DNS project, not a code fix. The browser still logs
+the failed attempt in DevTools even when the retry succeeds; that is the
+network layer's log, and it cannot be suppressed from the page.
 
 
 ## Components

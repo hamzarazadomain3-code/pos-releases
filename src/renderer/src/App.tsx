@@ -807,40 +807,75 @@ export default function App() {
 
   // Restore session from localStorage on mount
   useEffect(() => {
-    const restore = async () => {
-      try {
-        const raw = localStorage.getItem(SESSION_KEY);
-        if (!raw) { 
-          setSessionRestoring(false); 
-          // Check if first run is needed
-          const firstRunDone = localStorage.getItem('first_run_complete');
-          if (!firstRunDone) {
+    let cancelled = false;
+
+    const restore = async (attempt = 0): Promise<void> => {
+      if (cancelled) return;
+      // 1. Read + parse the saved session. A CORRUPT entry is a sign-out.
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) {
+        setSessionRestoring(false);
+        // Check if first run is needed
+        const firstRunDone = localStorage.getItem('first_run_complete');
+        if (!firstRunDone) {
+          try {
             const settings = await window.api.settings.getAll();
             if (!settings?.shop_name) {
               setShowFirstRunWizard(true);
             }
+          } catch {
+            /* the wizard can wait for the next open */
           }
-          return; 
         }
-        const saved = JSON.parse(raw) as { user: UserRow; savedAt: number };
-        if (Date.now() - saved.savedAt > SESSION_MAX_AGE) {
-          localStorage.removeItem(SESSION_KEY);
-          setSessionRestoring(false);
-          return;
-        }
+        return;
+      }
+      let saved: { user: UserRow; savedAt: number };
+      try {
+        saved = JSON.parse(raw) as { user: UserRow; savedAt: number };
+      } catch {
+        localStorage.removeItem(SESSION_KEY);
+        setSessionRestoring(false);
+        return;
+      }
+      if (Date.now() - saved.savedAt > SESSION_MAX_AGE) {
+        localStorage.removeItem(SESSION_KEY);
+        setSessionRestoring(false);
+        return;
+      }
+
+      // 2. Refresh the session. A NETWORK failure is NOT a sign-out: the
+      //    saved session is kept and the refresh is tried again, so one
+      //    dropped connection (the web transport can lose its connection when
+      //    the browser's HTTP/3 session goes stale) can never sign the
+      //    cashier out of the till.
+      try {
         const refreshed = await window.api.auth.refreshSession();
+        if (cancelled) return;
         if (refreshed) {
           setUser(refreshed);
           setPage(await resolveLanding(refreshed.role));
         } else {
+          // The server rejected the session — that IS a sign-out.
           localStorage.removeItem(SESSION_KEY);
         }
       } catch {
-        localStorage.removeItem(SESSION_KEY);
+        if (cancelled) return;
+        if (attempt < 2) {
+          window.setTimeout(() => {
+            void restore(attempt + 1);
+          }, 2000 * (attempt + 1));
+          return;
+        }
+        // The network is down. Keep the saved session (a reload restores it
+        // once the connection is back) and show the sign-in screen.
       }
       setSessionRestoring(false);
     };
-    restore();
+
+    void restore();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Listen for Support Recovery IPC from main process (menu item click)
