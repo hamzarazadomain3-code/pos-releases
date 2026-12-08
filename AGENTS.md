@@ -1,7 +1,7 @@
 # Rokar POS — Agent Guide
 
 ## Version
-**v2.36.3** (Perpetual one-time licence: no expiry, device-locked, revocable)
+**v2.36.4** (Perpetual one-time licence: no expiry, device-locked, revocable)
 
 ## Environment
 - Node.js v24.18.0 (portable at `C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64`)
@@ -211,7 +211,7 @@ $env:PATH = "C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win
 # first (it loads dist/renderer), and PowerShell reports exit code 1 even on
 # success because of the Electron stderr banner. Trust the "ALL PASSED" line.
 ```
-`scripts/keyboard_smoke.js` (93 checks) drives the real renderer with synthetic
+`scripts/keyboard_smoke.js` (107 checks) drives the real renderer with synthetic
 `keydown` events: it signs in, seeds a product and the default shortcut bindings,
 then asserts the global layer (Ctrl+K palette, F1 help, Escape), that Ctrl+N opens
 each migrated page's primary modal and Escape closes it, that Ctrl+F focuses the
@@ -227,7 +227,11 @@ that Enter on the login username advances to the password field and submits. It
 also runs a **Label Studio crash regression**: with a corrupt saved template and a
 stale last-used id it must still mount, show a fallback notice, keep the dialog
 stack closed on load (all 7 dialogs were unconditional until 2.15.1) and open the
-Template Manager on demand.
+Template Manager on demand. It also asserts the **View menu** (`src/main/appMenu.ts`):
+the three reload-ish items exist as plain, accelerator-free items, no
+`reload` / `forceReload` / `toggleDevTools` role and no Ctrl+R / Ctrl+Shift+R /
+Ctrl+Shift+I / F12 accelerator has crept back in, and clicking each item runs its
+handler.
 
 ## Keyboard navigation
 
@@ -255,12 +259,15 @@ Keyboard-first operation is shared infrastructure, not per-page code. The pieces
   `BROWSER_SAFE_KEYS.new_record` (`Ctrl+Alt+Shift+N`) in the web build, because a
   browser claims Ctrl+N for "new window". Verify the invariants with
   `npm run test:shortcuts` and `npm run test:keyboard`.
-- `src/main/main.ts` — the application-menu `reload` / `forceReload` /
-  `toggleDevTools` roles carry default accelerators (Ctrl+R, **Ctrl+Shift+R**,
-  Ctrl+Shift+I) that would shadow the app's own keys. They are **dev-only** now
-  (`app.isPackaged ? [] : [...]`), so a packaged build exposes no Electron
-  accelerator that can steal a billing keystroke. Support Recovery
-  (Ctrl+Shift+Alt+R) is registered explicitly and kept in both.
+- `src/main/appMenu.ts` — the application menu (View) as pure data. Reload /
+  Force Reload / Toggle Developer Tools are **plain items, never Electron
+  roles**, because the roles' default accelerators shadow the till's own keys
+  (Ctrl+R = Reports, **Ctrl+Shift+R = Return/Refund**, Ctrl+Shift+I / F12 =
+  Held Bills). A plain item has no accelerator, so the SAME menu ships in a dev
+  build AND a packaged build — the owner clicks it from the menu. Support
+  Recovery (Ctrl+Shift+Alt+R) is the only accelerator, registered explicitly.
+  `npm run test:keyboard` fails if one of those three roles or a reserved
+  accelerator returns.
 - `hooks/useFormKeyboard.ts` — inside a modal: Enter = next field (last = submit),
   Shift+Enter = previous, Escape = close, first control autofocused, numeric fields
   select-all on focus, focus trap. It early-returns on `defaultPrevented`, so a

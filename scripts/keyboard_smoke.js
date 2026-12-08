@@ -22,7 +22,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu } = require('electron');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 app.getAppPath = () => PROJECT_ROOT;
@@ -341,6 +341,51 @@ async function run() {
   ipcMain.handle('licensing:check', () => ({ valid: true, activated: true }));
 
   console.log('=== Rokar POS — Keyboard navigation (end-to-end) ===');
+
+  // ── The View menu's accelerators — asserted BEFORE the renderer boots ─────
+  section('Application menu — View');
+  const {
+    buildAppMenuTemplate,
+    VIEW_MENU_PLAIN_ITEMS,
+    VIEW_MENU_FORBIDDEN_ROLES,
+    VIEW_MENU_FORBIDDEN_ACCELERATORS,
+  } = require('../dist/main/appMenu.js');
+  const menuCalls = [];
+  const menuTemplate = buildAppMenuTemplate({
+    reload: () => menuCalls.push('reload'),
+    forceReload: () => menuCalls.push('forceReload'),
+    toggleDevTools: () => menuCalls.push('devtools'),
+    supportRecovery: () => menuCalls.push('support'),
+  });
+  const rawViewItems = menuTemplate.submenu;
+  const viewMenu = Menu.buildFromTemplate([menuTemplate]);
+  const viewItem = viewMenu.items[0];
+  check('the app menu has a View menu', Boolean(viewItem) && viewItem.label === 'View');
+  const viewItems = viewItem.submenu.items;
+  for (const label of VIEW_MENU_PLAIN_ITEMS) {
+    const item = viewItems.find((i) => i.label === label);
+    check(`View menu has "${label}"`, Boolean(item));
+    check(`"${label}" carries no accelerator`, !item || !item.accelerator,
+      item && item.accelerator ? String(item.accelerator) : 'none');
+  }
+  check('no reload / forceReload / toggleDevTools Electron role is used',
+    !rawViewItems.some((i) => VIEW_MENU_FORBIDDEN_ROLES.includes(i.role)));
+  const menuForbidden = viewItems
+    .map((i) => String(i.accelerator || '').toLowerCase().replace(/\s+/g, ''))
+    .filter((a) => VIEW_MENU_FORBIDDEN_ACCELERATORS.includes(a));
+  check('no View accelerator shadows a till key (Ctrl+R / Ctrl+Shift+R / Ctrl+Shift+I / F12)',
+    menuForbidden.length === 0, menuForbidden.join(',') || 'none');
+  const supportItem = viewItems.find((i) => i.label === 'Support Recovery');
+  check('Support Recovery keeps Ctrl+Shift+Alt+R',
+    Boolean(supportItem) &&
+      String(supportItem.accelerator || '').toLowerCase().replace(/\s+/g, '') === 'ctrl+shift+alt+r',
+    supportItem ? String(supportItem.accelerator || '') : 'missing');
+  for (const label of VIEW_MENU_PLAIN_ITEMS) {
+    const item = viewItems.find((i) => i.label === label);
+    if (item && typeof item.click === 'function') item.click();
+  }
+  check('Reload / Force Reload / Toggle Developer Tools click handlers fire',
+    menuCalls.join(',') === 'reload,forceReload,devtools', menuCalls.join(',') || 'none');
 
   win = new BrowserWindow({
     show: false,

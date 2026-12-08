@@ -9,6 +9,7 @@ import { getAllSettings } from './services/settings';
 import { getAllAdminSettings } from './services/admin';
 import { closeLogger, initLogger, log, logError } from './logger';
 import { initUpdater, checkForUpdates, stopUpdater } from './updater';
+import { buildAppMenuTemplate } from './appMenu';
 import { initWhatsAppGateway, shutdownWhatsAppGateway } from './whatsapp-gateway';
 import { getInventoryReports } from './services/inventoryReports';
 import { getAlertService } from './services/alertService';
@@ -218,56 +219,28 @@ app.whenReady().then(async () => {
   scheduleTimeBasedTriggers();
 
   // ── Application Menu ──
-  // Create the application menu with View menu containing Support Recovery.
-  // The reload/forceReload/toggleDevTools roles carry DEFAULT accelerators
-  // (Ctrl+R, Ctrl+Shift+R, Ctrl+Shift+I / F12) which shadow the app's own
-  // shortcuts — notably Ctrl+Shift+R = Return/Refund. They are dev-only now; a
-  // packaged build exposes no accelerator that can steal a billing keystroke.
-  const viewSubmenu: Electron.MenuItemConstructorOptions[] = app.isPackaged
-    ? []
-    : [
-        { role: 'reload' },
-        { role: 'forceReload' },
-        { role: 'toggleDevTools' },
-        { type: 'separator' },
-      ];
-  const template: Electron.MenuItemConstructorOptions[] = [
-    {
-      label: 'View',
-      submenu: [
-        ...viewSubmenu,
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
-        { type: 'separator' },
-        { role: 'togglefullscreen' },
-        { type: 'separator' },
-        {
-          label: 'Support Recovery',
-          accelerator: 'Ctrl+Shift+Alt+R',
-          click: () => {
-            // Send IPC to renderer to open Support Recovery on login screen
-            const windows = BrowserWindow.getAllWindows();
-            const mainWindow = windows.find(w => !w.webContents.getURL().includes('devtools'));
-            if (mainWindow) {
-              mainWindow.webContents.send('open-support-recovery');
-            }
-          }
-        }
-      ]
-    }
-  ];
-
-  const menu = Menu.buildFromTemplate(template);
+  // ONE View menu — the same items in a dev build and a packaged build. The
+  // template (and why its three reload-ish items are plain, accelerator-free
+  // items instead of Electron roles) lives in ./appMenu.ts, where
+  // `npm run test:keyboard` can assert it.
+  const appWindow = (): Electron.BrowserWindow | undefined =>
+    BrowserWindow.getAllWindows().find((w) => {
+      if (w.isDestroyed() || w.webContents.isDestroyed()) return false;
+      return !w.webContents.getURL().includes('devtools');
+    });
+  const menu = Menu.buildFromTemplate([
+    buildAppMenuTemplate({
+      reload: () => appWindow()?.webContents.reload(),
+      forceReload: () => appWindow()?.webContents.reloadIgnoringCache(),
+      toggleDevTools: () => appWindow()?.webContents.toggleDevTools(),
+      supportRecovery: () => appWindow()?.webContents.send('open-support-recovery'),
+    }),
+  ]);
   Menu.setApplicationMenu(menu);
 
   // IPC: Listen for renderer request to open Support Recovery (optional, for completeness)
   ipcMain.on('open-support-recovery', () => {
-    const windows = BrowserWindow.getAllWindows();
-    const mainWindow = windows.find(w => !w.webContents.getURL().includes('devtools'));
-    if (mainWindow) {
-      mainWindow.webContents.send('open-support-recovery');
-    }
+    appWindow()?.webContents.send('open-support-recovery');
   });
 
 
