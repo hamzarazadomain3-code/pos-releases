@@ -3861,6 +3861,144 @@ Full recon with file:line is in `docs/guide/STEP0_FINDINGS.md`. The short form:
   Bare UI labels quoted by the guide (e.g. "Forgot password?", "SMTP host")
   are allowed; any actual value is a failure.
 
+## The final table
+
+| Item | Status | What is in it | Proof | Commit |
+| --- | --- | --- | --- | --- |
+| STEP 0 — recon | DONE | `docs/guide/STEP0_FINDINGS.md` — every route, the shortcut registry, the i18n, the F1 overlay, the web build, the site source | `E:\temp\proof\step0_recon.txt` | `769a6f9` |
+| ITEM 1 — outline | DONE | `docs/guide/outline.json` — 9 chapters, 35 sections, 46 steps; every step has a route, the exact label, the action, the expected result, the role, a screenshot id and a **shortcut action id** (never a hard-coded key) | `E:\temp\proof\item1_outline.txt` | `4b4f197` |
+| ITEM 2 — seed + screenshots | DONE | `scripts/guide/seed_demo.cjs` (the real migrations, 25 products, 6 customers, sales/returns/held bill/open shift/promotion/audit/supplier+purchase), `scripts/guide/capture_defs.cjs`, `scripts/guide/capture.cjs` — **32/32 shots captured**, desktop 2732×1536, phone 780×1688, 0 forbidden hits | `E:\temp\proof\item2_capture_run5.txt`, `item2_capture_summary.txt`, `item9_guide_all.txt` | `4b4f197` |
+| ITEM 3 — the text | DONE | `docs/guide/en.json` + `docs/guide/ro.json` — the same 46 step ids, a chapter intro and a recap per chapter, the English button names in quotes inside the Roman English, no Urdu script in `ro.json` | `E:\temp\proof\item3_validate.txt`, `item9_guide_all.txt` | `4b4f197` |
+| ITEM 4 — the PDFs | DONE | `scripts/guide/build_pdf.cjs` + `verify_pdf.cjs` — three PDFs, A4, 15 mm margins, a cover, a TOC with working links and real page numbers, a chapter title page per chapter, numbered steps with the screenshots, the boxes, the shortcut tables, a quick start, checklists, a glossary, an FAQ, a screen index, a header/footer, the bundled Liberation Sans (SIL OFL 1.1), the metadata, the alt text | `E:\temp\proof\item4_pdf_build.txt`, `item4_pdf_verify.txt`, `item8_guide_test.txt` | `4b4f197` |
+| ITEM 5 — scripts + docs | DONE | `package.json` (`guide:seed`, `guide:capture`, `guide:build`, `guide:test`, `guide:test:ui`, `guide:publish`, `guide:all`), `scripts/guide/check_version.cjs`, the README section, the CHANGELOG section | `E:\temp\proof\item5_guide_seed.txt`, `item5_guide_test.txt` | `50f55ae` |
+| ITEM 6 — in-app Help | DONE | `src/shared/clientGuide.ts`, `src/main/clientGuide.ts` (the safe open helper), `src/main/appMenu.ts` (the Help menu), `src/main/main.ts` (`guide:open`), `src/preload/preload.ts`, `src/renderer/src/components/KeyboardHelp.tsx` (the F1 button), the EN/UR strings, `cloud/web/electron-browser.ts` (the web build), `package.json` (`extraResources` → `resources/guide`) | `E:\temp\proof\item6_guide_test.txt` (37/37), `item6_guide_ui.txt` (8/8), `item6_typecheck_main.txt`, `item6_typecheck_renderer.txt`, `item6_cloudshim.txt` (16/16) | `671cf53` |
+| ITEM 7 — the website | DONE | `scripts/guide/publish_site.cjs`, `scripts/guide/test_site_guide.cjs`, `docs/guide/site-package/` (the page, the styles, the data, the README). **In the site repo** (`E:\antigravty\rokar-site`, branch `feature/client-guide`): `src/pages/ClientGuide.tsx`, `src/App.tsx`, `src/content.json`, `src/components/Footer.tsx`, `src/components/Download.tsx`, `src/components/styles-components.css`, `vercel.json`, `public/downloads/` (the three PDFs + the manifest + the searchable EN/RO text + the offline QR) | `E:\temp\proof\item9_site_guide_test.txt` (48/48 in a real browser), `item7_site_build.txt`, `item7_site_contrast.txt`, `item7_site_ssr.txt`, `item7_site_bundle.txt`, `item9_site_content.txt` | app `b8bf3c1` · site `efca5a6` |
+| ITEM 8 — the quality review | DONE | `scripts/guide/review_steps.cjs` → `docs/guide/REVIEW.md` (one row per step + the NOT VERIFIED list); `docs/guide/FINDINGS.md` (what was fixed, every warning with its reason, the product bugs, the parts of the app that are **not** in the guide and why); `scripts/guide/diagnose_billing.js` | `E:\temp\proof\item9_review_after_recapture.txt` (46 steps: **35 OK / 11 WARN / 0 FAIL**), `item8_billing_diagnostic.txt`, `item8_contact_sheet.png` + 8 key screenshots | `5674c08` |
+| ITEM 9 — the proof runs | DONE | every run below, saved in `E:\temp\proof\` | see the list under "The proof runs" | `8166313` + this commit |
+
+## The three PDFs (the final build)
+
+| Guide | Pages | Size | Bytes |
+| --- | --- | --- | --- |
+| English | 68 | 9.99 MB | 10,472,562 |
+| Roman English | 69 | 10.00 MB | 10,487,584 |
+| Bilingual | 76 | 10.24 MB | 10,739,814 |
+
+Each PDF: 44 image placements, 44 link targets, 43 alt-text entries, 44 TOC
+links on page 2, no blank page, and the forbidden-string scan is clean. All
+three are under 25 MB, they carry the version (2.36.4) in the title, the
+subject and the keywords, and the bundled Liberation Sans is embedded in every
+one of them.
+
+## The proof runs (ITEM 9)
+
+| Run | Result | Proof file |
+| --- | --- | --- |
+| `npm run typecheck` (the main + the renderer + the forbidden-strings scan) | exit 0 | `E:\temp\proof\item9_typecheck.txt` |
+| `npm run guide:all` (seed → capture → build → test) | exit 0 — 32/32 shots, 0 forbidden hits, the PDFs rebuilt, 37/37 in-app checks | `E:\temp\proof\item9_guide_all.txt` |
+| `npm run guide:test` | exit 0 — the shortcut placeholders, the version, the PDF verification (all checks passed), 37/37 | `E:\temp\proof\item8_guide_test.txt` |
+| `npm run guide:test:ui` (the real renderer, end to end) | exit 0 — 8/8 | `E:\temp\proof\item9_guide_test_ui.txt` |
+| `npm run test:shortcuts` | exit 0 — 67/67 | `E:\temp\proof\item9_shortcuts.txt` |
+| `npm run test:keyboard` | exit 0 — 107/107 | `E:\temp\proof\item9_keyboard.txt` |
+| `npm run test:recovery:ui` | exit 0 — 26/26 | `E:\temp\proof\item9_recovery_ui.txt` |
+| `npm run test:i18nParity` (EN/UR) | exit 0 — 1276 keys on both sides, 10/10 | `E:\temp\proof\item9_i18n_parity.txt` |
+| `npm run check:secrets` / `check:secrets:packaged` | exit 0 — 849 source files, 597 packaged files, nothing found | `E:\temp\proof\item9_secrets.txt`, `item9_secrets_packaged.txt` |
+| `npm run test:utf8` | exit 0 — 0 mojibake | `E:\temp\proof\item9_utf8.txt` |
+| `npm run test:cloudShim` (the Worker bundle) | exit 0 — 16/16 | `E:\temp\proof\item9_cloudshim.txt` |
+| `npm run test:print` | exit 0 — **137/137, RESULT: PASS** | `E:\temp\proof\item9_print.txt` |
+| `node scripts/guide/review_steps.cjs` | exit 0 — 35 OK / 11 WARN / 0 FAIL | `E:\temp\proof\item9_review_after_recapture.txt` |
+| the site's `verify:content` / `verify:contrast` / `verify:ssr` / `verify:bundle` + `npm run build` | exit 0 (contrast: all 70 decidable pairs ≥ 4.5:1) | `E:\temp\proof\item9_site_content.txt`, `item9_site_contrast.txt`, `item9_site_ssr.txt`, `item9_site_bundle.txt`, `item7_site_build.txt` |
+| the site's browser test (`test_site_guide.cjs`) | exit 0 — 48/48 | `E:\temp\proof\item9_site_guide_test.txt` |
+
+### `test:print` — the old baseline failure does not reproduce
+
+This run was expected to fail (it was a known baseline failure). It was
+re-run and the **real** output is in `E:\temp\proof\item9_print.txt`:
+
+```
+137/137 checks passed.
+RESULT: PASS
+```
+
+`$LASTEXITCODE` was 0 and there is no FAIL line anywhere in the file. The
+failure that was expected is **not reproducible on this branch**, so nothing is
+claimed about a fix — the suite simply passes now.
+
+## NOT CAPTURED
+
+**None.** All 32 screenshot ids were captured (desktop 2732×1536, the phone
+shots 780×1688). The capture writes `NOT CAPTURED` with the error when a shot
+fails; that never happened. The re-run in ITEM 9 captured 32/32 again.
+
+## NOT VERIFIED
+
+1. **The 11 review warnings** (`docs/guide/FINDINGS.md`, section 2) — every one
+   of them is "the label is not in the screenshot's own DOM text" or "the step
+   text does not repeat the word". They are listed with the reason; none of
+   them is a known error, and the review script checks the real source of each
+   label instead.
+2. **The DOM-text scan does not see the F1 overlay** (it is drawn in a portal),
+   so the overlay's own labels are not in the manifest's `domText` — they are
+   plainly visible in the PNG (`E:\temp\proof\item8_keyboard_shortcuts.png`).
+3. **The site's `verify:claims` still reports two PRE-EXISTING failures** in
+   two old changelog entries (a "1-3 second" and a "10 second" claim). The
+   baseline was captured **before** any of this work
+   (`E:\temp\proof\item7_site_claims_baseline.txt` — the same two failures on
+   the untouched site). The guide's own pages add **zero** new claim failures
+   (`E:\temp\proof\item7_site_claims.txt`).
+4. **The site's contrast checker decides 70 of its 229 text rules** — the rest
+   paint on an inherited or translucent surface. That is the site's own
+   limitation, not this run's, and the guide's new styles are inside the
+   stylesheet it reads.
+5. **A signed-in web (browser) Billing screenshot** was not possible without a
+   live Worker session, so the guide's phone shots use the real desktop
+   renderer at 390×844. The web build's guide link opens the site's PDF
+   instead.
+6. **The forbidden scan** treats a repo identity literal as a hard failure and
+   a secret **value** (a password, an SMTP host, an API key, a licence key) as
+   a hard failure; a bare UI label that the guide quotes ("Forgot password?")
+   is allowed. This interpretation is documented in `docs/guide/FINDINGS.md`
+   and the scans reported **0 hits** everywhere.
+
+## The product bugs found while writing the guide (reported, NOT fixed)
+
+1. **Billing's customer combobox opens by itself and steals the focus.**
+   `src/renderer/src/components/CustomerCombobox.tsx:59-69` — the `openSignal`
+   effect runs on mount (the signal starts at `0`), so the dropdown opens and
+   the customer input takes the focus away from the till's search box.
+   Proven by `E:\temp\proof\item8_billing_diagnostic.txt`. The guide itself is
+   correct (F6 really does open the customer search).
+2. **The F1 list prints F2 twice on Billing** — "Focus search / barcode input"
+   and "New sale / bill" both carry F2, but only the first one runs
+   (`src/renderer/src/pages/Billing.tsx:1732` catches F2 first).
+   Proof: `E:\temp\proof\item8_keyboard_shortcuts.png`.
+
+Both are **left alone on purpose**: they are product changes, and this run only
+writes the guide.
+
+## The owner's checklist
+
+Nothing here was released, pushed or deployed. These are the owner's steps:
+
+1. **Rebuild and reinstall the desktop app** so the guide ships inside it.
+   The three PDFs are packaged as `resources/guide/` (electron-builder's
+   `extraResources`), and the Help menu item opens the file from there. Until
+   the installer is rebuilt, an installed copy has no guide — the menu then
+   shows the friendly "not installed on this computer" message.
+2. **Deploy the website** (the site repo, branch `feature/client-guide`,
+   commits `efca5a6`, `050547b`, `9b51004`). After the deploy,
+   `https://rokarpos.co.uk/client-guide/` is the page and
+   `https://rokarpos.co.uk/downloads/rokar-pos-client-guide-en.pdf` (and
+   `-ro`, `-bilingual`) are the files.
+3. **Check the one thing a phone cannot show**: the QR code
+   (`/downloads/guide-qr.svg`) was drawn offline, but scan it once with a real
+   phone camera to be sure it opens the page.
+4. **Decide about the two product bugs** above (they are not part of the
+   guide).
+5. **Nothing else is waiting.** No version was bumped, no tag was made and no
+   release was cut.
+
+
 
 
 
