@@ -62,13 +62,17 @@ const LANGUAGE_LABEL = { en: 'English', ur: 'Urdu (Roman Urdu subtitles)' };
 
 // ── command line ─────────────────────────────────────────────────────────────
 function parseArgs(argv) {
-  const out = { chapter: null, all: false, qc: false };
+  const out = { chapter: null, all: false, qc: false, full: false, lang: null };
   for (let i = 2; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--chapter') out.chapter = argv[++i];
     else if (a === '--all') out.all = true;
     else if (a === '--qc') out.qc = true;
-    else throw new Error(`unknown argument: ${a}`);
+    else if (a === '--full') out.full = true;
+    else if (a === '--lang') {
+      out.lang = argv[++i];
+      if (!LANGUAGES.includes(out.lang)) throw new Error('--lang must be en or ur');
+    } else throw new Error(`unknown argument: ${a}`);
   }
   return out;
 }
@@ -230,7 +234,7 @@ function writeNarrationScript(file, chapter, lang) {
 }
 
 // ── one chapter ──────────────────────────────────────────────────────────────
-function buildChapter(chapterFile) {
+function buildChapter(chapterFile, langs) {
   const chapter = readJson(chapterFile);
   const id = chapter.id;
   const timingFile = path.join(VOICE_DIR, id, 'timing.json');
@@ -246,7 +250,7 @@ function buildChapter(chapterFile) {
   }
 
   const results = [];
-  for (const lang of LANGUAGES) {
+  for (const lang of langs) {
     const plan = timing.languages[lang];
     const segments = plan.segments;
     if (!segments.length) continue;
@@ -620,6 +624,11 @@ function main() {
   fs.mkdirSync(CHAPTER_OUT_DIR, { recursive: true });
   fs.mkdirSync(VOICE_DIR, { recursive: true });
 
+  if (args.all && args.lang) {
+    throw new Error('--all builds both languages; use --full --lang for one');
+  }
+  const langs = args.lang ? [args.lang] : LANGUAGES;
+
   if (args.qc) {
     // re-run the gates over what is already on disk
     const files = listChapters();
@@ -645,19 +654,40 @@ function main() {
     return;
   }
 
+  if (args.full) {
+    // rebuild the full video(s) from the chapter cuts that are already on disk
+    const all = listChapters();
+    const results = [];
+    for (const f of all) {
+      const chapter = readJson(path.join(CHAPTER_JSON_DIR, f));
+      const rs = LANGUAGES.map((lang) => {
+        const file = path.join(CHAPTER_OUT_DIR, `${chapter.id}.${lang}.mp4`);
+        if (!fs.existsSync(file)) return null;
+        const srt = path.join(CHAPTER_OUT_DIR, `${chapter.id}.${lang}.srt`);
+        const cues = fs.existsSync(srt) ? countCues(srt) : 0;
+        return { lang, file, duration: probeDuration(file), cues, steps: chapter.steps.length };
+      }).filter(Boolean);
+      if (rs.length) results.push({ chapter, results: rs });
+    }
+    for (const lang of langs) buildFull(lang, results);
+    writeChaptersTxt(results);
+    console.log('\nfull video(s) rebuilt from the chapter cuts; run --qc to re-check the gates');
+    return;
+  }
+
   let files = listChapters();
   if (args.chapter) files = files.filter((f) => f.startsWith(args.chapter));
   if (!files.length) throw new Error('no chapters selected');
 
   const results = [];
   for (const f of files) {
-    const built = buildChapter(path.join(CHAPTER_JSON_DIR, f));
+    const built = buildChapter(path.join(CHAPTER_JSON_DIR, f), langs);
     if (built) results.push(built);
   }
 
   if (args.all) {
     const fullResults = [];
-    for (const lang of LANGUAGES) {
+    for (const lang of langs) {
       const full = buildFull(lang, results);
       if (full) fullResults.push(full);
     }

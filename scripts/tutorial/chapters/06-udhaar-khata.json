@@ -12,7 +12,7 @@
       "caption_en": "Open Udhaar / Khata.",
       "caption_roman_urdu": "Udhaar / Khata kholein.",
       "narration_en": "This is the khata screen, the credit book of the shop. Every customer is a line here, with their phone number, their outstanding balance, how old that money is, and the discount they get.",
-      "narration_ur": "یہ khata screen ہے، یعنی دکان کی udhaar کتاب۔ ہر گاہک یہاں ایک line ہے، اس کے phone number، اس کے باقیے، اُس پیسے کی عمر، اور اس کے discount کے ساتھ۔"
+      "narration_ur": "یہ کھاتہ screen ہے، یعنی دکان کی اُدھار کتاب۔ ہر گاہک یہاں ایک line ہے، اُس کے phone number، اُس کے باقیے، اُس پیسے کی عمر، اور اُس کے discount کے ساتھ۔"
     },
     {
       "action": "wait",
@@ -20,7 +20,7 @@
       "caption_en": "The total the shop is owed.",
       "caption_roman_urdu": "Dukaan ko kul kitna dena hai.",
       "narration_en": "The badge at the top right is the total the shop is owed today. On the right of each row are the actions: profile, ledger, udhaar items, receive and a WhatsApp reminder.",
-      "narration_ur": "اوپر right کا badge ہے آج دکان کو کل کتنا ملنا ہے۔ ہر row کے right پر actions ہیں: profile، ledger، udhaar مال ڈالنا، پیسہ وصول کرنا، اور WhatsApp reminder۔"
+      "narration_ur": "اوپر دائیں طرف کا badge بتاتا ہے کہ آج دکان کو کل کتنا ملنا ہے۔ ہر row کے دائیں طرف actions ہیں: profile، ledger، اُدھار مال ڈالنا، پیسہ وصول کرنا، اور WhatsApp reminder۔"
     },
     {
       "action": "type",
@@ -56,7 +56,7 @@
       "caption_en": "Every entry has a date and a reason.",
       "caption_roman_urdu": "Har entry mein tareekh aur wajah.",
       "narration_en": "Every entry has a date, a particular and an amount. A credit entry means goods went out on udhaar, a payment entry means money came in. Nothing is written by hand.",
-      "narration_ur": "ہر entry میں تاریخ، Particular اور رقم ہوتی ہے۔ Credit entry کا مطلب ہے مال udhaar پر گیا، payment entry کا مطلب ہے پیسے آئے۔ اس لیے khata اور sales ہمیشہ ایک جیسے رہتے ہیں۔"
+      "narration_ur": "ہر entry میں تاریخ، Particular اور رقم ہوتی ہے۔ Credit entry کا مطلب ہے مال اُدھار پر گیا، payment entry کا مطلب ہے پیسے آئے۔ اسی لیے کھاتہ اور sales ہمیشہ ایک جیسے رہتے ہیں۔"
     },
     {
       "action": "wait",
@@ -64,7 +64,7 @@
       "caption_en": "Print, export or share the statement.",
       "caption_roman_urdu": "Statement print, export ya share karein.",
       "narration_en": "Under the ledger there is a statement toolbar: a date range, the paper size, a preview, print statement, export to Excel, export to PDF and a WhatsApp share.",
-      "narration_ur": "Khate کے نیچے statement toolbar ہے: date range، preview، print، Excel، PDF اور WhatsApp share۔ گاہک کو وہی khata ملتا ہے جو آپ دیکھ رہے ہیں۔"
+      "narration_ur": "کھاتے کے نیچے statement toolbar ہے: date range، preview، print، Excel، PDF اور WhatsApp share۔ گاہک کو وہی کھاتہ ملتا ہے جو آپ دیکھ رہے ہیں۔"
     },
     {
       "action": "key",
@@ -74,7 +74,7 @@
       "caption_en": "Close the ledger.",
       "caption_roman_urdu": "Khata band karein.",
       "narration_en": "Close the ledger and you are back on the customer list.",
-      "narration_ur": "Khata band کریں اور آپ wapas gahak ki list par hain۔"
+      "narration_ur": "کھاتہ بند کریں اور آپ واپس گاہک کی فہرست پر ہیں۔"
     },
     {
       "action": "click",
@@ -102,7 +102,7 @@
       "caption_en": "Save the payment.",
       "caption_roman_urdu": "Payment mehfooz karein.",
       "narration_en": "Press Save payment. The payment is written into the ledger, the balance drops by the same amount, and the drawer and the shift are updated in the same step.",
-      "narration_ur": "Save payment دبائیں۔ Payment khate mein likha jata hai، baqa utni hi qeemat se kam ho jata hai، اور drawer aur shift bhi usi hi step par update ho jate hain۔"
+      "narration_ur": "Save payment دبائیں۔ Payment کھاتے میں لکھا جاتا ہے، باقیہ اُتنی ہی رقم سے کم ہو جاتا ہے، اور drawer اور shift بھی اسی قدم پر update ہو جاتے ہیں۔"
     },
     {
       "action": "wait",
@@ -110,7 +110,7 @@
       "caption_en": "The payment is confirmed.",
       "caption_roman_urdu": "Payment ki tasdeeq ho gayi.",
       "narration_en": "A green notice confirms the payment, and the row in the list now shows the smaller balance. The whole khata moved forward with one click.",
-      "narration_ur": "Hara notice payment ki tasdeeq kar deta hai، اور list کی row میں اب چھوٹا باقیہ نظر آتا ہے۔ پورا khata ایک click کے ساتھ آگے بڑھ گیا۔"
+      "narration_ur": "سبز notice payment کی تصدیق کر دیتا ہے، اور list کی row میں اب چھوٹا باقیہ نظر آتا ہے۔ پورا کھاتہ ایک click کے ساتھ آگے بڑھ گیا۔"
     },
     {
       "action": "click",
@@ -127,7 +127,7 @@
       "caption_en": "Old money is the dangerous money.",
       "caption_roman_urdu": "Purana paisa khatarnaak paisa hai.",
       "narration_en": "This is the view that saves a shop. Money that is still current is easy to collect. Money over ninety days old is usually money you will never see, so chase that column first.",
-      "narration_ur": "یہی view دکان کو بچاتا ہے۔ جو پیسہ ابھی current ہے وہ لینا آسان ہے؛ جو پیسے پرانے ہیں وہ اکثر ایسے ہوتے ہیں جو آپ کبھی دیکھتے ہی نہیں۔"
+      "narration_ur": "یہی view دکان کو بچاتا ہے۔ جو پیسہ ابھی current ہے اُسے وصول کرنا آسان ہے۔ نوے دن سے پرانا پیسہ عموماً وہ ہوتا ہے جو آپ کو کبھی نہیں ملے گا، اس لیے پہلے اسی کالم کے پیچھے پڑیں۔"
     },
     {
       "action": "click",
@@ -136,7 +136,7 @@
       "caption_en": "Back to the customer list.",
       "caption_roman_urdu": "Gahak ki list par wapas.",
       "narration_en": "Switch back to the customer list. From here a udhaar sale is made the same way as a cash sale, only the payment mode changes to credit.",
-      "narration_ur": "گاہک کی list پر واپس جائیں۔ یہاں سے udhaar sale ویسے ہی بنتی ہے جیسے cash sale، صرف payment mode بدل کر credit ہو جاتا ہے، اور bill محفوظ ہوتے ہی باقیہ گاہک کے khate پر آ جاتا ہے۔"
+      "narration_ur": "گاہک کی فہرست پر واپس جائیں۔ یہاں سے اُدھار sale ویسے ہی بنتی ہے جیسے cash sale، صرف payment mode بدل کر credit ہو جاتا ہے، اور bill محفوظ ہوتے ہی باقیہ گاہک کے کھاتے پر آ جاتا ہے۔"
     },
     {
       "action": "wait",
@@ -144,7 +144,7 @@
       "caption_en": "The khata is the shop's memory.",
       "caption_roman_urdu": "Khata dukaan ki yaad hai.",
       "narration_en": "The khata is the shop's memory. It tells you who owes what and for how long, and keeps every payment received, so no customer is blamed for a payment that was made.",
-      "narration_ur": "Khata دکان کی یاد ہے۔ یہ بتاتا ہے کہ کون کتنا اور کتنے دن سے دے رہا ہے، اور ہر وصول شدہ payment محفوظ رکھتا ہے۔"
+      "narration_ur": "کھاتہ دکان کی یاد ہے۔ یہ بتاتا ہے کہ کون کتنا اور کتنے دن سے دے رہا ہے، اور ہر وصول شدہ payment محفوظ رکھتا ہے، تاکہ کسی گاہک پر ایسی payment کا الزام نہ لگے جو ہو چکی ہو۔"
     }
   ]
 }

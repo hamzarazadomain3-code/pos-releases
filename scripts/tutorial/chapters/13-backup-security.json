@@ -46,7 +46,7 @@
       "caption_en": "A backup you can trust.",
       "caption_roman_urdu": "Aik aisa backup jis par bharosa ho.",
       "narration_en": "A backup you can trust. The file is a real database, not a text export, so a restore puts back the shop's exact state on that day: stock, ledger and settings included.",
-      "narration_ur": "ایک ایسا backup جس پر بھروسہ ہو۔ File اصل database ہے، text export نہیں، اس لیے restore دکان کے اُس دن کی حالت واپس لا دیتا ہے: stock، khata اور settings سب شامل۔"
+      "narration_ur": "ایک ایسا backup جس پر بھروسہ ہو۔ File اصل database ہے، text export نہیں، اس لیے restore دکان کے اُس دن کی حالت واپس لا دیتا ہے: stock، کھاتہ اور settings سب شامل۔"
     },
     {
       "action": "click",
