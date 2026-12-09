@@ -63,6 +63,53 @@ npm run build
 
 Outputs compiled main process (`dist/main`) and built renderer (`dist/renderer`).
 
+## Client Guide (PDF)
+
+Rokar POS ships a printed-style **client guide** for the shop owner and the
+cashier: three PDFs (English, Roman English, and English + Roman English
+bilingual) built from the real app, with real screenshots.
+
+| File | What it is |
+|------|------------|
+| `docs/guide/outline.json` | The 9-chapter outline, written from the real routes, labels and shortcuts |
+| `docs/guide/en.json` | The English text for every step |
+| `docs/guide/ro.json` | The Roman English text for every step (same step ids) |
+| `docs/guide/img/*.png` | 32 screenshots captured from the real app against a throwaway demo database |
+| `docs/guide/dist/*.pdf` | The three built PDFs |
+| `docs/guide/dist/guide.json` | The manifest the website and the app read: version, build date, real byte sizes |
+
+### Rebuild it
+
+```bash
+npm run guide:seed      # fresh throwaway demo DB (never the shop's own pos.db)
+npm run guide:capture   # real Electron UI -> one PNG per screenshot id
+npm run guide:build     # the three PDFs + guide.json
+npm run guide:test      # shortcut resolution + version check + PDF verification
+npm run guide:all       # all four, in order
+```
+
+`guide:seed` and `guide:capture` write ONLY to a temporary database and to
+`docs/guide/img/`. `guide:build` writes only to `docs/guide/dist/`. No step ever
+opens the shop's own `pos.db`.
+
+### Checks
+
+- `scripts/guide/validate_shortcuts.cjs` — every `{shortcut:id}` in the content
+  resolves against the live registry in `src/shared/shortcuts.ts`, and the
+  English/Roman English step ids match.
+- `scripts/guide/check_version.cjs` — the guide, its manifest and the PDFs all
+  carry the **same version as `package.json`**. A version bump without a guide
+  rebuild fails here.
+- `scripts/guide/verify_pdf.cjs` — page count, chapter titles, version string,
+  image placements, TOC links, PDF bookmarks, `/Alt` text, metadata, no blank
+  pages, the forbidden-text scan, and a contact sheet.
+
+### In the app
+
+The guide opens from **Help → Client Guide (PDF)** and from the **F1** shortcut
+dialog. The PDFs are copied into the installer through `build.extraResources`
+(`docs/guide/dist` → `resources/guide`).
+
 ## Package (Windows Installer)
 
 ```bash

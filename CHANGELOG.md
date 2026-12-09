@@ -4,6 +4,34 @@ Newest first. Phase 0 entries cite the master-prompt item number; the Phase 1
 entries cite the phase item number. A DONE entry means code + a regression test
 + a saved proof run.
 
+## Client guide package (2026-12-09, v2.36.4)
+
+- **The client guide is now a shipped deliverable.** Three PDFs (English,
+  Roman English, English + Roman English bilingual) built from the real app:
+  9 chapters, 35 sections, 46 steps, 32 real screenshots, a clickable table
+  of contents, a quick start, per-chapter checklists, a glossary, an FAQ and a
+  screen index. 67 / 69 / 76 pages, 9.99 / 10.00 / 10.24 MB.
+- **The content is written from the app, not from memory.** `docs/guide/outline.json`
+  holds the outline (route, page, exact on-screen label, action, expected
+  result, role, screenshot id and the shortcut's **action id** — never a
+  hard-coded key), and `docs/guide/en.json` / `docs/guide/ro.json` hold the
+  English and Roman English text with identical step ids.
+- **The screenshots are real.** They are captured from the running Electron app
+  against a throwaway demo database (`scripts/guide/seed_demo.cjs`), never from
+  the shop's own data and never from a mocked-up image.
+- **The build is reproducible and checked.** `npm run guide:seed`,
+  `npm run guide:capture`, `npm run guide:build`, `npm run guide:test` and
+  `npm run guide:all`. `scripts/guide/check_version.cjs` fails the build when
+  the guide's version, its manifest or its PDF metadata no longer matches
+  `package.json`.
+- **In-app access.** **Help → Client Guide (PDF)** opens the bundled PDF in the
+  app's own language, and the **F1** shortcut dialog carries the same link. The
+  PDFs ship inside the installer (`build.extraResources`: `docs/guide/dist` →
+  `resources/guide`).
+- **Website package.** `npm run guide:publish` writes the downloadable package
+  for the Rokar marketing site, with the real file sizes and the version taken
+  from `docs/guide/dist/guide.json`.
+
 ## Phase 5 - the release, the owner checklist, the deploy (2026-11-28)
 
 - **5.1** **The final battery: every `test:*` / `check:*` script in

@@ -18,12 +18,21 @@
  *
  * Usage:
  *   POS_DB_PATH=E:\temp\guide-demo\guide.db node scripts/guide/seed_demo.cjs
+ *
+ * `npm run guide:seed` runs the CLI without POS_DB_PATH. In that case the
+ * script uses its OWN disposable scratch database under the OS temp folder
+ * (and wipes that scratch file first, so the seed is repeatable). An explicit
+ * POS_DB_PATH is never wiped - it is the caller's file.
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
+
+/** The disposable scratch database used when POS_DB_PATH is not set. */
+const DEFAULT_SEED_DB = path.join(os.tmpdir(), 'rokar-guide-seed', 'guide-demo.db');
 
 const APP_VERSION = require(path.join(PROJECT_ROOT, 'package.json')).version;
 
@@ -392,8 +401,17 @@ module.exports = { seedGuideDemo, SHOP, PRODUCTS, CUSTOMERS, SUPPLIERS, ean13 };
 
 if (require.main === module) {
   if (!process.env.POS_DB_PATH) {
-    console.error('POS_DB_PATH is not set — point it at a disposable database path first.');
-    process.exit(1);
+    // Our OWN scratch file under the OS temp folder. It is disposable by
+    // construction, so it is wiped first to make the seed repeatable.
+    process.env.POS_DB_PATH = DEFAULT_SEED_DB;
+    console.log(`POS_DB_PATH not set — using the disposable default ${DEFAULT_SEED_DB}`);
+    for (const suffix of ['', '-wal', '-shm']) {
+      try {
+        fs.rmSync(DEFAULT_SEED_DB + suffix, { force: true });
+      } catch {
+        /* ignore */
+      }
+    }
   }
   fs.mkdirSync(path.dirname(process.env.POS_DB_PATH), { recursive: true });
   seedGuideDemo()
