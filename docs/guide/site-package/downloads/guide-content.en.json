@@ -810,7 +810,7 @@
               "id": "ch8_s4_step1",
               "no": 1,
               "label": "Backup",
-              "action": "In Admin, configure the backup folder and run a backup. Keep the backup file somewhere other than the shop PC.",
+              "action": "In Admin, press “Backup Now” to write a copy of the database. The automatic daily backup goes to the shop’s Documents folder; to keep a copy off the shop PC, set the “Cloud sync folder” in Settings → Backup.",
               "result": "A dated database backup is written; a restore validates the file before swapping it in and re-runs migrations.",
               "shortcut": "",
               "tip": "Check the Dashboard's last-backup note; it warns when a backup is overdue.",

@@ -863,7 +863,7 @@
               "page": "Admin Control Panel",
               "label": "Backup",
               "labelSource": "src/renderer/src/i18n/en.json (backup section)",
-              "action": "In Admin, configure the backup folder and run a backup. Keep the backup file somewhere other than the shop PC.",
+              "action": "In Admin, press “Backup Now” to write a copy of the database. The automatic daily backup goes to the shop’s Documents folder; to keep a copy off the shop PC, set the “Cloud sync folder” in Settings → Backup.",
               "expectedResult": "A dated database backup is written; a restore validates the file before swapping it in and re-runs migrations.",
               "role": "owner",
               "screenshotId": "ch1_admin_01",

@@ -3,7 +3,7 @@
   "app": "Rokar POS",
   "version": "2.36.4",
   "buildDate": "2026-12-09",
-  "generatedAt": "2026-12-09T03:33:14.893Z",
+  "generatedAt": "2026-12-09T09:10:30.782Z",
   "fonts": [
     "LiberationSans-Regular.ttf",
     "LiberationSans-Bold.ttf"
@@ -51,21 +51,21 @@
       "id": "en",
       "label": "English",
       "file": "rokar-pos-client-guide-en.pdf",
-      "bytes": 10470583,
+      "bytes": 10472948,
       "sizeMB": 9.99
     },
     {
       "id": "ro",
       "label": "Roman English",
       "file": "rokar-pos-client-guide-ro.pdf",
-      "bytes": 10487277,
+      "bytes": 10487970,
       "sizeMB": 10
     },
     {
       "id": "bi",
       "label": "Bilingual",
       "file": "rokar-pos-client-guide-bilingual.pdf",
-      "bytes": 10739061,
+      "bytes": 10740200,
       "sizeMB": 10.24
     }
   ]

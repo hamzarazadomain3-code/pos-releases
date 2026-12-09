@@ -863,7 +863,7 @@
               "page": "Admin Control Panel",
               "label": "\"Backup\"",
               "labelSource": "src/renderer/src/i18n/en.json (backup section)",
-              "action": "Admin mein backup folder configure karein aur backup chalayein. Backup file shop PC se alag jagah rakhein.",
+              "action": "Admin mein “Backup Now” dabayein, is se database ki copy banti hai. Automatic daily backup shop ke Documents folder mein jata hai; shop PC se alag copy rakhni ho to Settings → Backup mein “Cloud sync folder” set karein.",
               "expectedResult": "Dated database backup likha jata hai; restore file validate karta hai pehle usko swap karne se aur phir migrations re-run karta hai.",
               "role": "owner",
               "screenshotId": "ch1_admin_01",
