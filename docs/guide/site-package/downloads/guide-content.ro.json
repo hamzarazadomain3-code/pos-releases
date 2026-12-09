@@ -1,0 +1,918 @@
+{
+  "language": "ro",
+  "label": "Roman English",
+  "quickStart": [
+    {
+      "id": "ch1_s1_step1",
+      "label": "Login",
+      "action": "Owner username aur password type karein, phir \"Login\" click karein. Brand-naye install par app aapko naya owner password set karne ke liye poochta hai pehle hi app khulta hai."
+    },
+    {
+      "id": "ch1_s2_step1",
+      "label": "English",
+      "action": "Sidebar footer mein language switch (English / Urdu) click karein."
+    },
+    {
+      "id": "ch1_s4_step1",
+      "label": "Add User",
+      "action": "Users & Roles kholein aur \"Add User\" click karein. Username, password dalein aur role choose karein: owner, manager ya cashier."
+    },
+    {
+      "id": "ch2_s1_step1",
+      "label": "Search / scan a product",
+      "action": "Billing kholein aur search box click karein. Product name type karein ya uska barcode scan karein."
+    },
+    {
+      "id": "ch2_s2_step1",
+      "label": "+ Customer",
+      "action": "\"+ Customer\" click karein, phir list se customer choose karein ya name/phone type karein."
+    },
+    {
+      "id": "ch2_s4_step1",
+      "label": "Held",
+      "action": "Cart mein items hon to hold shortcut dabayein (ya \"Hold\" click karein). Baad mein \"Held\" click karein aur bache hue bill par \"Resume\" choose karein."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "title": "Shuru Kaise Karein",
+      "intro": "Is chapter mein Rokar POS install karne ke baad ke sabse pehle kaam hain: sign-in karna, language choose karna, shop profile set karna, staff accounts banana with password recovery, aur licence activate karna.",
+      "recap": "Ab aapke paas ek working shop hai jisme owner password, sahi language, receipts par shop identity, roles ke saath staff accounts, aur activated licence hai.",
+      "sections": [
+        {
+          "id": "ch1_s1",
+          "title": "Pehla Sign-in",
+          "steps": [
+            {
+              "id": "ch1_s1_step1",
+              "no": 1,
+              "label": "Login",
+              "action": "Owner username aur password type karein, phir \"Login\" click karein. Brand-naye install par app aapko naya owner password set karne ke liye poochta hai pehle hi app khulta hai.",
+              "result": "App shell khul jata hai. Owner ya manager Dashboard par land karte hain; cashier Billing par (agar shop ne Settings mein alag landing page na chuni ho).",
+              "shortcut": "",
+              "tip": "Cashier PIN pad bhi use kar sakta hai: \"Cashier? Login with PIN\" click karein aur 4-digit PIN tap karein.",
+              "warning": "Pehli-baar owner password screen mandatory hai. Use band na karein — naya password set karein aur safe rakhein.",
+              "page": "Login",
+              "route": "login",
+              "role": "all"
+            }
+          ]
+        },
+        {
+          "id": "ch1_s2",
+          "title": "Language Badlein",
+          "steps": [
+            {
+              "id": "ch1_s2_step1",
+              "no": 1,
+              "label": "English",
+              "action": "Sidebar footer mein language switch (English / Urdu) click karein.",
+              "result": "Poora interface turant language badal deta hai; restart ki zaroorat nahi. Ye choice us user ke liye yaad rehti hai.",
+              "shortcut": "",
+              "tip": "PDF guide English aur Roman English dono mein hai; in-app interface English aur Urdu ke beech switch hota hai.",
+              "warning": "Shop data (product names, notes) translate nahi hota — wo jaise type kiya gaya waise hi print hota hai.",
+              "page": "Sidebar",
+              "route": "dashboard",
+              "role": "all"
+            }
+          ]
+        },
+        {
+          "id": "ch1_s3",
+          "title": "Shop Profile",
+          "steps": [
+            {
+              "id": "ch1_s3_step1",
+              "no": 1,
+              "label": "Shop Name",
+              "action": "Settings kholein aur Shop Name, Shop Address aur Phone fields edit karein, phir \"Save\" click karein.",
+              "result": "Nayi shop identity store ho jati hai aur receipts, invoices aur reports par dikhti hai.",
+              "shortcut": "",
+              "tip": "Guide ka sample shop \"Demo General Store\" hai aur sample phone 0300-0000000. Apni shop ke real details use karein.",
+              "warning": "Settings sirf owner ke liye hai. Manager ya cashier ye page nahi dekhte.",
+              "page": "Settings",
+              "route": "settings",
+              "role": "owner"
+            }
+          ]
+        },
+        {
+          "id": "ch1_s4",
+          "title": "Staff Accounts aur Recovery",
+          "steps": [
+            {
+              "id": "ch1_s4_step1",
+              "no": 1,
+              "label": "Add User",
+              "action": "Users & Roles kholein aur \"Add User\" click karein. Username, password dalein aur role choose karein: owner, manager ya cashier.",
+              "result": "Naya account sign-in kar sakta hai aur sirf us role ke allowed pages dekhta hai.",
+              "shortcut": "",
+              "tip": "Cashier: Billing aur Quick Sale. Manager: daily kaam, stock, sales aur reports. Owner: sab kuch, Settings, Users aur Admin bhi.",
+              "warning": "Owner accounts kam se kam rakhein. Role decide karta hai ke account kya change kar sakta hai.",
+              "page": "Users & Roles",
+              "route": "users",
+              "role": "owner"
+            },
+            {
+              "id": "ch1_s4_step2",
+              "no": 2,
+              "label": "Recovery & Security",
+              "action": "Recovery & Security card mein owner account ke liye security question aur answer set karein.",
+              "result": "Owner login screen par \"Forgot password?\" use karke password reset kar sakta hai us answer se (ya developer se support code leke).",
+              "shortcut": "",
+              "tip": "Answers normalised hote hain, isliye letter case aur extra spaces matter nahi karte.",
+              "warning": "Recovery answer share na karein. Support code single-use hota hai aur ek baar use hone ke baad expire ho jata hai.",
+              "page": "Users & Roles",
+              "route": "users",
+              "role": "owner"
+            }
+          ]
+        },
+        {
+          "id": "ch1_s5",
+          "title": "Activation aur Licence Status",
+          "steps": [
+            {
+              "id": "ch1_s5_step1",
+              "no": 1,
+              "label": "Activate",
+              "action": "Admin Control Panel kholein aur licence area mein activation key dalein, phir \"Activate\" click karein.",
+              "result": "Key licence server se validate hoti hai aur activation status dikhata hai. Lifetime licence ka koi yearly renewal nahi hota.",
+              "shortcut": "",
+              "tip": "App one-time, device-locked licence use karti hai. Activation ke liye internet chahiye; din-bhar billing ke liye nahi.",
+              "warning": "Revoked licence agle sale ko block karti hai. Activation key aur device shop ke control mein rakhein.",
+              "page": "Admin Control Panel",
+              "route": "admin",
+              "role": "owner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch2",
+      "title": "Billing — The Till",
+      "intro": "Is chapter mein rozana till ka workflow hai: products search aur add karna, customer aur discount lagana, payment lena, bill hold/recall karna, item return karna, aur shift open/close karna with cash drawer.",
+      "recap": "Ab aap bill start kar sakte hain, items add kar sakte hain, customer pick kar sakte hain, discount laga sakte hain, cash/card/e-wallet se payment le sakte hain, bill hold/resume kar sakte hain, item return kar sakte hain, aur shift cash drawer ke saath chala sakte hain.",
+      "sections": [
+        {
+          "id": "ch2_s1",
+          "title": "Bill Start aur Fill Karein",
+          "steps": [
+            {
+              "id": "ch2_s1_step1",
+              "no": 1,
+              "label": "Search / scan a product",
+              "action": "Billing kholein aur search box click karein. Product name type karein ya uska barcode scan karein.",
+              "result": "Matching products dropdown mein aa jate hain; scanner path dhundhe hue barcode ko seedha bill mein add kar deta hai.",
+              "shortcut": "F2",
+              "tip": "Wohi box customer bhi dhundhta hai name ya phone number se.",
+              "warning": "",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            },
+            {
+              "id": "ch2_s1_step2",
+              "no": 2,
+              "label": "Add it to the cart",
+              "action": "Highlighted product par Enter dabayein (ya click karein). Zaroorat ho to cart mein quantity badlein.",
+              "result": "Product cart line ki tarah dikhta hai apne price, quantity aur line total ke saath; bill totals turant update hote hain.",
+              "shortcut": "",
+              "tip": "Search result par do baar Enter dabayein: pehla pick karta hai, dusra quantity box kholta hai.",
+              "warning": "Expired batch till par block hota hai aur manager override chahiye.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch2_s2",
+          "title": "Customer aur Discount",
+          "steps": [
+            {
+              "id": "ch2_s2_step1",
+              "no": 1,
+              "label": "+ Customer",
+              "action": "\"+ Customer\" click karein, phir list se customer choose karein ya name/phone type karein.",
+              "result": "Customer bill se attach ho jata hai; credit sales aur customer-specific discounts usi customer ko use karte hain.",
+              "shortcut": "F6",
+              "tip": "Walk-in bill ko customer ki zaroorat nahi. Sirf tab choose karein jab sale credit par ho ya customer ka discount ho.",
+              "warning": "",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            },
+            {
+              "id": "ch2_s2_step2",
+              "no": 2,
+              "label": "Discount",
+              "action": "Bill discount field use karein aur payment lene se pehle amount ya percent choose karein.",
+              "result": "Discount bill se subtract hota hai aur receipt par dikhta hai.",
+              "shortcut": "Alt+D",
+              "tip": "Customer ka bacha hua discount automatically apply ho sakta hai; bill dikhata hai discount kahan se aaya.",
+              "warning": "Bohot bara discount shop ke price-floor approval maang sakta hai.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch2_s3",
+          "title": "Payment Lein",
+          "steps": [
+            {
+              "id": "ch2_s3_step1",
+              "no": 1,
+              "label": "Pay & Save",
+              "action": "\"Pay & Save\" click karein (ya save shortcut dabayein). Payment window mein Cash, Card, Easypaisa ya JazzCash choose karein, amount dalein aur \"Complete Sale\" click karein.",
+              "result": "Sale save hoti hai, stock kam hota hai, drawer/payment records likhe jate hain, aur success window receipt aur reprint offer karti hai.",
+              "shortcut": "Ctrl+S",
+              "tip": "Jab ek bill se zyada methods se pay hota ho to \"+ Split Payment\" use karein.",
+              "warning": "Expired item, below-cost price ya bohot zyada refund manager approval maang sakta hai.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch2_s4",
+          "title": "Hold, Recall aur Return",
+          "steps": [
+            {
+              "id": "ch2_s4_step1",
+              "no": 1,
+              "label": "Held",
+              "action": "Cart mein items hon to hold shortcut dabayein (ya \"Hold\" click karein). Baad mein \"Held\" click karein aur bache hue bill par \"Resume\" choose karein.",
+              "result": "Poora cart (items, prices, customer, discount) store hota hai aur waise hi wapas aata jaise chhoda tha.",
+              "shortcut": "F9",
+              "tip": "Held bills customer aur value se identify hote hain, isliye do similar carts asani se pehchaane ja sakte hain.",
+              "warning": "Held bill sale nahi hai: stock tab tak nahi hilta jab tak bill pay na ho.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            },
+            {
+              "id": "ch2_s4_step2",
+              "no": 2,
+              "label": "Return / Refund",
+              "action": "\"Return / Refund\" click karein. Original invoice load karein ya returned items scan karein, refund method choose karein aur confirm karein.",
+              "result": "Return apni negative sale ki tarah record hota hai, stock wapas chala jata hai (agar alag na kaha gaya ho) aur refund drawer ya customer ledger tak pahunchta hai.",
+              "shortcut": "Ctrl+Shift+F",
+              "tip": "Cash refund drawer ko affect karta hai; credit refund customer ke udhaar balance ko.",
+              "warning": "Refund issue karne se pehle open shift zaroori hai.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch2_s5",
+          "title": "Shift aur Drawer",
+          "steps": [
+            {
+              "id": "ch2_s5_step1",
+              "no": 1,
+              "label": "Open",
+              "action": "Pehle bill se pehle shift bar par \"Open\" click karein aur starting cash ginein. Din ke end mein \"Close Shift\" click karein aur drawer phir se ginein.",
+              "result": "Shift apna starting cash record karta hai aur closing par counted vs expected cash aur difference dikhata hai. Shifts page history rakhta hai.",
+              "shortcut": "Ctrl+O",
+              "tip": "Shift jo 24 ghante se zyada khuli rehti hai wo flag hoti hai; use band karein raat bhar khuli chhorne ke bajaye.",
+              "warning": "Cash drawer receipt printer setting follow karta hai, isliye galat configured printer drawer kicks ko bhi affect karta hai.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch2_s6",
+          "title": "Till Chhode Bina Key Dhundhein",
+          "steps": [
+            {
+              "id": "ch2_s6_step1",
+              "no": 1,
+              "label": "Keyboard Shortcuts",
+              "action": "Kisi bhi screen par F1 dabayein Keyboard Shortcuts window kholne ke liye. Uske search box mein type karke list filter karein.",
+              "result": "Window current screen ke valid keys dikhati hai (plus wo keys jo har jagah kaam karti hain).",
+              "shortcut": "F1",
+              "tip": "Billing footer bhi most-used till keys ki ek line dikhata hai.",
+              "warning": "",
+              "page": "Keyboard Shortcuts",
+              "route": "billing",
+              "role": "all"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch3",
+      "title": "Inventory aur Stock",
+      "intro": "Is chapter mein products add/edit karna, stock movements ko ledger aur FIFO report se trace karna, reorder suggestions se purchase orders banana, stock audit chalana, aur price/barcode labels print karna cover hua hai.",
+      "recap": "Ab aap products bana sakte hain opening stock ke saath, har stock movement ledger mein dekh sakte hain, bache hue FIFO batches dekh sakte hain, app se suggest karwa sakte hain kya reorder karna hai, audit se shelf count kar sakte hain, aur shop floor ke liye labels print kar sakte hain.",
+      "sections": [
+        {
+          "id": "ch3_s1",
+          "title": "Product Add aur Edit Karein",
+          "steps": [
+            {
+              "id": "ch3_s1_step1",
+              "no": 1,
+              "label": "+ Add Product",
+              "action": "Inventory kholein aur \"+ Add Product\" click karein. Name, prices, opening quantity aur low-stock threshold bharein, phir \"Save\" click karein.",
+              "result": "Product stock movement ke saath banta hai aur catalogue mein aa jata hai; Billing par turant becha ja sakta hai.",
+              "shortcut": "F5",
+              "tip": "Barcode field scanned code accept karta hai. Product photo PC se upload ho sakti hai.",
+              "warning": "Cost price wo hai jo shop ne diya; sale price wo hai jo customer deta hai. Inhe swap na karein.",
+              "page": "Inventory",
+              "route": "inventory",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch3_s2",
+          "title": "Stock Kahan Gaya Dekhein",
+          "steps": [
+            {
+              "id": "ch3_s2_step1",
+              "no": 1,
+              "label": "Stock Transaction Ledger",
+              "action": "Stock Transaction Ledger kholein aur product search karein.",
+              "result": "Har stock movement uske time, type, quantity aur reference ke saath listed hai, taaki farq ko sale, purchase, return ya adjustment tak trace kiya ja sake.",
+              "shortcut": "",
+              "tip": "Stock adjustment se pehle aur baad dono entries dekhne ke liye chalayein.",
+              "warning": "",
+              "page": "Stock Transaction Ledger",
+              "route": "stockLedger",
+              "role": "manager"
+            },
+            {
+              "id": "ch3_s2_step2",
+              "no": 2,
+              "label": "FIFO Stock Report",
+              "action": "FIFO Stock Report kholein aur product expand karein.",
+              "result": "Har bacha hua batch apni quantity, cost aur expiry ke saath dikhta hai, jo stock hai jo FIFO sale path use karega.",
+              "shortcut": "",
+              "tip": "Till sabse pehle batch bechti hai; expired batch kabhi nahi bikti.",
+              "warning": "",
+              "page": "FIFO Stock Report",
+              "route": "fifoStock",
+              "role": "manager"
+            },
+            {
+              "id": "ch3_s2_step3",
+              "no": 3,
+              "label": "Reorder Suggestions",
+              "action": "Reorder Suggestions kholein aur reorder point ke neeche wali lines review karein. Kharidne wali select karein aur \"Create purchase order(s)\" click karein.",
+              "result": "Select ki gayi lines ke liye draft purchase order banta hai (sirf un lines ke liye jinke paas supplier hai).",
+              "shortcut": "",
+              "tip": "Window, safety days aur cover days Reorder settings mein tune ho sakte hain.",
+              "warning": "Bina supplier wali line orders banate waqt skip ho jati hai.",
+              "page": "Reorder Suggestions",
+              "route": "reorder",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch3_s3",
+          "title": "Shelf Count Karein",
+          "steps": [
+            {
+              "id": "ch3_s3_step1",
+              "no": 1,
+              "label": "Start New Audit",
+              "action": "Stock Audit kholein aur \"Start New Audit\" click karein. Har product ke liye counted quantity type karein aur audit save karein.",
+              "result": "App counted vs system quantity compare karta hai, variance record karta hai aur audit complete hone par stock adjust kar sakta hai.",
+              "shortcut": "",
+              "tip": "Usi unit mein ginein jisme product stocked hai.",
+              "warning": "Audit complete karne se stock badalta hai; variance list pehle review karein.",
+              "page": "Stock Audit",
+              "route": "audits",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch3_s4",
+          "title": "Labels Print Karein",
+          "steps": [
+            {
+              "id": "ch3_s4_step1",
+              "no": 1,
+              "label": "Label Studio",
+              "action": "Label Studio kholein. Stock label sizes ke liye Quick Labels use karein, ya Designer se custom label bana ke print karein.",
+              "result": "Asli label configured label printer par print hota hai product ke price, barcode aur (jab set ho) expiry ke saath.",
+              "shortcut": "",
+              "tip": "Label printer aur barcode DPI Settings → Printers & Paper mein hain.",
+              "warning": "2-across roll ko matching label size aur column setting chahiye, warna doosra label liner se bahar aa jayega.",
+              "page": "Label Studio",
+              "route": "labelStudio",
+              "role": "manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch4",
+      "title": "Purchases aur Suppliers",
+      "intro": "Is chapter mein stock ka supplier side cover hua hai: supplier add karna, purchase order banana aur receive karna, aur supplier ko pay karna.",
+      "recap": "Ab aap suppliers bana sakte hain, purchase orders bana sakte hain, goods receive kar sakte hain (jo stock badhata hai aur batch/cost history likhta hai), aur supplier ledger ke khilaf payments record kar sakte hain.",
+      "sections": [
+        {
+          "id": "ch4_s1",
+          "title": "Supplier Add Karein",
+          "steps": [
+            {
+              "id": "ch4_s1_step1",
+              "no": 1,
+              "label": "Add Supplier",
+              "action": "Purchases & Suppliers kholein, Suppliers tab par rahein aur \"Add Supplier\" click karein. Name, phone aur address dalein, phir save karein.",
+              "result": "Supplier purchase orders ke liye available hai aur uska payable ledger bhi.",
+              "shortcut": "",
+              "tip": "Supplier ka ledger track karta hai ke shop abhi bhi kya owe karta hai.",
+              "warning": "",
+              "page": "Purchases & Suppliers",
+              "route": "purchases",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch4_s2",
+          "title": "Purchase Order Banaein aur Receive Karein",
+          "steps": [
+            {
+              "id": "ch4_s2_step1",
+              "no": 1,
+              "label": "New Purchase Order",
+              "action": "Purchase Orders tab par \"New Purchase Order\" click karein. Supplier pick karein, products aur quantities add karein, phir \"Create\" (ya \"Save draft\") click karein.",
+              "result": "Purchase order apni lines aur totals ke saath save hota hai. Use banana stock abhi nahi badalta.",
+              "shortcut": "",
+              "tip": "Order ka search box name, SKU, barcode aur scanner se kaam karta hai.",
+              "warning": "Draft received purchase nahi hai. Use receive karein jab goods actually aa jayein.",
+              "page": "New Purchase Order",
+              "route": "purchases",
+              "role": "manager"
+            },
+            {
+              "id": "ch4_s2_step2",
+              "no": 2,
+              "label": "Receive",
+              "action": "Ordered purchase kholein aur \"Receive\" click karein. Har line kitni aayi hai type karein aur confirm karein.",
+              "result": "Stock received quantities se badhta hai, batch/cost history likhi jati hai aur supplier payable update hota hai.",
+              "shortcut": "",
+              "tip": "Sirf utni quantity receive karein jo physically aayi hai; partial delivery baaki ke liye khuli rehti hai.",
+              "warning": "Shop ki costing setting decide karti hai ke product cost price purchase ke saath chalti hai ya same rehti hai.",
+              "page": "Purchases & Suppliers",
+              "route": "purchases",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch4_s3",
+          "title": "Supplier Ko Pay Karein",
+          "steps": [
+            {
+              "id": "ch4_s3_step1",
+              "no": 1,
+              "label": "Record payment",
+              "action": "Supplier ke Ledger / Pay view kholein aur \"Record payment\" click karein. Amount aur payment method dalein.",
+              "result": "Payment supplier ledger mein likha jata hai aur outstanding payable kam hota hai.",
+              "shortcut": "",
+              "tip": "Ledger purchases aur cancellation entries payments ke saath dikhata hai.",
+              "warning": "",
+              "page": "Supplier Ledger",
+              "route": "purchases",
+              "role": "manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch5",
+      "title": "Customers aur Udhaar",
+      "intro": "Is chapter mein credit ka customer side cover hua hai: customer add karna unke details ke saath, unka ledger padhna bills aur payments ka, aur unke outstanding balance ke khilaf paisa lena.",
+      "recap": "Ab aap customers bana sakte hain (WhatsApp receipts ke liye phone ke saath), unka ledger khol ke har credit bill aur payment dekh sakte hain, aur payment record kar ke unka balance kam kar sakte hain.",
+      "sections": [
+        {
+          "id": "ch5_s1",
+          "title": "Customer Add Karein",
+          "steps": [
+            {
+              "id": "ch5_s1_step1",
+              "no": 1,
+              "label": "+ Add Customer",
+              "action": "Udhaar / Khata kholein aur \"+ Add Customer\" click karein. Kam se kam name dalein; WhatsApp receipts ke liye phone aur address bhi add karein.",
+              "result": "Customer banta hai aur udhaar list mein zero balance ke saath dikhta hai.",
+              "shortcut": "F9",
+              "tip": "Customer form mein contact, identity/tax, credit aur notes ke tabs hain. Default discount bhi wahan bach sakta hai.",
+              "warning": "Duplicate phone flag hota hai; dusra account banane ke bajaye existing customer use karein.",
+              "page": "Udhaar / Khata",
+              "route": "udhaar",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch5_s2",
+          "title": "Ledger Padhein aur Settle Karein",
+          "steps": [
+            {
+              "id": "ch5_s2_step1",
+              "no": 1,
+              "label": "Ledger",
+              "action": "Udhaar list mein customer dhoondhein aur \"Ledger\" click karein.",
+              "result": "Har credit bill, payment aur opening balance date order mein running balance ke saath listed hai.",
+              "shortcut": "",
+              "tip": "List mein customer ka phone number do ek-name logon ko asani se alag kar deta hai.",
+              "warning": "",
+              "page": "Udhaar / Khata",
+              "route": "udhaar",
+              "role": "manager"
+            },
+            {
+              "id": "ch5_s2_step2",
+              "no": 2,
+              "label": "Receive",
+              "action": "Customer ke row par \"Receive\" click karein, amount dalein aur payment method choose karein.",
+              "result": "Payment customer ledger ke khilaf record hoti hai aur bacha hua balance update hota hai.",
+              "shortcut": "",
+              "tip": "Jab kayi customers ek din pay karein to \"Bulk Collect\" use karein.",
+              "warning": "Yahan payment sale ke through nahi jati, isliye ye sales invoice nahi banaati.",
+              "page": "Udhaar / Khata",
+              "route": "udhaar",
+              "role": "manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch6",
+      "title": "Returns, Quotations aur Sales Tools",
+      "intro": "Is chapter mein extra sales screens group ki gayi hain: invoice return karna ya cash refund karna, quotation banana jo baad mein sale ban sakta hai, automatic promotions set karna, aur salesman commissions review karna.",
+      "recap": "Ab aap items return kar sakte hain (stock wapas, refund drawer ya customer credit), quotations bana sakte hain (stock tab tak nahi jata jab tak convert na ho), promotions set kar sakte hain jo till automatically apply karta hai, aur har salesman ke commission totals dekh sakte hain.",
+      "sections": [
+        {
+          "id": "ch6_s1",
+          "title": "Invoice Return Karna ya Cash Refund",
+          "steps": [
+            {
+              "id": "ch6_s1_step1",
+              "no": 1,
+              "label": "Returns / Refunds",
+              "action": "Returns / Refunds kholein. Original invoice select karein, returned items tick karein, quantity dalein aur refund confirm karein.",
+              "result": "Negative sale record hoti hai, stock wapas chala jata hai (default se) aur refund drawer ya customer ledger mein likha jata hai.",
+              "shortcut": "Ctrl+Shift+F",
+              "tip": "Jab koi invoice na ho to \"Cash Refund\" section use karein.",
+              "warning": "Configured manager threshold se upar ka refund manager maangta hai.",
+              "page": "Returns / Refunds",
+              "route": "returns",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch6_s2",
+          "title": "Quotations",
+          "steps": [
+            {
+              "id": "ch6_s2_step1",
+              "no": 1,
+              "label": "New Quotation",
+              "action": "Quotations kholein aur \"New Quotation\" click karein. Customer aur products add karein, validity set karein, phir save karein.",
+              "result": "Quotation stock liye bina store hoti hai. Baad mein isko sale mein convert kiya ja sakta hai.",
+              "shortcut": "",
+              "tip": "Bachi hui quotations Billing ke Quotes list mein bhi dikhti hain.",
+              "warning": "Quotation sale nahi hai; stock tab hi hilta hai jab wo convert ho ke bill hoti hai.",
+              "page": "Quotations",
+              "route": "quotations",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch6_s3",
+          "title": "Promotions",
+          "steps": [
+            {
+              "id": "ch6_s3_step1",
+              "no": 1,
+              "label": "New Promotion",
+              "action": "Promotions kholein aur \"New Promotion\" click karein. Percent, fixed amount ya buy-X-get-Y choose karein, product/category aur dates set karein, phir save karein.",
+              "result": "Promotion chuni gayi dates ke liye active hoti hai aur till best matching rule automatically apply karta hai.",
+              "shortcut": "",
+              "tip": "\"Discount Rules\" card dikhata hai kya abhi active hai.",
+              "warning": "Expired promotion apne end date par apply hona band kar deti hai; list usko abhi bhi dikhati hai.",
+              "page": "Promotions",
+              "route": "promotions",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch6_s4",
+          "title": "Salesman Commissions",
+          "steps": [
+            {
+              "id": "ch6_s4_step1",
+              "no": 1,
+              "label": "Salesman Commissions",
+              "action": "Salesman Commissions kholein aur period ke liye commission rows review karein.",
+              "result": "Har salesman ki sales aur commission dikhti hai taaki shop unhe settle kar sake.",
+              "shortcut": "",
+              "tip": "Commission rules har salesman ke liye configured hoti hain; page resulting amounts dikhata hai.",
+              "warning": "",
+              "page": "Salesman Commissions",
+              "route": "commissions",
+              "role": "manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch7",
+      "title": "Dashboard, Reports aur Expenses",
+      "intro": "Is chapter mein at-a-glance Dashboard, built-in Reports & Analytics, Custom Report banana, aur daily Expenses record karna cover hua hai.",
+      "recap": "Dashboard aaj ke KPIs dikhata hai; Reports & Analytics mein standard reports hain; Custom Reports aapko apne columns pick karne deta hai; Expenses wo costs record karta hai jo profit kam karte hain lekin stock nahi badhate.",
+      "sections": [
+        {
+          "id": "ch7_s1",
+          "title": "Din Ek Nazar Mein",
+          "steps": [
+            {
+              "id": "ch7_s1_step1",
+              "no": 1,
+              "label": "Dashboard",
+              "action": "Sign-in ke baad Dashboard kholein.",
+              "result": "KPI cards aaj ke sales, bills, udhaar, low stock aur expenses dikhate hain; recent-sales list latest bills dikhati hai.",
+              "shortcut": "",
+              "tip": "Har card uske number ke peeche wali report kholta hai.",
+              "warning": "Figures shop ke real data hain. Is guide ke screenshots sirf demo shop ke hain.",
+              "page": "Dashboard",
+              "route": "dashboard",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch7_s2",
+          "title": "Reports",
+          "steps": [
+            {
+              "id": "ch7_s2_step1",
+              "no": 1,
+              "label": "Reports & Analytics",
+              "action": "Reports & Analytics kholein, report tab aur date range choose karein, phir run/refresh karein.",
+              "result": "Chuni gayi report period ke liye render hoti hai aur PDF ya Excel export ho sakti hai jahan report offer karti hai.",
+              "shortcut": "Ctrl+R",
+              "tip": "Date range shop ke business-day settings use karti hai.",
+              "warning": "",
+              "page": "Reports & Analytics",
+              "route": "reports",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch7_s3",
+          "title": "Custom Reports",
+          "steps": [
+            {
+              "id": "ch7_s3_step1",
+              "no": 1,
+              "label": "Custom Reports",
+              "action": "Custom Reports kholein aur zaroori columns/fields choose karein, phir save ya run karein report.",
+              "result": "Bachi hui custom report dobara rebuild kiye bina re-run ho sakti hai.",
+              "shortcut": "",
+              "tip": "Custom report tab use karein jab built-in report ke paas sahi data ho lekin galat columns.",
+              "warning": "",
+              "page": "Custom Reports",
+              "route": "customReports",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch7_s4",
+          "title": "Expenses",
+          "steps": [
+            {
+              "id": "ch7_s4_step1",
+              "no": 1,
+              "label": "+ New Expense",
+              "action": "Expenses kholein aur \"+ New Expense\" click karein. Category, amount, date aur note dalein, phir save karein.",
+              "result": "Expense record hoti hai aur period ka profit kam karti hai; cash expenses drawer expectation mein reflect hote hain.",
+              "shortcut": "",
+              "tip": "Expense categories Categories tab se manage karein.",
+              "warning": "Expense purchase nahi hai: ye kabhi stock nahi badhati.",
+              "page": "Expenses",
+              "route": "expenses",
+              "role": "manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch8",
+      "title": "Settings, Printing aur Admin",
+      "intro": "Is chapter mein owner-only Settings page (general, appearance, billing), Printers & Paper panel, receipt/Invoice Designer, Admin Control Panel, aur backups cover hue hain.",
+      "recap": "Owner shop identity, currency, language, printers aur paper sizes set karta hai, receipt design karta hai, Admin mein system settings manage karta hai, aur shop ke data ko bachane ke liye backups schedule karta hai.",
+      "sections": [
+        {
+          "id": "ch8_s1",
+          "title": "Owner Ke Settings",
+          "steps": [
+            {
+              "id": "ch8_s1_step1",
+              "no": 1,
+              "label": "Settings",
+              "action": "Settings kholein aur jo general, appearance, language aur billing options shop ko chahiye wo save karein.",
+              "result": "Changes store hote hain aur shop par apply hote hain; receipt aur reports chuni gayi identity aur currency use karte hain.",
+              "shortcut": "Alt+S",
+              "tip": "Ek section ek waqt par badlein aur save karein, taaki galat value asani se undo ho sake.",
+              "warning": "Settings sirf owner ke liye hai; cashiers kabhi ye page nahi dekhte.",
+              "page": "Settings",
+              "route": "settings",
+              "role": "owner"
+            }
+          ]
+        },
+        {
+          "id": "ch8_s2",
+          "title": "Printers aur Receipt Design",
+          "steps": [
+            {
+              "id": "ch8_s2_step1",
+              "no": 1,
+              "label": "Printers & Paper",
+              "action": "Settings mein Printers & Paper panel kholein aur receipt, invoice aur label printers aur unke paper set karein.",
+              "result": "Receipts receipt printer par chuni gayi roll width par jati hain; invoices aur labels apne slots use karte hain. Test pages millimetre ruler print karte hain.",
+              "shortcut": "",
+              "tip": "Paper badalne ke baad hamesha test page chalayein; wo dikhata hai ke right edge cut to nahi ho rahi.",
+              "warning": "\"Ask every time\" har print ke liye Windows dialog kholta hai; \"System default\" Windows ke default par silently print karta hai.",
+              "page": "Settings → Printers & Paper",
+              "route": "settings",
+              "role": "owner"
+            },
+            {
+              "id": "ch8_s2_step2",
+              "no": 2,
+              "label": "Invoice Templates",
+              "action": "Invoice Templates / receipt designer kholein aur sections aur fields edit karein, phir save karke sample preview karein.",
+              "result": "Bachaya hua design agle preview aur print ke liye use hota hai; sample normal ya return receipt dikhata hai.",
+              "shortcut": "",
+              "tip": "Receipt design opt-in hai: existing shops shipped receipt use karte rehte hain jab tak design save na ho aur apply na ho.",
+              "warning": "Receipt design shop-wide hoti hai. Busy din se pehle real printer par test karein.",
+              "page": "Invoice Templates",
+              "route": "invoiceAdmin",
+              "role": "owner"
+            }
+          ]
+        },
+        {
+          "id": "ch8_s3",
+          "title": "Admin Control Panel",
+          "steps": [
+            {
+              "id": "ch8_s3_step1",
+              "no": 1,
+              "label": "Admin Control Panel",
+              "action": "Admin Control Panel kholein taaki system settings, feature toggles, shortcut bindings, user management aur system reports review kar sakte hain.",
+              "result": "Owner-only administration ek jagah par hai; har section apne changes save karta hai.",
+              "shortcut": "Alt+A",
+              "tip": "Feature toggles optional pages enable karte hain jaise Transfers/Branches (multi-branch) aur Restaurant.",
+              "warning": "Feature disable karne se uska page sabke liye hide ho jata hai; existing data delete nahi hota.",
+              "page": "Admin Control Panel",
+              "route": "admin",
+              "role": "owner"
+            }
+          ]
+        },
+        {
+          "id": "ch8_s4",
+          "title": "Backups aur Recovery",
+          "steps": [
+            {
+              "id": "ch8_s4_step1",
+              "no": 1,
+              "label": "Backup",
+              "action": "Admin mein backup folder configure karein aur backup chalayein. Backup file shop PC se alag jagah rakhein.",
+              "result": "Dated database backup likha jata hai; restore file validate karta hai pehle usko swap karne se aur phir migrations re-run karta hai.",
+              "shortcut": "",
+              "tip": "Dashboard ka last-backup note check karein; wo warn karta hai jab backup overdue ho.",
+              "warning": "Restore shop database replace karta hai. Purana restore karne se pehle fresh backup bana lein.",
+              "page": "Admin Control Panel",
+              "route": "admin",
+              "role": "owner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch9",
+      "title": "Keyboard Shortcuts aur Daily Speed",
+      "intro": "Is chapter mein global keyboard helpers (F1 help, Ctrl+K command palette), till-specific keys jo har cashier ko yaad honi chahiye, aur phone-width layout jo till ko chhoti screen par bhi usable rakhta hai, collect kiye gaye hain.",
+      "recap": "F1 context-sensitive help kholta hai; Ctrl+K kisi bhi page par naam se jump karta hai; Billing footer most-used till keys dikhata hai; phone par sidebar drawer banta hai aur bottom bar pinned pages ko ek tap door rakhta hai.",
+      "sections": [
+        {
+          "id": "ch9_s1",
+          "title": "F1 Help aur Page Finder",
+          "steps": [
+            {
+              "id": "ch9_s1_step1",
+              "no": 1,
+              "label": "Keyboard Shortcuts",
+              "action": "F1 dabayein shortcut help kholne ke liye. Phir se dabayein (ya Escape) band karne ke liye.",
+              "result": "Help window current page ke upar khulti hai aur us screen ke keys list karti hai.",
+              "shortcut": "F1",
+              "tip": "Search box key naam ya action naam se filter karta hai.",
+              "warning": "",
+              "page": "Keyboard Shortcuts",
+              "route": "global",
+              "role": "all"
+            },
+            {
+              "id": "ch9_s1_step2",
+              "no": 2,
+              "label": "Go to page (command palette)",
+              "action": "Ctrl+K dabayein, page ka hissa type karein aur Enter dabayein.",
+              "result": "Palette matching pages list karta hai; Enter highlighted page kholta hai bina sidebar use kiye.",
+              "shortcut": "Ctrl+K",
+              "tip": "Palette signed-in role ki izzat karta hai: cashier owner-only page nahi khol sakta.",
+              "warning": "",
+              "page": "Command palette",
+              "route": "global",
+              "role": "all"
+            }
+          ]
+        },
+        {
+          "id": "ch9_s2",
+          "title": "Till Keys Jo Yaad Rakhni Chahiye",
+          "steps": [
+            {
+              "id": "ch9_s2_step1",
+              "no": 1,
+              "label": "Focus search / barcode input",
+              "action": "Till ke search, new-bill, repeat, express, hold aur held-bill keys Keyboard Shortcuts list se use karein.",
+              "result": "Matching Billing action mouse ke bina chalti hai.",
+              "shortcut": "F2",
+              "tip": "Actions aur unke keys hain: F2, F5, F7, F8, F9 aur F12.",
+              "warning": "Owner Admin → Keyboard Shortcuts mein key badal sakta hai. PDF app ke apne registry se key resolve karta hai, isliye wo hamesha build se match karti hai.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            },
+            {
+              "id": "ch9_s2_step2",
+              "no": 2,
+              "label": "Save & print receipt",
+              "action": "Save shortcut dabayein save karne aur payment lene ke liye; save+print dabayein ek hi step mein save aur print karne ke liye.",
+              "result": "Sale complete hoti hai aur save+print ke liye receipt receipt printer par chali jati hai.",
+              "shortcut": "Ctrl+Shift+S",
+              "tip": "Ctrl+Shift+S save aur print karta hai; Ctrl+P last sale reprint karta hai.",
+              "warning": "Web app mein browser-reserved keys automatically Ctrl+Alt+… combinations se replace ho jati hain.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch9_s3",
+          "title": "Phone-Width Layout",
+          "steps": [
+            {
+              "id": "ch9_s3_step1",
+              "no": 1,
+              "label": "Billing",
+              "action": "Phone-sized screen (390×844 sample) par Billing kholein. Menu button use karein sidebar tak pahunchne ke liye; bottom bar pinned pages rakhta hai.",
+              "result": "Billing, cart aur sidebar horizontal scroll ke bina usable rehte hain; pinned pages ek tap door hain.",
+              "shortcut": "",
+              "tip": "Phone bottom bar wahi sidebar menu se banti hai jo desktop sidebar hai.",
+              "warning": "Sample real renderer ka hai phone width par. Signed-in cloud web-app capture Worker-backed session chahiye aur included nahi hai.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

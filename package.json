@@ -138,6 +138,7 @@
     "guide:build": "node scripts/guide/build_pdf.cjs",
     "guide:test": "npm run build:main && node scripts/guide/validate_shortcuts.cjs && node scripts/guide/check_version.cjs && node scripts/guide/verify_pdf.cjs && node scripts/guide/test_client_guide.cjs",
     "guide:test:ui": "npm run build && electron scripts/guide/test_client_guide_ui.js",
+    "guide:publish": "node scripts/guide/publish_site.cjs",
     "guide:all": "npm run guide:seed && npm run guide:capture && npm run guide:build && npm run guide:test",
     "test:licensing": "npm run build:main && electron scripts/test_licensing.js",
     "test:keyboard": "npm run build && electron scripts/keyboard_smoke.js",

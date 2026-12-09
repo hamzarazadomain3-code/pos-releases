@@ -1,0 +1,918 @@
+{
+  "language": "en",
+  "label": "English",
+  "quickStart": [
+    {
+      "id": "ch1_s1_step1",
+      "label": "Login",
+      "action": "Type the owner username and password, then click Login. On a brand-new install the app asks you to set a new owner password before it opens."
+    },
+    {
+      "id": "ch1_s2_step1",
+      "label": "English",
+      "action": "In the sidebar footer, click the language switch (English / اردو)."
+    },
+    {
+      "id": "ch1_s4_step1",
+      "label": "Add User",
+      "action": "Open Users & Roles and click Add User. Enter a username, a password and pick the role: owner, manager or cashier."
+    },
+    {
+      "id": "ch2_s1_step1",
+      "label": "Search / scan a product",
+      "action": "Open Billing and click the search box. Type a product name or scan its barcode."
+    },
+    {
+      "id": "ch2_s2_step1",
+      "label": "+ Customer",
+      "action": "Click + Customer, then pick a customer from the list or type a name/phone."
+    },
+    {
+      "id": "ch2_s4_step1",
+      "label": "Held",
+      "action": "With items in the cart, press the hold shortcut (or click Hold). Later click Held and choose Resume on the saved bill."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "title": "Getting Started",
+      "intro": "This chapter covers the very first things you do after installing Rokar POS: signing in, choosing the language, setting the shop profile, creating staff accounts with password recovery, and activating the licence.",
+      "recap": "You now have a working shop with an owner password, the right language, a shop identity on receipts, staff accounts with roles, and an activated licence.",
+      "sections": [
+        {
+          "id": "ch1_s1",
+          "title": "First sign-in",
+          "steps": [
+            {
+              "id": "ch1_s1_step1",
+              "no": 1,
+              "label": "Login",
+              "action": "Type the owner username and password, then click Login. On a brand-new install the app asks you to set a new owner password before it opens.",
+              "result": "The app shell opens. An owner or manager lands on the Dashboard; a cashier lands on Billing (unless the shop chose another landing page in Settings).",
+              "shortcut": "",
+              "tip": "A cashier can use the PIN pad instead: click \"Cashier? Login with PIN\" and tap the 4-digit PIN.",
+              "warning": "The first-run owner password screen is mandatory. Do not close it — set the new password and keep it safe.",
+              "page": "Login",
+              "route": "login",
+              "role": "all"
+            }
+          ]
+        },
+        {
+          "id": "ch1_s2",
+          "title": "Switch the language",
+          "steps": [
+            {
+              "id": "ch1_s2_step1",
+              "no": 1,
+              "label": "English",
+              "action": "In the sidebar footer, click the language switch (English / اردو).",
+              "result": "The whole interface switches language immediately; no restart is needed. The choice is remembered for that user.",
+              "shortcut": "",
+              "tip": "The PDF guide exists in English and Roman English; the in-app interface switches between English and Urdu.",
+              "warning": "Shop data (product names, notes) is not translated — it prints exactly as it was typed.",
+              "page": "Sidebar",
+              "route": "dashboard",
+              "role": "all"
+            }
+          ]
+        },
+        {
+          "id": "ch1_s3",
+          "title": "Shop profile",
+          "steps": [
+            {
+              "id": "ch1_s3_step1",
+              "no": 1,
+              "label": "Shop Name",
+              "action": "Open Settings and edit the Shop Name, Shop Address and Phone fields, then click Save.",
+              "result": "The new shop identity is stored and appears on receipts, invoices and reports.",
+              "shortcut": "",
+              "tip": "The guide's sample shop is \"Demo General Store\" and its sample phone is 0300-0000000. Use your own real details in your shop.",
+              "warning": "Settings is owner-only. A manager or cashier does not see this page.",
+              "page": "Settings",
+              "route": "settings",
+              "role": "owner"
+            }
+          ]
+        },
+        {
+          "id": "ch1_s4",
+          "title": "Staff accounts and recovery",
+          "steps": [
+            {
+              "id": "ch1_s4_step1",
+              "no": 1,
+              "label": "Add User",
+              "action": "Open Users & Roles and click Add User. Enter a username, a password and pick the role: owner, manager or cashier.",
+              "result": "The new account can sign in and sees only the pages allowed for its role.",
+              "shortcut": "",
+              "tip": "Cashier: Billing and Quick Sale. Manager: daily work, stock, sales and reports. Owner: everything, including Settings, Users and Admin.",
+              "warning": "Keep owner accounts to a minimum. The role decides what the account can change.",
+              "page": "Users & Roles",
+              "route": "users",
+              "role": "owner"
+            },
+            {
+              "id": "ch1_s4_step2",
+              "no": 2,
+              "label": "Recovery & Security",
+              "action": "In the Recovery & Security card, set a security question and answer for the owner account.",
+              "result": "The owner can use \"Forgot password?\" on the login screen to reset the password with that answer (or with a support code from the developer).",
+              "shortcut": "",
+              "tip": "Answers are normalised, so letter case and extra spaces do not matter.",
+              "warning": "Do not share the recovery answer. A support code is single-use and expires after it is used once.",
+              "page": "Users & Roles",
+              "route": "users",
+              "role": "owner"
+            }
+          ]
+        },
+        {
+          "id": "ch1_s5",
+          "title": "Activation and licence status",
+          "steps": [
+            {
+              "id": "ch1_s5_step1",
+              "no": 1,
+              "label": "Activate",
+              "action": "Open Admin Control Panel and use the licence area to enter the activation key, then click Activate.",
+              "result": "The key is validated with the licence server and the activation status is shown. A lifetime licence has no yearly renewal.",
+              "shortcut": "",
+              "tip": "The app uses a one-time, device-locked licence. Activation needs the internet; day-to-day billing does not.",
+              "warning": "A revoked licence blocks the next sale. Keep the activation key and the device in the shop's control.",
+              "page": "Admin Control Panel",
+              "route": "admin",
+              "role": "owner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch2",
+      "title": "Billing — the Till",
+      "intro": "This chapter walks through the daily till workflow: searching and adding products, attaching a customer and discount, taking the payment, holding and recalling a bill, returning an item, and opening and closing the shift.",
+      "recap": "You can start a bill, add items, pick a customer, apply a discount, take payment by cash/card/e-wallet, hold and resume a bill, return an item, and run the shift with its cash drawer.",
+      "sections": [
+        {
+          "id": "ch2_s1",
+          "title": "Start and fill a bill",
+          "steps": [
+            {
+              "id": "ch2_s1_step1",
+              "no": 1,
+              "label": "Search / scan a product",
+              "action": "Open Billing and click the search box. Type a product name or scan its barcode.",
+              "result": "Matching products appear in the dropdown; the scanner path adds a found barcode straight to the bill.",
+              "shortcut": "F2",
+              "tip": "The same box also finds a customer by name or phone number.",
+              "warning": "",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            },
+            {
+              "id": "ch2_s1_step2",
+              "no": 2,
+              "label": "Add it to the cart",
+              "action": "Press Enter on the highlighted product (or click it). Change the quantity in the cart if needed.",
+              "result": "The product appears as a cart line with its price, quantity and line total; the bill totals update immediately.",
+              "shortcut": "",
+              "tip": "Press Enter twice on a search result: the first picks it, the second opens the quantity box.",
+              "warning": "An expired batch is blocked at the till and needs a manager override.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch2_s2",
+          "title": "Customer and discount",
+          "steps": [
+            {
+              "id": "ch2_s2_step1",
+              "no": 1,
+              "label": "+ Customer",
+              "action": "Click + Customer, then pick a customer from the list or type a name/phone.",
+              "result": "The customer is attached to the bill; credit sales and customer-specific discounts use that customer.",
+              "shortcut": "F6",
+              "tip": "A walk-in bill needs no customer. Choose one only when the sale is on credit or the customer has a discount.",
+              "warning": "",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            },
+            {
+              "id": "ch2_s2_step2",
+              "no": 2,
+              "label": "Discount",
+              "action": "Use the bill discount field and choose amount or percent before taking the payment.",
+              "result": "The discount is subtracted from the bill and shown on the receipt.",
+              "shortcut": "Alt+D",
+              "tip": "A customer's saved discount can be applied automatically; the bill shows where the discount came from.",
+              "warning": "A very large discount may need the shop's price-floor approval.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch2_s3",
+          "title": "Take the payment",
+          "steps": [
+            {
+              "id": "ch2_s3_step1",
+              "no": 1,
+              "label": "Pay & Save",
+              "action": "Click Pay & Save (or press the save shortcut). In the Payment window choose Cash, Card, Easypaisa or JazzCash, enter the amount and click Complete Sale.",
+              "result": "The sale is saved, stock is reduced, the drawer/payment records are written, and the success window offers the receipt and a reprint.",
+              "shortcut": "Ctrl+S",
+              "tip": "Use + Split Payment when one bill is paid with more than one method.",
+              "warning": "An expired item, a below-cost price or a very high refund can require manager approval.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch2_s4",
+          "title": "Hold, recall and return",
+          "steps": [
+            {
+              "id": "ch2_s4_step1",
+              "no": 1,
+              "label": "Held",
+              "action": "With items in the cart, press the hold shortcut (or click Hold). Later click Held and choose Resume on the saved bill.",
+              "result": "The whole cart (items, prices, customer, discount) is stored and comes back exactly as it was left.",
+              "shortcut": "F9",
+              "tip": "Held bills are identified by customer and value, so two similar carts are easy to tell apart.",
+              "warning": "A held bill is not a sale: stock does not move until the bill is paid.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            },
+            {
+              "id": "ch2_s4_step2",
+              "no": 2,
+              "label": "Return / Refund",
+              "action": "Click Return / Refund. Load the original invoice or scan the returned items, choose the refund method and confirm.",
+              "result": "A return is recorded as its own negative sale, stock goes back (unless told otherwise) and the refund reaches the drawer or the customer ledger.",
+              "shortcut": "Ctrl+Shift+F",
+              "tip": "A cash refund affects the drawer; a credit refund affects the customer's udhaar balance.",
+              "warning": "An open shift is required before a refund can be issued.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch2_s5",
+          "title": "The shift and the drawer",
+          "steps": [
+            {
+              "id": "ch2_s5_step1",
+              "no": 1,
+              "label": "Open",
+              "action": "Before the first bill, click Open on the shift bar and count the starting cash. At the end of the day click Close Shift and count the drawer again.",
+              "result": "The shift records its starting cash and, at closing, the counted versus expected cash and the difference. The Shifts page keeps the history.",
+              "shortcut": "Ctrl+O",
+              "tip": "A shift left open for more than 24 hours is flagged; close it rather than leaving it open overnight.",
+              "warning": "The cash drawer follows the receipt printer setting, so a misconfigured printer also affects drawer kicks.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch2_s6",
+          "title": "Find a key without leaving the till",
+          "steps": [
+            {
+              "id": "ch2_s6_step1",
+              "no": 1,
+              "label": "Keyboard Shortcuts",
+              "action": "Press F1 on any screen to open the Keyboard Shortcuts window. Type in its search box to filter the list.",
+              "result": "The window shows only the keys valid on the current screen (plus the keys that work everywhere).",
+              "shortcut": "F1",
+              "tip": "The Billing footer also shows a one-line strip of the most-used till keys.",
+              "warning": "",
+              "page": "Keyboard Shortcuts",
+              "route": "billing",
+              "role": "all"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch3",
+      "title": "Inventory and Stock",
+      "intro": "This chapter covers adding and editing products, tracing stock movements through the ledger and FIFO report, using reorder suggestions to create purchase orders, running a stock audit, and printing price/barcode labels.",
+      "recap": "You can create products with opening stock, see every stock movement in the ledger, view remaining FIFO batches, let the app suggest what to reorder, count the shelf with an audit, and print labels for the shop floor.",
+      "sections": [
+        {
+          "id": "ch3_s1",
+          "title": "Add and edit a product",
+          "steps": [
+            {
+              "id": "ch3_s1_step1",
+              "no": 1,
+              "label": "+ Add Product",
+              "action": "Open Inventory and click + Add Product. Fill the name, prices, opening quantity and low-stock threshold, then click Save.",
+              "result": "The product is created with a stock movement and appears in the catalogue; it can be sold on Billing immediately.",
+              "shortcut": "F5",
+              "tip": "The barcode field accepts a scanned code. A product photo can be uploaded from the PC.",
+              "warning": "Cost price is what the shop paid; sale price is what the customer pays. Do not swap them.",
+              "page": "Inventory",
+              "route": "inventory",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch3_s2",
+          "title": "See where the stock went",
+          "steps": [
+            {
+              "id": "ch3_s2_step1",
+              "no": 1,
+              "label": "Stock Transaction Ledger",
+              "action": "Open Stock Transaction Ledger and search for a product.",
+              "result": "Every stock movement is listed with its time, type, quantity and reference, so a difference can be traced to a sale, purchase, return or adjustment.",
+              "shortcut": "",
+              "tip": "Run it before and after a stock adjustment to see both entries.",
+              "warning": "",
+              "page": "Stock Transaction Ledger",
+              "route": "stockLedger",
+              "role": "manager"
+            },
+            {
+              "id": "ch3_s2_step2",
+              "no": 2,
+              "label": "FIFO Stock Report",
+              "action": "Open FIFO Stock Report and expand a product.",
+              "result": "Each remaining batch is shown with its quantity, cost and expiry, which is the stock the FIFO sale path will use.",
+              "shortcut": "",
+              "tip": "The till sells the earliest batch first; an expired batch is never sold.",
+              "warning": "",
+              "page": "FIFO Stock Report",
+              "route": "fifoStock",
+              "role": "manager"
+            },
+            {
+              "id": "ch3_s2_step3",
+              "no": 3,
+              "label": "Reorder Suggestions",
+              "action": "Open Reorder Suggestions and review the lines below their reorder point. Select the ones to buy and click Create purchase order(s).",
+              "result": "A draft purchase order is created for the selected lines (only lines with a supplier).",
+              "shortcut": "",
+              "tip": "The window, safety days and cover days can be tuned in the Reorder settings.",
+              "warning": "A line with no supplier is skipped when orders are created.",
+              "page": "Reorder Suggestions",
+              "route": "reorder",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch3_s3",
+          "title": "Count the shelf",
+          "steps": [
+            {
+              "id": "ch3_s3_step1",
+              "no": 1,
+              "label": "Start New Audit",
+              "action": "Open Stock Audit and click Start New Audit. Type the counted quantity for each product and save the audit.",
+              "result": "The app compares counted versus system quantity, records the variance and can adjust the stock when the audit is completed.",
+              "shortcut": "",
+              "tip": "Count in the same unit the product is stocked in.",
+              "warning": "Completing an audit changes stock; review the variance list first.",
+              "page": "Stock Audit",
+              "route": "audits",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch3_s4",
+          "title": "Print labels",
+          "steps": [
+            {
+              "id": "ch3_s4_step1",
+              "no": 1,
+              "label": "Label Studio",
+              "action": "Open Label Studio. Use Quick Labels for the stock label sizes, or Designer to draw a custom label, then print.",
+              "result": "A real label prints on the configured label printer with the product's price, barcode and (when set) expiry.",
+              "shortcut": "",
+              "tip": "The label printer and barcode DPI live in Settings → Printers & Paper.",
+              "warning": "A 2-across roll needs the matching label size and column setting, otherwise the second label lands off the liner.",
+              "page": "Label Studio",
+              "route": "labelStudio",
+              "role": "manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch4",
+      "title": "Purchases and Suppliers",
+      "intro": "This chapter covers the supplier side of stock: adding a supplier, creating and receiving a purchase order, and paying the supplier.",
+      "recap": "You can create suppliers, build purchase orders, receive goods (which increases stock and writes batch/cost history), and record payments against the supplier ledger.",
+      "sections": [
+        {
+          "id": "ch4_s1",
+          "title": "Add a supplier",
+          "steps": [
+            {
+              "id": "ch4_s1_step1",
+              "no": 1,
+              "label": "Add Supplier",
+              "action": "Open Purchases & Suppliers, stay on the Suppliers tab and click Add Supplier. Enter the name, phone and address, then save.",
+              "result": "The supplier is available for purchase orders and its payable ledger.",
+              "shortcut": "",
+              "tip": "The supplier's ledger tracks what the shop still owes.",
+              "warning": "",
+              "page": "Purchases & Suppliers",
+              "route": "purchases",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch4_s2",
+          "title": "Create and receive a purchase order",
+          "steps": [
+            {
+              "id": "ch4_s2_step1",
+              "no": 1,
+              "label": "New Purchase Order",
+              "action": "On the Purchase Orders tab click New Purchase Order. Pick the supplier, add the products and quantities, then click Create (or Save draft).",
+              "result": "The purchase order is saved with its lines and totals. Creating it does not change stock yet.",
+              "shortcut": "",
+              "tip": "The search box in the order works with name, SKU, barcode and a scanner.",
+              "warning": "A draft is not a received purchase. Receive it when the goods actually arrive.",
+              "page": "New Purchase Order",
+              "route": "purchases",
+              "role": "manager"
+            },
+            {
+              "id": "ch4_s2_step2",
+              "no": 2,
+              "label": "Receive",
+              "action": "Open the ordered purchase and click Receive. Type how much of each line arrived and confirm.",
+              "result": "Stock rises by the received quantities, the batch/cost history is written and the supplier payable is updated.",
+              "shortcut": "",
+              "tip": "Receive only the quantity that physically arrived; a partial delivery stays open for the rest.",
+              "warning": "The shop's costing setting decides whether the product cost price follows the purchase or stays unchanged.",
+              "page": "Purchases & Suppliers",
+              "route": "purchases",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch4_s3",
+          "title": "Pay the supplier",
+          "steps": [
+            {
+              "id": "ch4_s3_step1",
+              "no": 1,
+              "label": "Record payment",
+              "action": "Open the supplier's Ledger / Pay view and click Record payment. Enter the amount and the payment method.",
+              "result": "The payment is written to the supplier ledger and the outstanding payable drops.",
+              "shortcut": "",
+              "tip": "The ledger shows the purchase and cancellation entries next to the payments.",
+              "warning": "",
+              "page": "Supplier Ledger",
+              "route": "purchases",
+              "role": "manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch5",
+      "title": "Customers and Udhaar",
+      "intro": "This chapter covers the customer side of credit: adding a customer with their details, reading their ledger of bills and payments, and receiving money against their outstanding balance.",
+      "recap": "You can create customers (with phone for WhatsApp receipts), open their ledger to see every credit bill and payment, and record a payment that reduces their balance.",
+      "sections": [
+        {
+          "id": "ch5_s1",
+          "title": "Add a customer",
+          "steps": [
+            {
+              "id": "ch5_s1_step1",
+              "no": 1,
+              "label": "+ Add Customer",
+              "action": "Open Udhaar / Khata and click + Add Customer. Enter at least the name; add the phone and address for WhatsApp receipts.",
+              "result": "The customer is created and appears in the udhaar list with a zero balance.",
+              "shortcut": "F9",
+              "tip": "The customer form has tabs for contact, identity/tax, credit and notes. A default discount can be saved there too.",
+              "warning": "A duplicate phone is flagged; use the existing customer instead of creating a second account.",
+              "page": "Udhaar / Khata",
+              "route": "udhaar",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch5_s2",
+          "title": "Read and settle a ledger",
+          "steps": [
+            {
+              "id": "ch5_s2_step1",
+              "no": 1,
+              "label": "Ledger",
+              "action": "Find the customer in the udhaar list and click Ledger.",
+              "result": "Every credit bill, payment and opening balance is listed in date order with the running balance.",
+              "shortcut": "",
+              "tip": "The customer's phone number in the list makes two people with the same name easy to tell apart.",
+              "warning": "",
+              "page": "Udhaar / Khata",
+              "route": "udhaar",
+              "role": "manager"
+            },
+            {
+              "id": "ch5_s2_step2",
+              "no": 2,
+              "label": "Receive",
+              "action": "Click Receive on the customer's row, enter the amount and choose the payment method.",
+              "result": "The payment is recorded against the customer ledger and the remaining balance updates.",
+              "shortcut": "",
+              "tip": "Use Bulk Collect when several customers pay on the same day.",
+              "warning": "A payment here does not go through a sale, so it does not create a sales invoice.",
+              "page": "Udhaar / Khata",
+              "route": "udhaar",
+              "role": "manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch6",
+      "title": "Returns, Quotations and Sales Tools",
+      "intro": "This chapter groups the extra sales screens: returning an invoice or refunding cash, creating a quotation that can later become a sale, setting up automatic promotions, and reviewing salesman commissions.",
+      "recap": "You can return items (stock goes back, refund goes to drawer or customer credit), create quotations (no stock taken until converted), set up promotions that the till applies automatically, and view commission totals per salesman.",
+      "sections": [
+        {
+          "id": "ch6_s1",
+          "title": "Return an invoice or refund cash",
+          "steps": [
+            {
+              "id": "ch6_s1_step1",
+              "no": 1,
+              "label": "Returns / Refunds",
+              "action": "Open Returns / Refunds. Select the original invoice, tick the returned items, enter the quantity and confirm the refund.",
+              "result": "A negative sale is recorded, stock is restored (by default) and the refund is written to the drawer or the customer ledger.",
+              "shortcut": "Ctrl+Shift+F",
+              "tip": "Use the Cash Refund section when there is no invoice to point at.",
+              "warning": "A refund above the configured manager threshold needs a manager.",
+              "page": "Returns / Refunds",
+              "route": "returns",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch6_s2",
+          "title": "Quotations",
+          "steps": [
+            {
+              "id": "ch6_s2_step1",
+              "no": 1,
+              "label": "New Quotation",
+              "action": "Open Quotations and click New Quotation. Add the customer and products, set the validity, then save.",
+              "result": "The quotation is stored without taking stock. It can later be converted into a sale.",
+              "shortcut": "",
+              "tip": "Saved quotations also appear on Billing's Quotes list.",
+              "warning": "A quotation is not a sale; stock moves only when it is converted and billed.",
+              "page": "Quotations",
+              "route": "quotations",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch6_s3",
+          "title": "Promotions",
+          "steps": [
+            {
+              "id": "ch6_s3_step1",
+              "no": 1,
+              "label": "New Promotion",
+              "action": "Open Promotions and click New Promotion. Choose percent, fixed amount or buy-X-get-Y, set the product/category and the dates, then save.",
+              "result": "The promotion is active for the chosen dates and the till applies the best matching rule automatically.",
+              "shortcut": "",
+              "tip": "The Discount Rules card lists what is currently active.",
+              "warning": "An expired promotion stops applying on its end date; the list still shows it.",
+              "page": "Promotions",
+              "route": "promotions",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch6_s4",
+          "title": "Salesman commissions",
+          "steps": [
+            {
+              "id": "ch6_s4_step1",
+              "no": 1,
+              "label": "Salesman Commissions",
+              "action": "Open Salesman Commissions and review the commission rows for the period.",
+              "result": "Each salesman's sales and commission are shown so the shop can settle them.",
+              "shortcut": "",
+              "tip": "Commission rules are configured per salesman; the page shows the resulting amounts.",
+              "warning": "",
+              "page": "Salesman Commissions",
+              "route": "commissions",
+              "role": "manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch7",
+      "title": "Dashboard, Reports and Expenses",
+      "intro": "This chapter covers the at-a-glance Dashboard, the built-in Reports & Analytics, building a Custom Report, and recording daily Expenses.",
+      "recap": "The Dashboard shows today's KPIs; Reports & Analytics has the standard reports; Custom Reports lets you pick your own columns; Expenses records costs that reduce profit but do not add stock.",
+      "sections": [
+        {
+          "id": "ch7_s1",
+          "title": "The day at a glance",
+          "steps": [
+            {
+              "id": "ch7_s1_step1",
+              "no": 1,
+              "label": "Dashboard",
+              "action": "Open Dashboard after signing in.",
+              "result": "The KPI cards show today's sales and bills, udhaar, low stock and expenses; the recent-sales list shows the latest bills.",
+              "shortcut": "",
+              "tip": "Each card opens the report behind its number.",
+              "warning": "The figures are the shop's real data. The screenshots in this guide use a demo shop only.",
+              "page": "Dashboard",
+              "route": "dashboard",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch7_s2",
+          "title": "Reports",
+          "steps": [
+            {
+              "id": "ch7_s2_step1",
+              "no": 1,
+              "label": "Reports & Analytics",
+              "action": "Open Reports & Analytics, choose the report tab and the date range, then run/refresh it.",
+              "result": "The chosen report renders for the period and can be exported to PDF or Excel where the report offers it.",
+              "shortcut": "Ctrl+R",
+              "tip": "The date range uses the shop's business-day settings.",
+              "warning": "",
+              "page": "Reports & Analytics",
+              "route": "reports",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch7_s3",
+          "title": "Custom reports",
+          "steps": [
+            {
+              "id": "ch7_s3_step1",
+              "no": 1,
+              "label": "Custom Reports",
+              "action": "Open Custom Reports and choose the columns/fields you need, then save or run the report.",
+              "result": "A saved custom report can be re-run without rebuilding it.",
+              "shortcut": "",
+              "tip": "Use a custom report when the built-in report has the right data but the wrong columns.",
+              "warning": "",
+              "page": "Custom Reports",
+              "route": "customReports",
+              "role": "manager"
+            }
+          ]
+        },
+        {
+          "id": "ch7_s4",
+          "title": "Expenses",
+          "steps": [
+            {
+              "id": "ch7_s4_step1",
+              "no": 1,
+              "label": "+ New Expense",
+              "action": "Open Expenses and click + New Expense. Enter the category, amount, date and note, then save.",
+              "result": "The expense is recorded and reduces the period's profit; cash expenses are reflected in the drawer expectation.",
+              "shortcut": "",
+              "tip": "Manage expense categories from the Categories tab.",
+              "warning": "An expense is not a purchase: it never adds stock.",
+              "page": "Expenses",
+              "route": "expenses",
+              "role": "manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch8",
+      "title": "Settings, Printing and Admin",
+      "intro": "This chapter covers the owner-only Settings page (general, appearance, billing), the Printers & Paper panel, the receipt/Invoice Designer, the Admin Control Panel, and backups.",
+      "recap": "The owner sets the shop identity, currency, language, printers and paper sizes, designs the receipt, manages system settings in Admin, and schedules backups to protect the shop's data.",
+      "sections": [
+        {
+          "id": "ch8_s1",
+          "title": "Settings the owner controls",
+          "steps": [
+            {
+              "id": "ch8_s1_step1",
+              "no": 1,
+              "label": "Settings",
+              "action": "Open Settings and save the general, appearance, language and billing options the shop needs.",
+              "result": "The changes are stored and apply to the shop; the receipt and reports use the chosen identity and currency.",
+              "shortcut": "Alt+S",
+              "tip": "Change one section at a time and save, so a wrong value is easy to undo.",
+              "warning": "Settings is owner-only; cashiers never see this page.",
+              "page": "Settings",
+              "route": "settings",
+              "role": "owner"
+            }
+          ]
+        },
+        {
+          "id": "ch8_s2",
+          "title": "Printers and receipt design",
+          "steps": [
+            {
+              "id": "ch8_s2_step1",
+              "no": 1,
+              "label": "Printers & Paper",
+              "action": "In Settings, open the Printers & Paper panel and set the receipt, invoice and label printers and their paper.",
+              "result": "Receipts go to the receipt printer on the chosen roll width; invoices and labels use their own slots. Test pages print a millimetre ruler.",
+              "shortcut": "",
+              "tip": "Always run the test page after changing paper; it shows whether the right edge is cut off.",
+              "warning": "\"Ask every time\" opens the Windows dialog for every print; \"System default\" prints silently to Windows' default.",
+              "page": "Settings → Printers & Paper",
+              "route": "settings",
+              "role": "owner"
+            },
+            {
+              "id": "ch8_s2_step2",
+              "no": 2,
+              "label": "Invoice Templates",
+              "action": "Open Invoice Templates / the receipt designer and edit the sections and fields, then save and preview a sample.",
+              "result": "The saved design is used for the next preview and print; the sample shows a normal or return receipt.",
+              "shortcut": "",
+              "tip": "The receipt design is opt-in: existing shops keep the shipped receipt until the design is saved and applied.",
+              "warning": "A receipt design is shop-wide. Test it on the real printer before a busy day.",
+              "page": "Invoice Templates",
+              "route": "invoiceAdmin",
+              "role": "owner"
+            }
+          ]
+        },
+        {
+          "id": "ch8_s3",
+          "title": "Admin control panel",
+          "steps": [
+            {
+              "id": "ch8_s3_step1",
+              "no": 1,
+              "label": "Admin Control Panel",
+              "action": "Open Admin Control Panel to review system settings, feature toggles, shortcut bindings, user management and system reports.",
+              "result": "Owner-only administration is reachable in one place; each section saves its own changes.",
+              "shortcut": "Alt+A",
+              "tip": "Feature toggles enable optional pages such as Transfers/Branches (multi-branch) and Restaurant.",
+              "warning": "Disabling a feature hides its page for everyone; existing data is not deleted.",
+              "page": "Admin Control Panel",
+              "route": "admin",
+              "role": "owner"
+            }
+          ]
+        },
+        {
+          "id": "ch8_s4",
+          "title": "Backups and recovery",
+          "steps": [
+            {
+              "id": "ch8_s4_step1",
+              "no": 1,
+              "label": "Backup",
+              "action": "In Admin, configure the backup folder and run a backup. Keep the backup file somewhere other than the shop PC.",
+              "result": "A dated database backup is written; a restore validates the file before swapping it in and re-runs migrations.",
+              "shortcut": "",
+              "tip": "Check the Dashboard's last-backup note; it warns when a backup is overdue.",
+              "warning": "Restoring replaces the shop database. Make a fresh backup before restoring an old one.",
+              "page": "Admin Control Panel",
+              "route": "admin",
+              "role": "owner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ch9",
+      "title": "Keyboard Shortcuts and Daily Speed",
+      "intro": "This chapter collects the global keyboard helpers (F1 help, Ctrl+K command palette), the till-specific keys every cashier should memorise, and the phone-width layout that keeps the till usable on a small screen.",
+      "recap": "F1 opens context-sensitive help; Ctrl+K jumps to any page by name; the Billing footer shows the most-used till keys; on a phone the sidebar becomes a drawer and a bottom bar keeps the pinned pages one tap away.",
+      "sections": [
+        {
+          "id": "ch9_s1",
+          "title": "F1 help and the page finder",
+          "steps": [
+            {
+              "id": "ch9_s1_step1",
+              "no": 1,
+              "label": "Keyboard Shortcuts",
+              "action": "Press F1 to open the shortcut help. Press it again (or Escape) to close.",
+              "result": "The help window opens over the current page and lists the keys for that screen.",
+              "shortcut": "F1",
+              "tip": "The search box filters by the key name or the action name.",
+              "warning": "",
+              "page": "Keyboard Shortcuts",
+              "route": "global",
+              "role": "all"
+            },
+            {
+              "id": "ch9_s1_step2",
+              "no": 2,
+              "label": "Go to page (command palette)",
+              "action": "Press Ctrl+K, type part of a page name and press Enter.",
+              "result": "The palette lists matching pages; Enter opens the highlighted page without using the sidebar.",
+              "shortcut": "Ctrl+K",
+              "tip": "The palette respects the signed-in role: a cashier cannot open an owner-only page.",
+              "warning": "",
+              "page": "Command palette",
+              "route": "global",
+              "role": "all"
+            }
+          ]
+        },
+        {
+          "id": "ch9_s2",
+          "title": "The till keys worth memorising",
+          "steps": [
+            {
+              "id": "ch9_s2_step1",
+              "no": 1,
+              "label": "Focus search / barcode input",
+              "action": "Use the till's search, new-bill, repeat, express, hold and held-bill keys from the Keyboard Shortcuts list.",
+              "result": "The matching Billing action runs without reaching for the mouse.",
+              "shortcut": "F2",
+              "tip": "The actions and their keys are: F2, F5, F7, F8, F9 and F12.",
+              "warning": "A key can be changed by the owner in Admin → Keyboard Shortcuts. The PDF resolves the key from the app's own registry, so it always matches the build.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            },
+            {
+              "id": "ch9_s2_step2",
+              "no": 2,
+              "label": "Save & print receipt",
+              "action": "Press the save shortcut to save and take payment; press save+print to save and print in one step.",
+              "result": "The sale completes and, for save+print, the receipt is sent to the receipt printer.",
+              "shortcut": "Ctrl+Shift+S",
+              "tip": "Ctrl+Shift+S saves and prints; Ctrl+P reprints the last sale.",
+              "warning": "In the web app, browser-reserved keys are replaced automatically with Ctrl+Alt+… combinations.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        },
+        {
+          "id": "ch9_s3",
+          "title": "The phone-width layout",
+          "steps": [
+            {
+              "id": "ch9_s3_step1",
+              "no": 1,
+              "label": "Billing",
+              "action": "On a phone-sized screen (390×844 sample), open Billing. Use the menu button to reach the sidebar; the bottom bar keeps the pinned pages.",
+              "result": "Billing, the cart and the sidebar remain usable without horizontal scrolling; the pinned pages are one tap away.",
+              "shortcut": "",
+              "tip": "The phone bottom bar is built from the same sidebar menu as the desktop sidebar.",
+              "warning": "The sample is the real renderer at phone width. A signed-in cloud web-app capture needs a Worker-backed session and is not included.",
+              "page": "Billing",
+              "route": "billing",
+              "role": "cashier"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
