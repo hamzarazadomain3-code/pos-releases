@@ -32,6 +32,22 @@ entries cite the phase item number. A DONE entry means code + a regression test
   for the Rokar marketing site, with the real file sizes and the version taken
   from `docs/guide/dist/guide.json`.
 
+## The desktop sidebar backdrop (2026-12-09, v2.36.4)
+
+- **Opening the menu on a desktop no longer dims the whole app.** The base
+  `.sidebar-overlay.open` rule was `display: block` at **every** width, but that
+  element is the MOBILE drawer's backdrop: on a wide window `sidebarOpen` means
+  "expanded", the sidebar is an ordinary `position: sticky` column, and the
+  fixed overlay (z-index 90) sat on top of the app as a 50%-dark, `blur(4px)`
+  layer that also swallowed the sidebar's own clicks. Only the sub-64rem rules
+  (`@media (max-width: 64rem)` / `768px`) may show it now; the base rule is
+  `display: none`. No JavaScript changed.
+- **Guarded by `npm run test:ui`** (32 checks now, up from 30): in the real
+  renderer it expands the menu and asserts the overlay's computed `display` is
+  `none` on a 1360px window, then resizes to 560px and asserts the open drawer
+  still paints its backdrop (`block`). Proof:
+  `E:\temp\proof\p0_0.14_07_sidebar_backdrop.png`.
+
 ## Phase 5 - the release, the owner checklist, the deploy (2026-11-28)
 
 - **5.1** **The final battery: every `test:*` / `check:*` script in

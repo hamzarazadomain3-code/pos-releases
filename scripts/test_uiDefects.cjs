@@ -663,6 +663,64 @@ async function run() {
   await waitUntil('!window.__ui.minimized()', 'the dialog to restore', 10000);
   check('the docked card restores the dialog', !(await js('window.__ui.minimized()')));
 
+  // ── The mobile backdrop must never cover a desktop window ────────────────
+  // `sidebarOpen` is "expanded" on a wide window and "drawer open" on a phone.
+  // The base `.sidebar-overlay.open { display:block }` used to win at EVERY
+  // width, so opening the menu laid a 50%-dark, blurred layer over the whole
+  // app that also swallowed the sidebar's clicks. The backdrop must only be
+  // visible below the 64rem drawer breakpoint.
+  win.setContentSize(1360, 900);
+  await sleep(400);
+  const deskSidebar = await js(`(() => {
+    const sidebar = document.querySelector('.bilten-sidebar');
+    const overlay = document.querySelector('.sidebar-overlay');
+    const btn = document.querySelector('.sidebar-collapse-btn');
+    if (!sidebar || !overlay) return { found: false };
+    if (!sidebar.classList.contains('open') && btn) btn.click();
+    return { found: true, width: window.innerWidth };
+  })()`);
+  await sleep(300);
+  const deskState = await js(`(() => {
+    const sidebar = document.querySelector('.bilten-sidebar');
+    const overlay = document.querySelector('.sidebar-overlay');
+    return {
+      expanded: sidebar ? sidebar.classList.contains('open') : false,
+      display: overlay ? getComputedStyle(overlay).display : 'missing',
+    };
+  })()`);
+  check(
+    'on a desktop the expanded sidebar shows NO dark backdrop',
+    deskSidebar.found === true && deskState.expanded === true && deskState.display === 'none',
+    JSON.stringify({ deskSidebar, deskState })
+  );
+
+  // …and the very same element is still the phone drawer's backdrop.
+  win.setContentSize(560, 900);
+  await sleep(500);
+  const phoneState = await js(`(() => {
+    const sidebar = document.querySelector('.bilten-sidebar');
+    const overlay = document.querySelector('.sidebar-overlay');
+    const opener = document.querySelector('.sidebar-toggle');
+    if (!sidebar || !overlay || !opener) return { found: false };
+    if (!sidebar.classList.contains('open')) opener.click();
+    return { found: true, width: window.innerWidth };
+  })()`);
+  await sleep(400);
+  const phoneAfter = await js(`(() => {
+    const sidebar = document.querySelector('.bilten-sidebar');
+    const overlay = document.querySelector('.sidebar-overlay');
+    return {
+      drawer: sidebar ? sidebar.classList.contains('open') : false,
+      display: overlay ? getComputedStyle(overlay).display : 'missing',
+    };
+  })()`);
+  check(
+    'on a phone the open drawer still shows its backdrop',
+    phoneState.found === true && phoneAfter.drawer === true && phoneAfter.display === 'block',
+    JSON.stringify({ phoneState, phoneAfter })
+  );
+  await shot('07_sidebar_backdrop');
+
   console.log(`\n${checks - failures}/${checks} checks passed.`);
   if (failures > 0) {
     console.error(`${failures} check(s) FAILED`);

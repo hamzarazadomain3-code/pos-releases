@@ -889,8 +889,15 @@ body.theme-dark ::-webkit-scrollbar-thumb:hover {
   transition: opacity 0.2s ease;
 }
 
+/* The overlay is the MOBILE drawer's backdrop — nothing else. On a wide window
+   the sidebar is an ordinary `position: sticky` column and `sidebarOpen` means
+   "expanded", not "drawer open", so the backdrop must stay hidden. It used to
+   become `display: block` here at EVERY width, so opening the menu laid a
+   50%-dark, blurred layer over the whole app (z-index 90 beats the sidebar's
+   auto) and swallowed the sidebar's own clicks. Only the sub-64rem rules may
+   turn it on — keep it that way. */
 .sidebar-overlay.open {
-  display: block;
+  display: none;
   opacity: 1;
 }
 

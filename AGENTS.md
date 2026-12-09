@@ -72,7 +72,7 @@ npm run test:settingsbridge  # 16/16 - the one settings bridge
 npm run test:expired         # 15/15 - the expired-stock block + the manager override
 npm run test:audits          # 13/13 - audits:discard (owner only)
 npm run test:security        # 24/24 - the secret vault + the enforced password policy
-npm run test:ui              # 30/30 - the four UI defects, in the REAL renderer (+ 6 screenshots)
+npm run test:ui              # 32/32 - the five UI defects, in the REAL renderer (+ 7 screenshots)
 npm run test:billingSmoke    # 46/46 - the phase's billing smoke test
 npm run test:inventoryModel  # 70/70 - the Phase 1 product/inventory data model
 ```
