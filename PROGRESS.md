@@ -5,11 +5,11 @@ App version: **2.36.4** · Proof folder: `E:\temp\proof` · Detailed evidence: `
 | Item | Status | File:Line | Proof File | Commit |
 |------|--------|-----------|------------|--------|
 | STEP 0: routes/sidebar/shortcuts/i18n/F1/menu/web build/site source | DONE | `docs/guide/STEP0_FINDINGS.md:1` | `E:\temp\proof\step0_recon.txt` | 769a6f9 |
-| ITEM 1: outline from real app (`docs/guide/outline.json`) | DONE | `docs/guide/outline.json:1` | `E:\temp\proof\item1_outline.txt` | (next commit) |
-| ITEM 2: safe demo seed + automated screenshots (`scripts/guide/seed_demo.cjs`, `scripts/guide/capture.cjs`) | DONE | `scripts/guide/seed_demo.cjs:1`, `scripts/guide/capture.cjs:1`, `scripts/guide/capture_defs.cjs:1` | `E:\temp\proof\item2_capture_run5.txt`, `E:\temp\proof\item2_capture_summary.txt` | (next commit) |
-| ITEM 3: English + Roman English content (`docs/guide/en.json`, `docs/guide/ro.json`) | DONE | `docs/guide/en.json:1`, `docs/guide/ro.json:1` | `E:\temp\proof\item3_validate.txt` | (next commit) |
-| ITEM 4: PDF build (`scripts/guide/build_pdf.cjs`, three PDFs) | DONE | `scripts/guide/build_pdf.cjs:1`, `scripts/guide/verify_pdf.cjs:1`, `docs/guide/dist/guide.json:1` | `E:\temp\proof\item4_pdf_build.txt`, `E:\temp\proof\item4_pdf_summary.txt`, `E:\temp\proof\item4_pdf_verify.txt`, `E:\temp\proof\item4_contact_sheet.png` | (next commit) |
-| ITEM 5: npm scripts, README, versioning | NOT STARTED | | | |
+| ITEM 1: outline from real app (`docs/guide/outline.json`) | DONE | `docs/guide/outline.json:1` | `E:\temp\proof\item1_outline.txt` | 4b4f197 |
+| ITEM 2: safe demo seed + automated screenshots (`scripts/guide/seed_demo.cjs`, `scripts/guide/capture.cjs`) | DONE | `scripts/guide/seed_demo.cjs:1`, `scripts/guide/capture.cjs:1`, `scripts/guide/capture_defs.cjs:1` | `E:\temp\proof\item2_capture_run5.txt`, `E:\temp\proof\item2_capture_summary.txt` | 4b4f197 |
+| ITEM 3: English + Roman English content (`docs/guide/en.json`, `docs/guide/ro.json`) | DONE | `docs/guide/en.json:1`, `docs/guide/ro.json:1` | `E:\temp\proof\item3_validate.txt` | 4b4f197 |
+| ITEM 4: PDF build (`scripts/guide/build_pdf.cjs`, three PDFs) | DONE | `scripts/guide/build_pdf.cjs:1`, `scripts/guide/verify_pdf.cjs:1`, `docs/guide/dist/guide.json:1` | `E:\temp\proof\item4_pdf_build.txt`, `E:\temp\proof\item4_pdf_summary.txt`, `E:\temp\proof\item4_pdf_verify.txt`, `E:\temp\proof\item4_contact_sheet.png` | 4b4f197 |
+| ITEM 5: npm scripts, README, versioning | DONE | `package.json:136` (`guide:seed`/`guide:capture`/`guide:build`/`guide:test`/`guide:all`), `scripts/guide/check_version.cjs:1`, `README.md:66`, `CHANGELOG.md:7` | `E:\temp\proof\item5_guide_seed.txt`, `E:\temp\proof\item5_guide_test.txt` | 50f55ae |
 | ITEM 6: in-app Help link (Help menu + F1 dialog) | NOT STARTED | | | |
 | ITEM 7: Rokar site package + `guide:publish` | NOT STARTED | | | |
 | ITEM 8: quality review | NOT STARTED | | | |
