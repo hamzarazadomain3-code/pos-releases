@@ -220,8 +220,13 @@ recordings and **28** chapter videos, plus `chapters.txt` and
   **−24.9 dB** and **−26.8 dB** (the gate is −45 dB);
 * the number of subtitle cues equals the number of narration steps in every
   chapter, in both languages;
-* the secret scan found **no** secret value on any frame (see section 5(e) for
-  the manual frame review that still has to be done).
+* the secret scan found **no** secret value on any frame;
+* the secret scan is no longer a fallback — `tesseract` is installed, so the
+  OCR gate actually read **1,374 frames** (one every 2 seconds of every English
+  chapter cut) and looked for the literal values as well as the words. It found
+  **no `Demo@1234`, no PIN and no licence-key shape**. The only hits are the
+  word **"Password"** on 4 frames of chapter 01: that is the sign-in form's own
+  label, above a masked (`type="password"`) field.
 
 ---
 
@@ -231,6 +236,9 @@ recordings and **28** chapter videos, plus `chapters.txt` and
 # 0. one-off tools (NOT written to package.json / package-lock.json)
 npm i --no-save --no-package-lock playwright ffmpeg-static ffprobe-static
 pip install edge-tts pillow
+# optional but recommended: the OCR secret gate (per-user, no admin)
+scoop install tesseract
+#   and put eng.traineddata in …\scoop\apps\tesseract\current\tessdata\
 
 # 1. a fresh demo database (safe: it only ever writes to E:\temp\tutorial)
 npm run tutorial:seed
@@ -273,7 +281,7 @@ the script exit with code 1.
 | Resolution | every produced mp4 must be exactly 1920×1080 |
 | Audio | every produced mp4 must carry an audio stream, and `volumedetect` must report a **mean volume above −45 dB** |
 | Subtitles | the number of SRT cues must equal the number of narration steps of that chapter |
-| Secrets | no frame may show a secret **value**. Without `tesseract` installed the sampled frames are written to `out/qc/frames/<chapter>/` with a `REVIEW.md` manifest for a human look (the documented fallback) |
+| Secrets | no frame may show a secret **value**. With `tesseract` on PATH every sampled frame is read with OCR and a readable `Demo@1234` is a **hard failure**; the PIN, a licence-key shape and the words password / token / secret go on the manual list. Without `tesseract` the frames + a `REVIEW.md` manifest are written for a human look (the documented fallback) |
 
 The secret values that must never be readable in a frame:
 
@@ -368,16 +376,34 @@ still frame for a second or two at the end of a step where the voice is still
 talking. Section 2 lists every step that needed such an extension, with the
 exact number of seconds.
 
-### (f) The QC secret scan is a manual fallback on this machine
+### (f) The QC secret scan ran with OCR — and what it found
 
-`tesseract` is not installed here, so the automatic OCR scan of the frames could
-not run. The compose script therefore writes the sampled frames and a
-`REVIEW.md` manifest per chapter to:
+`tesseract` **is** installed on this machine (5.5.3, per-user via scoop, no
+admin rights needed):
+
+```powershell
+scoop install tesseract
+# then once, because the scoop package ships no language data:
+#   put eng.traineddata in …\scoop\apps\tesseract\current\tessdata\
+```
+
+`node scripts/tutorial/compose.cjs --qc` reads a frame every 2 seconds of every
+English chapter cut with OCR and **fails the run** when the literal
+**`Demo@1234`** is readable. The demo PIN (`4321`) and a licence-key shape go on
+the manual-review list instead of failing, because a legitimate bill total can
+be `4321`; the words password / token / secret / passcode are on that list too.
+
+**Result: 1,374 frames read, 0 secret values.** 13 chapters came back clean.
+The 4 hits in chapter 01 are the word "Password" — the form's own label, above
+a masked field — which is why that chapter is on the review list at all.
+
+The sampled frames and their `REVIEW.md` (now carrying the OCR findings per
+frame) are still written to:
 
 ```
 E:\temp\tutorial\out\qc\frames\<chapter>\
 ```
 
-**Please open those folders and look at the frames.** That is the one check
-that could still find a secret on screen. Installing `tesseract` and re-running
-`node scripts/tutorial/compose.cjs --qc` turns the check automatic.
+On a machine **without** tesseract the same command still works: it writes the
+frames and the manifest and puts every chapter on the manual list — the
+documented fallback.

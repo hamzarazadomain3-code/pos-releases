@@ -459,10 +459,12 @@ function volumeCheck(file) {
 /**
  * The secret gate: no frame may show a password, a token or a secret.
  *
- * When tesseract is installed every sampled frame is read with OCR and the
- * words "password", "token", "secret" and "passcode" are looked for.  Without
- * tesseract the sampled frames are written out with their timestamps, so a
- * human can look at them - that is the documented fallback.
+ * When tesseract is installed every sampled frame is read with OCR.  The
+ * literal secret VALUES are a HARD failure ("Demo@1234"), the words
+ * "password", "token", "secret" and "passcode", the demo PIN and a
+ * licence-key shape go on the manual-review list (a bill total can be 4321),
+ * and without tesseract the sampled frames are written out with their
+ * timestamps so a human can look at them - that is the documented fallback.
  *
  * The demo credentials are known and fake ("Demo@1234", the cashier PIN), and
  * the login field is a real masked input (type="password"), so the typed
@@ -470,6 +472,13 @@ function volumeCheck(file) {
  * that legitimately show a PASSWORD FIELD (a label, not a value).
  */
 const SECRET_WORDS = ['password', 'token', 'secret', 'passcode'];
+/** A readable VALUE here can never be a false positive — hard fail. */
+const HARD_SECRET_VALUES = ['demo@1234'];
+/** Weaker signals: worth a human look, not a failure on their own. */
+const SOFT_SECRET_PATTERNS = [
+  { label: 'pin 4321', re: /\b4321\b/ },
+  { label: 'licence-key shape', re: /\b[a-z0-9]{5}(?:-[a-z0-9]{5}){4}\b/i },
+];
 const PASSWORD_FIELD_CHAPTERS = {
   '01-intro-login': 'the sign-in form shows a masked password field',
   '12-settings-admin': 'the Add User form shows a masked password field',
@@ -490,6 +499,7 @@ function secretScan(file, label) {
   const frames = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort();
   const ocr = hasTesseract();
   const hits = [];
+  const hard = [];
   if (ocr) {
     for (const f of frames) {
       const res = spawnSync('tesseract', [path.join(dir, f), 'stdout'], { encoding: 'utf8', windowsHide: true });
@@ -497,19 +507,32 @@ function secretScan(file, label) {
       for (const w of SECRET_WORDS) {
         if (text.includes(w)) hits.push({ frame: f, word: w });
       }
+      for (const v of HARD_SECRET_VALUES) {
+        if (text.includes(v)) hard.push({ frame: f, value: v });
+      }
+      for (const p of SOFT_SECRET_PATTERNS) {
+        if (p.re.test(text)) hits.push({ frame: f, word: p.label });
+      }
     }
   }
   const manifest = frames.map((f, i) => `| ${f} | ${(i * 2).toFixed(0)}s |`).join('\n');
+  const findings = ocr
+    ? [
+        ...hard.map((h) => `- **HARD**: \`${h.value}\` is readable in \`${h.frame}\``),
+        ...hits.map((h) => `- review: \`${h.word}\` in \`${h.frame}\``),
+      ].join('\n') || '- none'
+    : '- OCR not available on this machine — every frame above needs a human look.';
   fs.writeFileSync(
     path.join(dir, 'REVIEW.md'),
     `# Secret review — ${label}\n\n` +
       `Frames sampled every 2 seconds of the finished chapter.\n` +
       `Look for a readable password, token, licence key, recovery code or PIN.\n` +
       `The demo password is typed only into a masked input (type="password"), so it is never readable.\n\n` +
+      `## OCR findings\n\n${findings}\n\n` +
       `| frame | time |\n|---|---|\n${manifest}\n`,
     'utf8',
   );
-  return { ocr, frames, hits, dir };
+  return { ocr, frames, hits, hard, dir };
 }
 
 function qc(chapterResults, fullResults) {
@@ -552,11 +575,16 @@ function qc(chapterResults, fullResults) {
   }
 
   // the secret gate (sampled once per chapter, on the English cut)
-  console.log('\n--- secret scan (password / token / secret) ---');
+  console.log('\n--- secret scan (password / token / secret / a readable VALUE) ---');
   for (const r of chapterResults) {
     const f = r.results.find((x) => x.lang === 'en');
     if (!f) continue;
     const scan = secretScan(f.file, r.chapter.id);
+    if (scan.hard.length) {
+      console.log(`   ${r.chapter.id}: ${scan.hard.length} frame(s) show a SECRET VALUE — FAIL`);
+      for (const h of scan.hard.slice(0, 12)) console.log(`      ${h.frame} → "${h.value}"`);
+      failures.push(`${r.chapter.id}: a secret VALUE is readable in ${scan.hard.length} frame(s)`);
+    }
     if (!scan.ocr) {
       manual.push(
         `${r.chapter.id}: ${scan.frames.length} frames for a manual look in ${scan.dir}` +
@@ -567,7 +595,7 @@ function qc(chapterResults, fullResults) {
       console.log(`   ${r.chapter.id}: ${scan.hits.length} hits for ${[...byWord].join(', ')} — REVIEW`);
       for (const h of scan.hits.slice(0, 12)) console.log(`      ${h.frame} → "${h.word}"`);
       manual.push(`${r.chapter.id}: OCR found ${[...byWord].join(', ')} in ${scan.hits.length} frames`);
-    } else {
+    } else if (!scan.hard.length) {
       console.log(`   ${r.chapter.id}: clean (${scan.frames.length} frames read with OCR)`);
     }
   }

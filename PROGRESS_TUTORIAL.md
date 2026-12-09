@@ -67,6 +67,7 @@ Durations are read from `ffprobe`; they are never estimated.
   - `out/Rokar_POS_Tutorial_EN.mp4` — 103.31 MB, 2750.3s · `out/Rokar_POS_Tutorial_UR.mp4` — 108.53 MB, 2886.7s
   - 28 chapter videos, 28 srt files, 28 narration scripts, 14 raw recordings, 14 stills
   - QC: **all hard gates passed** (ffprobe ok, 1920×1080, audio mean −24.9 … −26.8 dB, cue count == step count)
+  - OCR secret gate: **1,374 frames read, 0 secret values** (13 chapters clean; chapter 01 only the "Password" form label)
 
 ## Notes
 
