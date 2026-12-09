@@ -1,4 +1,5 @@
 ﻿import type { ReceiptDesign, ReceiptLibrary } from './receiptDesign';
+import type { ClientGuideLanguage, ClientGuideOpenResult } from './clientGuide';
 import type { PayrollStructureItem } from './payrollMath';
 import type { ReorderReason } from './reorderMath';
 import type { SidebarBadge } from './sidebarBadges';
@@ -2338,6 +2339,12 @@ export interface PosBridge {
     getVersion: () => Promise<string>;
     quit: () => Promise<void>;
     onOpenSupportRecovery: (callback: () => void) => () => void;
+    /**
+     * Open the client guide. On the desktop the bundled PDF is opened with
+     * the OS PDF reader; in the browser the website copy is opened. It NEVER
+     * throws — the result says what happened.
+     */
+    openClientGuide: (language?: 'auto' | ClientGuideLanguage) => Promise<ClientGuideOpenResult>;
   };
   scaleBarcode: {
     parse: (barcode: string) => Promise<ScaleBarcodeResult>;

@@ -166,6 +166,8 @@ function packagedFiles(root) {
     'migrations',
     path.join('resources', 'fonts'),
     path.join('resources', 'voice'),
+    // The client guide PDFs (extraResources: docs/guide/dist -> resources/guide).
+    path.join('docs', 'guide', 'dist'),
   ]) {
     walkFiles(path.join(root, rel), files);
   }

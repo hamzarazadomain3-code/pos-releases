@@ -11,6 +11,7 @@
 
 import JsBarcode from 'jsbarcode';
 import { browserSafeShortcutRows } from '../../src/shared/shortcuts';
+import { clientGuideSiteUrl, type ClientGuideLanguage } from '../../src/shared/clientGuide';
 import { paperWidthMm } from '../../src/shared/printPageSize';
 import { stampPageSize } from '../../src/shared/printPageStamp';
 import {
@@ -617,6 +618,20 @@ async function webInvoke(channel: string, ...args: unknown[]): Promise<unknown> 
       return '';
     case 'app:quit':
       return undefined;
+    // The client guide: the browser has no bundled PDF, so it opens the copy
+    // on the Rokar website. The desktop opens the local file instead.
+    case 'guide:open': {
+      const requested = String(args[0] ?? 'auto');
+      const language: ClientGuideLanguage =
+        requested === 'en' || requested === 'ro' || requested === 'bi' ? requested : 'en';
+      const url = clientGuideSiteUrl(language);
+      try {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } catch {
+        /* a blocked popup is not a crash — the owner can open the site by hand */
+      }
+      return { ok: true, opened: 'web', target: url, reason: 'ok', message: '' };
+    }
     case 'updater:check':
     case 'updater:install':
       return undefined;

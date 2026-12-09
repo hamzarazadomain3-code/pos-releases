@@ -2585,6 +2585,21 @@ tr[data-kb-active='true'] > td {
   color: var(--text);
 }
 
+/* The client-guide link at the bottom of the F1 dialog. */
+.kb-help-guide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.kb-help-guide .btn {
+  flex-shrink: 0;
+}
+
 /* ─── Login PIN pad ─── */
 .pin-pad {
   display: grid;

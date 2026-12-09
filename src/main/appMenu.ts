@@ -1,4 +1,5 @@
 import type { MenuItemConstructorOptions } from 'electron';
+import { CLIENT_GUIDE_LABELS, type ClientGuideLanguage } from '../shared/clientGuide';
 
 /**
  * The app's ONE application menu — the View menu — as PURE data, so the
@@ -60,6 +61,46 @@ export function buildAppMenuTemplate(handlers: ViewMenuHandlers): MenuItemConstr
         label: 'Support Recovery',
         accelerator: 'Ctrl+Shift+Alt+R',
         click: handlers.supportRecovery,
+      },
+    ],
+  };
+}
+
+// ── The Help menu — the client guide ────────────────────────────────────────
+
+/**
+ * The Help menu carries the client guide.
+ *
+ * The first item opens the guide in the SHOP'S OWN language ('auto' — the
+ * main process reads the same 'language' setting the Urdu toggle writes). The
+ * submenu opens one specific language, because a shop that trains new staff
+ * in English may still want the Roman English guide on the till screen.
+ *
+ * No accelerator: F1 already opens the keyboard help, and an accelerator here
+ * would shadow a till key.
+ */
+export interface HelpMenuHandlers {
+  /** Open the guide. 'auto' = the shop's own language. */
+  openClientGuide: (language: 'auto' | ClientGuideLanguage) => void;
+}
+
+/** The exact label of the guide item (the test and the docs both use it). */
+export const CLIENT_GUIDE_MENU_ITEM = 'Client Guide (PDF)';
+
+/** The label of the "pick one language" submenu. */
+export const CLIENT_GUIDE_LANGUAGE_ITEM = 'Open a specific guide';
+
+export function buildHelpMenuTemplate(handlers: HelpMenuHandlers): MenuItemConstructorOptions {
+  return {
+    label: 'Help',
+    submenu: [
+      { label: CLIENT_GUIDE_MENU_ITEM, click: () => handlers.openClientGuide('auto') },
+      {
+        label: CLIENT_GUIDE_LANGUAGE_ITEM,
+        submenu: (['en', 'ro', 'bi'] as ClientGuideLanguage[]).map((language) => ({
+          label: `${CLIENT_GUIDE_LABELS[language]} (PDF)`,
+          click: () => handlers.openClientGuide(language),
+        })),
       },
     ],
   };

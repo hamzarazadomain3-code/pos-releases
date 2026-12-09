@@ -368,6 +368,12 @@
     "navTypeKey": "Type letters",
     "navType": "Jump to the search box and filter"
   },
+  "clientGuide": {
+    "open": "Client Guide (PDF)",
+    "hint": "Open the printed client guide in your own language.",
+    "missing": "The client guide is not installed on this computer. Download it from the Rokar website, or reinstall the app.",
+    "failed": "The client guide could not be opened. Download it from the Rokar website instead."
+  },
   "shortcuts": {
     "enable": "Enable",
     "disable": "Disable",

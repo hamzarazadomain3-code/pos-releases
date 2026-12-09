@@ -9,7 +9,8 @@ import { getAllSettings } from './services/settings';
 import { getAllAdminSettings } from './services/admin';
 import { closeLogger, initLogger, log, logError } from './logger';
 import { initUpdater, checkForUpdates, stopUpdater } from './updater';
-import { buildAppMenuTemplate } from './appMenu';
+import { buildAppMenuTemplate, buildHelpMenuTemplate } from './appMenu';
+import { openClientGuide } from './clientGuide';
 import { initWhatsAppGateway, shutdownWhatsAppGateway } from './whatsapp-gateway';
 import { getInventoryReports } from './services/inventoryReports';
 import { getAlertService } from './services/alertService';
@@ -235,6 +236,22 @@ app.whenReady().then(async () => {
       toggleDevTools: () => appWindow()?.webContents.toggleDevTools(),
       supportRecovery: () => appWindow()?.webContents.send('open-support-recovery'),
     }),
+    // Help -> Client Guide (PDF). The same guide the F1 dialog offers.
+    buildHelpMenuTemplate({
+      openClientGuide: (language) => {
+        void openClientGuide(language).then((result) => {
+          if (result.ok) return;
+          // The file is not on this machine (or the PDF reader refused it).
+          // Say so in plain words instead of failing silently.
+          dialog.showMessageBox({
+            type: 'info',
+            title: 'Client Guide',
+            message: result.message,
+            buttons: ['OK'],
+          });
+        });
+      },
+    }),
   ]);
   Menu.setApplicationMenu(menu);
 
@@ -263,6 +280,11 @@ app.on('window-all-closed', () => {
 ipcMain.handle('app:get-version', () => app.getVersion());
 ipcMain.handle('app:getLogPath', () => require('./logger').getLogFilePath());
 ipcMain.handle('app:quit', () => app.quit());
+// The F1 dialog's "Client Guide (PDF)" link. The renderer sends the language
+// it wants; the main process resolves 'auto' to the shop's own setting.
+ipcMain.handle('guide:open', (_e, language?: 'auto' | 'en' | 'ro' | 'bi') =>
+  openClientGuide(language ?? 'auto'),
+);
 
 // ── v1.8.0 Background Scheduler ──
 

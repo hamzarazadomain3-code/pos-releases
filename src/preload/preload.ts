@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { PosBridge, PrintSaleOptions, PrintPreviewLabels, BackupSchedule, CurrencyInput, CurrencySettings, ExchangeRateInput, SyncOperation } from '../shared/types';
+import type { ClientGuideLanguage, ClientGuideOpenResult } from '../shared/clientGuide';
 
 // The browser build substitutes a shim for the `electron` module
 // (cloud/web/electron-browser.ts). It tags its ipcRenderer object with
@@ -20,6 +21,11 @@ const bridge: PosBridge = {
       ipcRenderer.on('open-support-recovery', listener);
       return () => ipcRenderer.removeListener('open-support-recovery', listener);
     },
+    // The client guide (Help -> Client Guide (PDF), and the F1 dialog).
+    // The main process resolves the file and opens it; the browser build
+    // opens the website copy. The result says what happened — it never throws.
+    openClientGuide: (language?: 'auto' | ClientGuideLanguage) =>
+      ipcRenderer.invoke('guide:open', language ?? 'auto') as Promise<ClientGuideOpenResult>,
   },
   updater: {
     check: () => ipcRenderer.invoke('updater:check'),

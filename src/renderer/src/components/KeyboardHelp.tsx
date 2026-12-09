@@ -8,6 +8,7 @@ import {
   resolveActionKey,
   type ScreenId,
 } from '../keyboard/shortcuts';
+import { guideLanguageForUiLanguage } from '../../../shared/clientGuide';
 
 interface Row {
   id?: string;
@@ -27,7 +28,29 @@ export function KeyboardHelp({
   const { t, i18n } = useTranslation();
   const scope = useActiveScope();
   const [search, setSearch] = useState('');
+  const [guideError, setGuideError] = useState('');
   const isUrdu = i18n.language === 'ur';
+
+  /**
+   * Open the client guide (the PDF). On the desktop this opens the bundled
+   * file with the OS PDF reader; in the browser it opens the website copy.
+   * It is offered to EVERY role — a cashier may need the same manual.
+   */
+  const openClientGuide = async () => {
+    setGuideError('');
+    try {
+      const result = await window.api.app.openClientGuide(
+        guideLanguageForUiLanguage(i18n.language),
+      );
+      if (!result?.ok) {
+        setGuideError(
+          result?.reason === 'missing' ? t('clientGuide.missing') : t('clientGuide.failed'),
+        );
+      }
+    } catch {
+      setGuideError(t('clientGuide.failed'));
+    }
+  };
 
   // The navigation block is the same on every screen, so it is translated
   // once here instead of by each page.
@@ -151,6 +174,24 @@ export function KeyboardHelp({
         <p className="muted small" style={{ marginTop: 12 }}>
           {t('keyboard.hint')}
         </p>
+
+        {/* The client guide: the same PDF the Help menu opens. */}
+        <div className="kb-help-guide">
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => void openClientGuide()}
+            data-testid="keyboard-help-open-client-guide"
+          >
+            {t('clientGuide.open')}
+          </button>
+          <span className="muted small">{t('clientGuide.hint')}</span>
+        </div>
+        {guideError && (
+          <div className="notice error" role="alert">
+            {guideError}
+          </div>
+        )}
       </div>
     </Modal>
   );
