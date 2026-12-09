@@ -3880,9 +3880,9 @@ Full recon with file:line is in `docs/guide/STEP0_FINDINGS.md`. The short form:
 
 | Guide | Pages | Size | Bytes |
 | --- | --- | --- | --- |
-| English | 68 | 9.99 MB | 10,472,562 |
-| Roman English | 69 | 10.00 MB | 10,487,584 |
-| Bilingual | 76 | 10.24 MB | 10,739,814 |
+| English | 69 | 9.99 MB | 10,474,318 |
+| Roman English | 69 | 10.00 MB | 10,488,169 |
+| Bilingual | 77 | 10.24 MB | 10,740,368 |
 
 Each PDF: 44 image placements, 44 link targets, 43 alt-text entries, 44 TOC
 links on page 2, no blank page, and the forbidden-string scan is clean. All
@@ -3923,6 +3923,33 @@ RESULT: PASS
 `$LASTEXITCODE` was 0 and there is no FAIL line anywhere in the file. The
 failure that was expected is **not reproducible on this branch**, so nothing is
 claimed about a fix — the suite simply passes now.
+
+### Post-final quality fixes (this commit)
+
+After the final commit was recorded, two typographic flaws were noticed while
+showing the PDFs to the user:
+
+1. **Duplicate step numbers** — four different steps in Chapter 1 were all
+   labelled "Step 1.1" (Login, English, Shop Name, Add User) because the
+   numbering used the per-section `stepNo` instead of a continuous per-chapter
+   number. Fixed in `scripts/guide/build_pdf.cjs:443` to compute a running
+   counter per chapter → "Step 1.1", "Step 1.2", … "Step 1.6". The site
+   publish script (`scripts/guide/publish_site.cjs:144`) was updated to the same
+   continuous numbering so the published `guide-content.*.json` matches the PDF.
+
+2. **Orphaned section heading** — "Shop profile" heading sat alone at the
+   bottom of page 7. Fixed by adding `break-after: avoid; page-break-after:
+   avoid` to `.section h2` in the PDF CSS (`scripts/guide/build_pdf.cjs:656`).
+
+3. **Header version duplication** — the running header showed "Rokar POS
+   v2.36.4 Client Guide · English · v2.36.4" (version twice). Fixed in the
+   header template (`scripts/guide/build_pdf.cjs:824`) to use a version-free
+   base title.
+
+The three PDFs were rebuilt, the site was re-published (no deploy), and all
+test suites still pass (guide:test, test:shortcuts, test:keyboard, test:print,
+guide:test:ui, test_site_guide 48/48). Page counts changed from 68/69/76 to
+69/69/77; file sizes remain effectively identical.
 
 ## NOT CAPTURED
 

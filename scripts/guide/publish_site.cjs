@@ -131,7 +131,7 @@ function findStep(content, id) {
 
 /** The searchable text for one language. */
 function buildContent(source, registry, quickStartIds) {
-  const chapters = (source.chapters || []).map((ch) => ({
+  const chapters = (source.chapters || []).map((ch, chIdx) => ({
     id: ch.id,
     title: ch.title,
     intro: ch.intro || '',
@@ -139,21 +139,27 @@ function buildContent(source, registry, quickStartIds) {
     sections: (ch.sections || []).map((sec) => ({
       id: sec.id,
       title: sec.title,
-      steps: (sec.steps || []).map((step) => ({
-        id: step.id,
-        no: step.stepNo,
-        label: String(step.label || '').replace(/^"|"$/g, ''),
-        action: resolveShortcutText(step.action || '', registry),
-        result: resolveShortcutText(step.expectedResult || '', registry),
-        shortcut: step.shortcutActionId
-          ? (registry[step.shortcutActionId] || {}).defaultKey || ''
-          : '',
-        tip: resolveShortcutText(step.tip || '', registry),
-        warning: resolveShortcutText(step.warning || '', registry),
-        page: step.page || '',
-        route: step.route || '',
-        role: step.role || '',
-      })),
+      steps: (sec.steps || []).map((step, stepIdx) => {
+        // Continuous per-chapter step numbers: 1.1, 1.2, 1.3...
+        const runningNo = ch.sections
+          .flatMap((s) => s.steps)
+          .findIndex((s) => s.id === step.id) + 1;
+        return {
+          id: step.id,
+          no: runningNo,
+          label: String(step.label || '').replace(/^"|"$/g, ''),
+          action: resolveShortcutText(step.action || '', registry),
+          result: resolveShortcutText(step.expectedResult || '', registry),
+          shortcut: step.shortcutActionId
+            ? (registry[step.shortcutActionId] || {}).defaultKey || ''
+            : '',
+          tip: resolveShortcutText(step.tip || '', registry),
+          warning: resolveShortcutText(step.warning || '', registry),
+          page: step.page || '',
+          route: step.route || '',
+          role: step.role || '',
+        };
+      }),
     })),
   }));
 

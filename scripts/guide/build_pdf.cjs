@@ -434,13 +434,17 @@ function renderChapter(ch, otherCh, t, options = {}) {
   const bilingual = !!options.bilingual;
   const index = options.index + 1;
 
+  // Continuous per-chapter step numbers: 1.1, 1.2, 1.3...
+  let stepCounter = 0;
+
   const sections = ch.sections
     .map((sec) => {
       const otherSec = otherCh ? otherCh.sections.find((s) => s.id === sec.id) : null;
       const steps = sec.steps
         .map((step) => {
           const otherStep = otherSec ? otherSec.steps.find((s) => s.id === step.id) : null;
-          const number = `${t.step} ${index}.${step.stepNo}`;
+          stepCounter += 1;
+          const number = `${t.step} ${index}.${stepCounter}`;
           return renderStep(step, t, { bilingual, otherStep, stepLabel: number });
         })
         .join('');
@@ -653,7 +657,7 @@ kbd { background: #f0f4f2; border: 1px solid #cdd8d3; border-bottom-width: 2px; 
 .chapter-strap { font-size: 9.5pt; color: #6b7a72; margin-top: 5mm; }
 .chapter-body { padding-top: 3mm; }
 .section { margin-bottom: 7mm; }
-.section h2 { font-size: 13pt; margin: 0 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid #d7e0dc; }
+.section h2 { font-size: 13pt; margin: 0 0 3mm; padding-bottom: 1.5mm; border-bottom: 1px solid #d7e0dc; break-after: avoid; page-break-after: avoid; }
 
 /* ── step ── */
 .step { border: 1px solid #d7e0dc; border-radius: 3mm; padding: 3.5mm 4mm; margin-bottom: 4mm; background: #fbfdfc; page-break-inside: avoid; }
@@ -821,8 +825,8 @@ async function renderPdf(browser, htmlFile, outFile, title, subject) {
       outline: true,
       displayHeaderFooter: true,
       headerTemplate: `<div style="font-size:7pt;color:#6b7a72;width:100%;text-align:center;padding:0 15mm;font-family:'Segoe UI',Arial,sans-serif;">${escapeHtml(
-        title + ' · ' + subject
-      )} · v${APP_VERSION}</div>`,
+        'Rokar POS Client Guide · ' + subject + ' · v' + APP_VERSION
+      )}</div>`,
       footerTemplate: `<div style="font-size:8pt;color:#33413a;width:100%;text-align:center;padding:0 15mm;font-family:'Segoe UI',Arial,sans-serif;"><span class="pageNumber"></span> / <span class="totalPages"></span></div>`,
       margin: { top: '15mm', right: '15mm', bottom: '15mm', left: '15mm' },
       timeout: 300000,

@@ -65,7 +65,7 @@
           "steps": [
             {
               "id": "ch1_s2_step1",
-              "no": 1,
+              "no": 2,
               "label": "English",
               "action": "Sidebar footer mein language switch (English / Urdu) click karein.",
               "result": "Poora interface turant language badal deta hai; restart ki zaroorat nahi. Ye choice us user ke liye yaad rehti hai.",
@@ -84,7 +84,7 @@
           "steps": [
             {
               "id": "ch1_s3_step1",
-              "no": 1,
+              "no": 3,
               "label": "Shop Name",
               "action": "Settings kholein aur Shop Name, Shop Address aur Phone fields edit karein, phir \"Save\" click karein.",
               "result": "Nayi shop identity store ho jati hai aur receipts, invoices aur reports par dikhti hai.",
@@ -103,7 +103,7 @@
           "steps": [
             {
               "id": "ch1_s4_step1",
-              "no": 1,
+              "no": 4,
               "label": "Add User",
               "action": "Users & Roles kholein aur \"Add User\" click karein. Username, password dalein aur role choose karein: owner, manager ya cashier.",
               "result": "Naya account sign-in kar sakta hai aur sirf us role ke allowed pages dekhta hai.",
@@ -116,7 +116,7 @@
             },
             {
               "id": "ch1_s4_step2",
-              "no": 2,
+              "no": 5,
               "label": "Recovery & Security",
               "action": "Recovery & Security card mein owner account ke liye security question aur answer set karein.",
               "result": "Owner login screen par \"Forgot password?\" use karke password reset kar sakta hai us answer se (ya developer se support code leke).",
@@ -135,7 +135,7 @@
           "steps": [
             {
               "id": "ch1_s5_step1",
-              "no": 1,
+              "no": 6,
               "label": "Activate",
               "action": "Admin Control Panel kholein aur licence area mein activation key dalein, phir \"Activate\" click karein.",
               "result": "Key licence server se validate hoti hai aur activation status dikhata hai. Lifetime licence ka koi yearly renewal nahi hota.",
@@ -194,7 +194,7 @@
           "steps": [
             {
               "id": "ch2_s2_step1",
-              "no": 1,
+              "no": 3,
               "label": "+ Customer",
               "action": "\"+ Customer\" click karein, phir list se customer choose karein ya name/phone type karein.",
               "result": "Customer bill se attach ho jata hai; credit sales aur customer-specific discounts usi customer ko use karte hain.",
@@ -207,7 +207,7 @@
             },
             {
               "id": "ch2_s2_step2",
-              "no": 2,
+              "no": 4,
               "label": "Discount",
               "action": "Bill discount field use karein aur payment lene se pehle amount ya percent choose karein.",
               "result": "Discount bill se subtract hota hai aur receipt par dikhta hai.",
@@ -226,7 +226,7 @@
           "steps": [
             {
               "id": "ch2_s3_step1",
-              "no": 1,
+              "no": 5,
               "label": "Pay & Save",
               "action": "\"Pay & Save\" click karein (ya save shortcut dabayein). Payment window mein Cash, Card, Easypaisa ya JazzCash choose karein, amount dalein aur \"Complete Sale\" click karein.",
               "result": "Sale save hoti hai, stock kam hota hai, drawer/payment records likhe jate hain, aur success window receipt aur reprint offer karti hai.",
@@ -245,7 +245,7 @@
           "steps": [
             {
               "id": "ch2_s4_step1",
-              "no": 1,
+              "no": 6,
               "label": "Held",
               "action": "Cart mein items hon to hold shortcut dabayein (ya \"Hold\" click karein). Baad mein \"Held\" click karein aur bache hue bill par \"Resume\" choose karein.",
               "result": "Poora cart (items, prices, customer, discount) store hota hai aur waise hi wapas aata jaise chhoda tha.",
@@ -258,7 +258,7 @@
             },
             {
               "id": "ch2_s4_step2",
-              "no": 2,
+              "no": 7,
               "label": "Return / Refund",
               "action": "\"Return / Refund\" click karein. Original invoice load karein ya returned items scan karein, refund method choose karein aur confirm karein.",
               "result": "Return apni negative sale ki tarah record hota hai, stock wapas chala jata hai (agar alag na kaha gaya ho) aur refund drawer ya customer ledger tak pahunchta hai.",
@@ -277,7 +277,7 @@
           "steps": [
             {
               "id": "ch2_s5_step1",
-              "no": 1,
+              "no": 8,
               "label": "Open",
               "action": "Pehle bill se pehle shift bar par \"Open\" click karein aur starting cash ginein. Din ke end mein \"Close Shift\" click karein aur drawer phir se ginein.",
               "result": "Shift apna starting cash record karta hai aur closing par counted vs expected cash aur difference dikhata hai. Shifts page history rakhta hai.",
@@ -296,7 +296,7 @@
           "steps": [
             {
               "id": "ch2_s6_step1",
-              "no": 1,
+              "no": 9,
               "label": "Keyboard Shortcuts",
               "action": "Kisi bhi screen par F1 dabayein Keyboard Shortcuts window kholne ke liye. Uske search box mein type karke list filter karein.",
               "result": "Window current screen ke valid keys dikhati hai (plus wo keys jo har jagah kaam karti hain).",
@@ -342,7 +342,7 @@
           "steps": [
             {
               "id": "ch3_s2_step1",
-              "no": 1,
+              "no": 2,
               "label": "Stock Transaction Ledger",
               "action": "Stock Transaction Ledger kholein aur product search karein.",
               "result": "Har stock movement uske time, type, quantity aur reference ke saath listed hai, taaki farq ko sale, purchase, return ya adjustment tak trace kiya ja sake.",
@@ -355,7 +355,7 @@
             },
             {
               "id": "ch3_s2_step2",
-              "no": 2,
+              "no": 3,
               "label": "FIFO Stock Report",
               "action": "FIFO Stock Report kholein aur product expand karein.",
               "result": "Har bacha hua batch apni quantity, cost aur expiry ke saath dikhta hai, jo stock hai jo FIFO sale path use karega.",
@@ -368,7 +368,7 @@
             },
             {
               "id": "ch3_s2_step3",
-              "no": 3,
+              "no": 4,
               "label": "Reorder Suggestions",
               "action": "Reorder Suggestions kholein aur reorder point ke neeche wali lines review karein. Kharidne wali select karein aur \"Create purchase order(s)\" click karein.",
               "result": "Select ki gayi lines ke liye draft purchase order banta hai (sirf un lines ke liye jinke paas supplier hai).",
@@ -387,7 +387,7 @@
           "steps": [
             {
               "id": "ch3_s3_step1",
-              "no": 1,
+              "no": 5,
               "label": "Start New Audit",
               "action": "Stock Audit kholein aur \"Start New Audit\" click karein. Har product ke liye counted quantity type karein aur audit save karein.",
               "result": "App counted vs system quantity compare karta hai, variance record karta hai aur audit complete hone par stock adjust kar sakta hai.",
@@ -406,7 +406,7 @@
           "steps": [
             {
               "id": "ch3_s4_step1",
-              "no": 1,
+              "no": 6,
               "label": "Label Studio",
               "action": "Label Studio kholein. Stock label sizes ke liye Quick Labels use karein, ya Designer se custom label bana ke print karein.",
               "result": "Asli label configured label printer par print hota hai product ke price, barcode aur (jab set ho) expiry ke saath.",
@@ -452,7 +452,7 @@
           "steps": [
             {
               "id": "ch4_s2_step1",
-              "no": 1,
+              "no": 2,
               "label": "New Purchase Order",
               "action": "Purchase Orders tab par \"New Purchase Order\" click karein. Supplier pick karein, products aur quantities add karein, phir \"Create\" (ya \"Save draft\") click karein.",
               "result": "Purchase order apni lines aur totals ke saath save hota hai. Use banana stock abhi nahi badalta.",
@@ -465,7 +465,7 @@
             },
             {
               "id": "ch4_s2_step2",
-              "no": 2,
+              "no": 3,
               "label": "Receive",
               "action": "Ordered purchase kholein aur \"Receive\" click karein. Har line kitni aayi hai type karein aur confirm karein.",
               "result": "Stock received quantities se badhta hai, batch/cost history likhi jati hai aur supplier payable update hota hai.",
@@ -484,7 +484,7 @@
           "steps": [
             {
               "id": "ch4_s3_step1",
-              "no": 1,
+              "no": 4,
               "label": "Record payment",
               "action": "Supplier ke Ledger / Pay view kholein aur \"Record payment\" click karein. Amount aur payment method dalein.",
               "result": "Payment supplier ledger mein likha jata hai aur outstanding payable kam hota hai.",
@@ -530,7 +530,7 @@
           "steps": [
             {
               "id": "ch5_s2_step1",
-              "no": 1,
+              "no": 2,
               "label": "Ledger",
               "action": "Udhaar list mein customer dhoondhein aur \"Ledger\" click karein.",
               "result": "Har credit bill, payment aur opening balance date order mein running balance ke saath listed hai.",
@@ -543,7 +543,7 @@
             },
             {
               "id": "ch5_s2_step2",
-              "no": 2,
+              "no": 3,
               "label": "Receive",
               "action": "Customer ke row par \"Receive\" click karein, amount dalein aur payment method choose karein.",
               "result": "Payment customer ledger ke khilaf record hoti hai aur bacha hua balance update hota hai.",
@@ -589,7 +589,7 @@
           "steps": [
             {
               "id": "ch6_s2_step1",
-              "no": 1,
+              "no": 2,
               "label": "New Quotation",
               "action": "Quotations kholein aur \"New Quotation\" click karein. Customer aur products add karein, validity set karein, phir save karein.",
               "result": "Quotation stock liye bina store hoti hai. Baad mein isko sale mein convert kiya ja sakta hai.",
@@ -608,7 +608,7 @@
           "steps": [
             {
               "id": "ch6_s3_step1",
-              "no": 1,
+              "no": 3,
               "label": "New Promotion",
               "action": "Promotions kholein aur \"New Promotion\" click karein. Percent, fixed amount ya buy-X-get-Y choose karein, product/category aur dates set karein, phir save karein.",
               "result": "Promotion chuni gayi dates ke liye active hoti hai aur till best matching rule automatically apply karta hai.",
@@ -627,7 +627,7 @@
           "steps": [
             {
               "id": "ch6_s4_step1",
-              "no": 1,
+              "no": 4,
               "label": "Salesman Commissions",
               "action": "Salesman Commissions kholein aur period ke liye commission rows review karein.",
               "result": "Har salesman ki sales aur commission dikhti hai taaki shop unhe settle kar sake.",
@@ -673,7 +673,7 @@
           "steps": [
             {
               "id": "ch7_s2_step1",
-              "no": 1,
+              "no": 2,
               "label": "Reports & Analytics",
               "action": "Reports & Analytics kholein, report tab aur date range choose karein, phir run/refresh karein.",
               "result": "Chuni gayi report period ke liye render hoti hai aur PDF ya Excel export ho sakti hai jahan report offer karti hai.",
@@ -692,7 +692,7 @@
           "steps": [
             {
               "id": "ch7_s3_step1",
-              "no": 1,
+              "no": 3,
               "label": "Custom Reports",
               "action": "Custom Reports kholein aur zaroori columns/fields choose karein, phir save ya run karein report.",
               "result": "Bachi hui custom report dobara rebuild kiye bina re-run ho sakti hai.",
@@ -711,7 +711,7 @@
           "steps": [
             {
               "id": "ch7_s4_step1",
-              "no": 1,
+              "no": 4,
               "label": "+ New Expense",
               "action": "Expenses kholein aur \"+ New Expense\" click karein. Category, amount, date aur note dalein, phir save karein.",
               "result": "Expense record hoti hai aur period ka profit kam karti hai; cash expenses drawer expectation mein reflect hote hain.",
@@ -757,7 +757,7 @@
           "steps": [
             {
               "id": "ch8_s2_step1",
-              "no": 1,
+              "no": 2,
               "label": "Printers & Paper",
               "action": "Settings mein Printers & Paper panel kholein aur receipt, invoice aur label printers aur unke paper set karein.",
               "result": "Receipts receipt printer par chuni gayi roll width par jati hain; invoices aur labels apne slots use karte hain. Test pages millimetre ruler print karte hain.",
@@ -770,7 +770,7 @@
             },
             {
               "id": "ch8_s2_step2",
-              "no": 2,
+              "no": 3,
               "label": "Invoice Templates",
               "action": "Invoice Templates / receipt designer kholein aur sections aur fields edit karein, phir save karke sample preview karein.",
               "result": "Bachaya hua design agle preview aur print ke liye use hota hai; sample normal ya return receipt dikhata hai.",
@@ -789,7 +789,7 @@
           "steps": [
             {
               "id": "ch8_s3_step1",
-              "no": 1,
+              "no": 4,
               "label": "Admin Control Panel",
               "action": "Admin Control Panel kholein taaki system settings, feature toggles, shortcut bindings, user management aur system reports review kar sakte hain.",
               "result": "Owner-only administration ek jagah par hai; har section apne changes save karta hai.",
@@ -808,7 +808,7 @@
           "steps": [
             {
               "id": "ch8_s4_step1",
-              "no": 1,
+              "no": 5,
               "label": "Backup",
               "action": "Admin mein “Backup Now” dabayein, is se database ki copy banti hai. Automatic daily backup shop ke Documents folder mein jata hai; shop PC se alag copy rakhni ho to Settings → Backup mein “Cloud sync folder” set karein.",
               "result": "Dated database backup likha jata hai; restore file validate karta hai pehle usko swap karne se aur phir migrations re-run karta hai.",
@@ -867,7 +867,7 @@
           "steps": [
             {
               "id": "ch9_s2_step1",
-              "no": 1,
+              "no": 3,
               "label": "Focus search / barcode input",
               "action": "Till ke search, new-bill, repeat, express, hold aur held-bill keys Keyboard Shortcuts list se use karein.",
               "result": "Matching Billing action mouse ke bina chalti hai.",
@@ -880,7 +880,7 @@
             },
             {
               "id": "ch9_s2_step2",
-              "no": 2,
+              "no": 4,
               "label": "Save & print receipt",
               "action": "Save shortcut dabayein save karne aur payment lene ke liye; save+print dabayein ek hi step mein save aur print karne ke liye.",
               "result": "Sale complete hoti hai aur save+print ke liye receipt receipt printer par chali jati hai.",
@@ -899,7 +899,7 @@
           "steps": [
             {
               "id": "ch9_s3_step1",
-              "no": 1,
+              "no": 5,
               "label": "Billing",
               "action": "Phone-sized screen (390×844 sample) par Billing kholein. Menu button use karein sidebar tak pahunchne ke liye; bottom bar pinned pages rakhta hai.",
               "result": "Billing, cart aur sidebar horizontal scroll ke bina usable rehte hain; pinned pages ek tap door hain.",
