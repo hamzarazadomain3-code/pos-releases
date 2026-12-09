@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "app": "Rokar POS",
+  "version": "2.36.4",
+  "buildDate": "2026-12-09",
+  "generatedAt": "2026-12-09T03:33:14.893Z",
+  "fonts": [
+    "LiberationSans-Regular.ttf",
+    "LiberationSans-Bold.ttf"
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "title": "Getting Started"
+    },
+    {
+      "id": "ch2",
+      "title": "Billing — the Till"
+    },
+    {
+      "id": "ch3",
+      "title": "Inventory and Stock"
+    },
+    {
+      "id": "ch4",
+      "title": "Purchases and Suppliers"
+    },
+    {
+      "id": "ch5",
+      "title": "Customers and Udhaar"
+    },
+    {
+      "id": "ch6",
+      "title": "Returns, Quotations and Sales Tools"
+    },
+    {
+      "id": "ch7",
+      "title": "Dashboard, Reports and Expenses"
+    },
+    {
+      "id": "ch8",
+      "title": "Settings, Printing and Admin"
+    },
+    {
+      "id": "ch9",
+      "title": "Keyboard Shortcuts and Daily Speed"
+    }
+  ],
+  "files": [
+    {
+      "id": "en",
+      "label": "English",
+      "file": "rokar-pos-client-guide-en.pdf",
+      "bytes": 10470583,
+      "sizeMB": 9.99
+    },
+    {
+      "id": "ro",
+      "label": "Roman English",
+      "file": "rokar-pos-client-guide-ro.pdf",
+      "bytes": 10487277,
+      "sizeMB": 10
+    },
+    {
+      "id": "bi",
+      "label": "Bilingual",
+      "file": "rokar-pos-client-guide-bilingual.pdf",
+      "bytes": 10739061,
+      "sizeMB": 10.24
+    }
+  ]
+}
