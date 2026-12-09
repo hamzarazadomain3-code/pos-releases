@@ -1,0 +1,170 @@
+{
+  "id": "09-expenses-shifts-drawer",
+  "chapter_number": 9,
+  "title": "Expenses, Shifts and the Cash Drawer",
+  "title_roman_urdu": "Expenses, Shifts aur Cash Drawer",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Expenses",
+      "wait_ms": 10000,
+      "caption_en": "Open the Expenses screen.",
+      "caption_roman_urdu": "Expenses screen kholein.",
+      "narration_en": "Money that leaves the shop is an expense, and a shop that does not write its expenses down never knows its real profit. This screen keeps every expense with its date, title, category, amount and user.",
+      "narration_ur": "دکان سے باہر جانے والا پیسہ expense ہے، اور جو دکان اپنے expenses لکھے نہیں رکھتی وہ اپنا اصل منافع کبھی نہیں جان پاتی۔ اس screen پر ہر expense اپنی تاریخ، title، category، رقم، لکھنے والے user اور status کے ساتھ محفوظ رہتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Expenses and Categories in two tabs.",
+      "caption_roman_urdu": "Expenses aur Categories do tabs mein.",
+      "narration_en": "There are two tabs: Expenses and Categories. The categories are your own, such as Shop Rent, Electricity and Water, Staff Wages, and you can add more when the shop needs them.",
+      "narration_ur": "دو tabs ہیں: Expenses اور Categories۔ Categories آپ کے اپنے ہیں، جیسے Shop Rent، Electricity and Water، Staff Wages، اور جب دکان کو چاہیے آپ نئی categories بنا سکتے ہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": "button.btn.btn-primary:has-text(\"+ New Expense\")",
+      "wait_ms": 9000,
+      "caption_en": "Add a new expense.",
+      "caption_roman_urdu": "Naya expense daalein.",
+      "narration_en": "Press New Expense. The form asks for four things: the category, the title, the amount and the date. The date is today by default, because most expenses are entered on the day they happen.",
+      "narration_ur": "New Expense دبائیں۔ Form چار چیزیں پوچھتا ہے: category، title، رقم اور تاریخ۔ تاریخ پہلے سے آج کی ہے، کیونکہ اکثر expenses اُسی دن لکھے جاتے ہیں جب وہ ہوتے ہیں۔"
+    },
+    {
+      "action": "select",
+      "selector": ".modal label.field:has-text(\"Category\") select",
+      "value": "Electricity & Water",
+      "wait_ms": 8000,
+      "caption_en": "Choose the category.",
+      "caption_roman_urdu": "Category chunein.",
+      "narration_en": "Choose the category first. The category is what makes the month end report readable, because all the electricity of the month is then in one line instead of mixed with the rent.",
+      "narration_ur": "پہلے category چنیں۔ Category ہی ماہ کے آخر کے report کو پڑھنے کے قابل بناتی ہے، کیونکہ ماہ کا سارا بجلی کا خرچ ایک ہی line میں آ جاتا ہے اور کرایے کے ساتھ نہیں ملتا۔"
+    },
+    {
+      "action": "type",
+      "selector": ".modal input[placeholder=\"Expense title\"]",
+      "text": "Demo Electricity Bill — December",
+      "wait_ms": 8000,
+      "caption_en": "Write what the expense was for.",
+      "caption_roman_urdu": "Likhein ke expense kis cheez ka tha.",
+      "narration_en": "Write what the expense was for. A clear title is worth a lot six months later, when somebody asks why this amount was paid.",
+      "narration_ur": "لکھیں کہ یہ expense کس چیز کا تھا۔ سات ماہ بعد جب کوئی پوچھتا ہے کہ یہ رقم کیوں دی گئی، تو صاف title کی بہت قیمت ہوتی ہے۔"
+    },
+    {
+      "action": "type",
+      "selector": ".modal label.field:has-text(\"Amount\") input",
+      "text": "1250",
+      "wait_ms": 8000,
+      "caption_en": "Type the amount.",
+      "caption_roman_urdu": "Raqam likhein.",
+      "narration_en": "Type the amount, twelve hundred and fifty rupees. The amount is the only field the report cares about, so it is the one field that must be right.",
+      "narration_ur": "رقم لکھیں، بارہ ساؤ پچاس روپے۔ Report کو صرف رقم کی پرواہ ہے، اس لیے یہی ایک field پوری طرح صحیح ہونی چاہیے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal label:has-text(\"Pay from current cash drawer\") input[type=\"checkbox\"]",
+      "wait_ms": 8000,
+      "caption_en": "Mark it as paid from the drawer.",
+      "caption_roman_urdu": "Isay drawer se ada shuda karein.",
+      "narration_en": "Now tick Pay from current cash drawer. This one box ties the expense to the shift: the money leaves the drawer, so the expected cash of the shift drops by this amount.",
+      "narration_ur": "اب Pay from current cash drawer پر tick کریں۔ یہی ایک box expense کو shift سے جوڑتا ہے: پیسے drawer سے نکلتے ہیں، اس لیے shift کا expected cash اسی رقم کے برابر خود سے گر جاتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal button.btn-primary:has-text(\"Save\")",
+      "wait_ms": 10000,
+      "caption_en": "Save the expense.",
+      "caption_roman_urdu": "Expense mehfooz karein.",
+      "narration_en": "Press Save. The expense is written into the books, it appears in the list with today's date, and the shift that is open right now takes the money into account.",
+      "narration_ur": "Save دبائیں۔ Expense حساب میں لکھا جاتا ہے، آج کی تاریخ کے ساتھ list میں آ جاتا ہے، اور ابھی کھلی shift اُس پیسے کو حساب میں لے لیتی ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "The expense is on the list.",
+      "caption_roman_urdu": "Expense list mein hai.",
+      "narration_en": "The new expense is on the list. You can edit any old expense and delete a wrong one, and both actions leave a trace of who did them.",
+      "narration_ur": "نیا expense list میں ہے۔ آپ کوئی بھی پرانا expense edit کر سکتے ہیں اور غلط والا delete کر سکتے ہیں، اور دونوں actions یہ ریکارڈ چھوڑتے ہیں کہ کس نے کیے۔"
+    },
+    {
+      "action": "nav",
+      "label": "Shifts",
+      "wait_ms": 10000,
+      "caption_en": "Open the Shift History.",
+      "caption_roman_urdu": "Shift History kholein.",
+      "narration_en": "Now open the Shift History. A shift is the cashier's working period. Every sale, every cash payment and every expense belongs to one shift, and this table lists them all.",
+      "narration_ur": "اب Shift History کھولیں۔ Shift cashier کا کام کا وقت ہوتا ہے۔ ہر sale، ہر cash payment اور ہر expense ایک shift کا حصہ ہوتا ہے، اور یہ table ان سب کی list ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Open, expected, counted and variance.",
+      "caption_roman_urdu": "Opening, expected, counted aur variance.",
+      "narration_en": "Look at the columns: the opening cash the cashier counted at the start, the expected cash the system calculated, the cash counted at the end, and the variance between them.",
+      "narration_ur": "Columns دیکھیں: وہ cash جو cashier نے شروع پر گنا، وہ expected cash جو system نے نکالا، آخر پر گنے گئے cash، اور دونوں کا فرق۔ Variance صفر کا مطلب ہے drawer بالکل ٹھیک تھا۔"
+    },
+    {
+      "action": "click",
+      "selector": ".data-table tbody tr button.btn-sm:has-text(\"View\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the shift detail.",
+      "caption_roman_urdu": "Shift ka detail kholein.",
+      "narration_en": "Click View and the shift opens with everything inside it: the invoices rung up, the cash payments, the expenses that came out of the drawer and the totals.",
+      "narration_ur": "View دبائیں اور shift کے اندر کی ہر چیز کھل جاتی ہے: بنے ہوئے invoices، cash payments، drawer سے نکلے اخراجات اور کل حساب۔ جب drawer کا حساب نہ بنے تو مالک یہی screen مانگتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Every rupee of the shift, line by line.",
+      "caption_roman_urdu": "Shift ka har rupay, line by line.",
+      "narration_en": "Every rupee of the shift, line by line. When the shift is closed, the counted cash is compared with the expected cash and the difference is written down as the variance.",
+      "narration_ur": "Shift کا ہر روپہ، line by line۔ Shift بند ہونے پر گنے گئے cash کو expected cash سے ملایا جاتا ہے اور فرق variance کے طور پر لکھا جاتا ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 5000,
+      "caption_en": "Close the shift detail.",
+      "caption_roman_urdu": "Shift detail band karein.",
+      "narration_en": "Close the shift and go back to the till, where the money is actually handled.",
+      "narration_ur": "Shift بند کر کے till پر واپس جائیں، جہاں پیسے اصل میں رکھے جاتے ہیں۔"
+    },
+    {
+      "action": "nav",
+      "label": "Billing",
+      "wait_ms": 9000,
+      "caption_en": "Back to the Billing screen.",
+      "caption_roman_urdu": "Billing screen par wapas.",
+      "narration_en": "Back on the Billing screen, the shift bar in the header still shows that the shift is open, and it shows the expected cash of that shift.",
+      "narration_ur": "Billing screen پر واپس، سر میں shift bar اب بھی دکھا رہا ہے کہ shift کھلی ہے، اور اُس shift کا expected cash بھی دکھا رہا ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Control+d",
+      "key_label": "Ctrl + D",
+      "wait_ms": 9000,
+      "caption_en": "Ctrl plus D opens the cash drawer.",
+      "caption_roman_urdu": "Ctrl plus D cash drawer kholta hai.",
+      "narration_en": "Press Control plus D and the cash drawer opens inside the app: the opening cash, the cash sales, the card and wallet payments not in the drawer, and the expected cash.",
+      "narration_ur": "Control plus D دبائیں اور cash drawer app کے اندر ہی ایک screen کی شکل میں کھل جاتا ہے۔ اس میں opening cash، shift کی cash sales، drawer میں نہ ہونے والے card اور wallet payments، اور expected cash دکھایا جاتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 10000,
+      "caption_en": "The expected cash, item by item.",
+      "caption_roman_urdu": "Expected cash, item by item.",
+      "narration_en": "The expected cash is not a guess. It is the opening cash, plus the cash sales, minus the cash refunds, minus the expenses you marked as paid from the drawer.",
+      "narration_ur": "Expected cash اندازہ نہیں ہے: opening cash، plus cash sales، minus cash refunds اور minus drawer سے ادا شدہ اخراجات۔ Drawer گنیں اور فرق آپ کی غلطی یا نقصان ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Money in, money out, money counted.",
+      "caption_roman_urdu": "Paisa aaya, paisa gaya, paisa gine.",
+      "narration_en": "Money in, money out and money counted, all in one place. That is how a shop keeps its cash honest, and why the shift opens before the first sale and closes after the last.",
+      "narration_ur": "پیسہ آیا، پیسہ گیا اور پیسہ گنا، سب ایک جگہ۔ اسی طریقے سے دکان اپنا cash honest رکھتی ہے، اس لیے shift پہلی sale سے پہلے کھلتی ہے۔"
+    }
+  ]
+}

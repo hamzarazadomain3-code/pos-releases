@@ -1,0 +1,162 @@
+{
+  "id": "13-backup-security",
+  "chapter_number": 13,
+  "title": "Backup and Restore, Security, Licensing, the Web Version and FAQ",
+  "title_roman_urdu": "Backup aur Restore, Security, Licensing, Web Version aur FAQ",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Admin Panel",
+      "wait_ms": 13000,
+      "caption_en": "Open the Admin Panel.",
+      "caption_roman_urdu": "Admin Panel kholein.",
+      "narration_en": "The first duty of an owner is not to make money, it is to keep what he has. Everything in this lesson is about the day the computer dies, the day the hard disk fails, or the day somebody walks out with the till.",
+      "narration_ur": "مالک کا پہلا فرض پیسے کمانا نہیں، بلکہ جو موجود ہے اسے محفوظ رکھنا ہے۔ یہ سبق اُن سب چیزوں کے بارے میں ہے جب computer خراب ہو جائے، جب hard disk fail ہو، یا جب کوئی till لے کر بھاگ جائے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".settings-nav-btn:has-text(\"Backup & Recovery\")",
+      "wait_ms": 10000,
+      "caption_en": "Open Backup and Recovery.",
+      "caption_roman_urdu": "Backup aur Recovery kholein.",
+      "narration_en": "Open Backup and Recovery. A backup is a complete copy of your database on this computer, so it needs no internet and no subscription. You choose when it runs and how many copies are kept.",
+      "narration_ur": "Backup and Recovery کھولیں۔ Backup آپ کے database کی پوری کاپی ہے جو اسی computer پر لکھی جاتی ہے، اس لیے نہ internet چاہیے نہ کوئی subscription۔ آپ چنتے ہیں کہ یہ کب چلے اور کتنی copies رکھی جائیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Retention is what makes it safe.",
+      "caption_roman_urdu": "Retention hi isay mehfooz banata hai.",
+      "narration_en": "Retention is what makes it safe. A mistake found a month later can still be undone if thirty days are kept. The folder can also be your OneDrive or Google Drive.",
+      "narration_ur": "Retention ہی اسے محفوظ بناتا ہے۔ اگر backup تیس دن رکھتا ہے تو ایک ماہ بعد پتہ چلنے والی غلطی بھی واپس کی جا سکتی ہے۔ Backup folder آپ کا OneDrive یا Google Drive کا folder بھی ہو سکتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": "button:has-text(\"Backup Now\")",
+      "wait_ms": 12000,
+      "caption_en": "Take a backup right now.",
+      "caption_roman_urdu": "Foran aik backup lein.",
+      "narration_en": "You never have to wait for the schedule. Press Backup Now and a full copy is written at once. The notice confirms it and the last backup time is written under the button, so you can always see whether it really ran.",
+      "narration_ur": "آپ کو schedule کا انتظار کبھی نہیں کرنا پڑتا۔ Backup Now دبائیں اور فوراً پوری کاپی لکھ دی جاتی ہے۔ Notice اس کی تصدیق کرتا ہے اور button کے نیچے آخری backup کا وقت لکھا جاتا ہے، تاکہ آپ کو ہمیشہ معلوم رہے کہ وہ واقعی چلا یا نہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 10000,
+      "caption_en": "A backup you can trust.",
+      "caption_roman_urdu": "Aik aisa backup jis par bharosa ho.",
+      "narration_en": "A backup you can trust. The file is a real database, not a text export, so a restore puts back the shop's exact state on that day: stock, ledger and settings included.",
+      "narration_ur": "ایک ایسا backup جس پر بھروسہ ہو۔ File اصل database ہے، text export نہیں، اس لیے restore دکان کے اُس دن کی حالت واپس لا دیتا ہے: stock، khata اور settings سب شامل۔"
+    },
+    {
+      "action": "click",
+      "selector": ".settings-nav-btn:has-text(\"Security Settings\")",
+      "wait_ms": 10000,
+      "caption_en": "Open Security Settings.",
+      "caption_roman_urdu": "Security Settings kholein.",
+      "narration_en": "Security Settings holds the rules for the passwords, the lockout after wrong attempts, and how many days a password stays valid. The owner sets them once and they are forced on every account.",
+      "narration_ur": "Security Settings میں passwords کے قوانین، غلط کوششوں کے بعد lock ہونے کی قاعدہ، اور password کتنے دن قابلِ اجرا رہتا ہے، یہ سب ہے۔ مالک یہ ایک بار طے کرتا ہے اور یہ ہر account پر لازمی ہوتے ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The rules are the same for everybody.",
+      "caption_roman_urdu": "Qawaid sab ke liye aik jaisay.",
+      "narration_en": "The rules are the same for everybody. A short password that was allowed two years ago cannot be used today, and no account can be created outside these rules.",
+      "narration_ur": "قوانین سب کے لیے ایک جیسے ہیں۔ جو چھوٹا password دو سال پہلے مانے گئے تھے وہ آج چلے گا نہیں، اور ان قوانین کے بغیر کوئی account بنتا ہی نہیں۔"
+    },
+    {
+      "action": "nav",
+      "label": "Users",
+      "wait_ms": 13000,
+      "caption_en": "Open Users and Roles again.",
+      "caption_roman_urdu": "Users aur Roles dobara kholein.",
+      "narration_en": "Go back to Users and Roles, where the Recovery and Security card sits at the top of the page. This card is the safety net for the worst day: the owner forgets the password and the till must open again.",
+      "narration_ur": "Users and Roles پر واپس جائیں، جہاں Recovery and Security card صفحے کے اوپر ہے۔ یہ card بدترین دن کے لیے safety net ہے: مالک پاس ورڈ بھول جاتا ہے اور till کھولنا ضروری ہے۔"
+    },
+    {
+      "action": "scroll",
+      "selector": "h2:has-text(\"Recovery & Security\")",
+      "wait_ms": 9000,
+      "caption_en": "Find the Recovery and Security card.",
+      "caption_roman_urdu": "Recovery and Security card dhoondein.",
+      "narration_en": "You set a security question, and the app gives an owner recovery code. The code stays hidden until you ask for it, and it can be rotated any time.",
+      "narration_ur": "آپ ایک security question set کرتے ہیں، اور app مالک کے لیے recovery code دیتا ہے۔ Code چھپا رہتا ہے جب تک آپ خود نہ مانگیں، اور آپ چاہیں تو اسے کبھی بھی بدل سکتے ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The code that saves the shop.",
+      "caption_roman_urdu": "Woh code jo dukaan bacha leta hai.",
+      "narration_en": "The code that saves the shop. Write it down and keep it away from the till: it is the only way back in if the owner password is lost.",
+      "narration_ur": "وہ code جو دکان بچا لیتا ہے۔ اسے لکھ کر till سے دور رکھیں: اگر مالک کا پاس ورڈ ہو جائے تو یہی ایک راستہ بچا سکتا ہے۔"
+    },
+    {
+      "action": "nav",
+      "label": "Settings",
+      "wait_ms": 13000,
+      "caption_en": "Back to Settings for the licence.",
+      "caption_roman_urdu": "Licence ke liye Settings par wapas.",
+      "narration_en": "Back in Settings, scroll down to the License panel. The licence is the one thing in this lesson the owner actually paid for, so it is worth reading once carefully.",
+      "narration_ur": "Settings میں واپس، License panel تک scroll کریں۔ Licence ہی اس سبق کی وہ ایک چیز ہے جس کے لیے مالک نے اصل میں پیسے دیے، اس لیے اسے ایک بار غور سے پڑھ لیں۔"
+    },
+    {
+      "action": "scroll",
+      "selector": "div.panel-title:has-text(\"License\")",
+      "wait_ms": 9000,
+      "caption_en": "Find the License panel.",
+      "caption_roman_urdu": "License panel dhoondein.",
+      "narration_en": "The licence of Rokar POS is a one-time purchase. There is no monthly fee, no yearly renewal and no expiry date: you buy it once for your computer, and it keeps working.",
+      "narration_ur": "Rokar POS کا licence ایک بار کی خریداری ہے۔ کوئی ماہانہ fee نہیں، کوئی سالانہ renewal نہیں، کوئی expiry نہیں: آپ ایک بار خریدتے ہیں اور وہ چلتا رہتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The key field is empty in this demo.",
+      "caption_roman_urdu": "Demo mein key ka box khali hai.",
+      "narration_en": "The key is bound to this machine, so one till uses one licence. In this tutorial the key box is empty on purpose, and no secret is ever shown on the screen.",
+      "narration_ur": "Key اسی machine سے بندھی ہوتی ہے، اس لیے ایک till ایک licence استعمال کرتا ہے۔ اس tutorial میں key کا box جان بوجھ کر خالی ہے، تاکہ screen پر کوئی secret کبھی نہ نظر آئے۔"
+    },
+    {
+      "action": "scroll",
+      "selector": "button:has-text(\"Restore Backup\")",
+      "wait_ms": 9000,
+      "caption_en": "Find the Restore button.",
+      "caption_roman_urdu": "Restore button dhoondein.",
+      "narration_en": "And here is Restore Backup. We do not press it in the video, because it opens the Windows file picker, but it restores a chosen backup file after checking it.",
+      "narration_ur": "اور یہاں Restore Backup ہے۔ Video میں ہم اسے نہیں دباتے کیونکہ یہ Windows کا file picker کھولتا ہے، لیکن یہ check کرنے کے بعد چنی ہوئی backup file واپس لا دیتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "A backup is only as good as its restore.",
+      "caption_roman_urdu": "Backup utna hi qeemti hai jitna us ka restore.",
+      "narration_en": "A backup is only as good as its restore, so try it once in a quiet hour: take a backup, restore it, and check that the sales, stock and balances are still there.",
+      "narration_ur": "Backup اتنا ہی قیمتی ہے جتنا اُس کا restore، اس لیے ایک خاموش گھنٹے میں ایک بار ضرور کر کے دیکھیں: backup لیں، restore کریں، اور دیکھیں کہ sale، stock اور باقی سب وہیں موجود ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The same app in a browser.",
+      "caption_roman_urdu": "Wohi app aik browser mein.",
+      "narration_en": "One more thing: the same software also runs in a browser, so a branch without a computer gets its own login and its sales arrive in the same books.",
+      "narration_ur": "ایک اور بات: یہی software browser میں بھی چلتا ہے، اس لیے جس branch کے پاس computer نہیں اسے اپنا login مل سکتا ہے اور اس کی sale بھی اُسی کتاب میں آ جاتی ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 10000,
+      "caption_en": "Three questions that are always asked.",
+      "caption_roman_urdu": "Teen sawal jo hamesha poochhe jate hain.",
+      "narration_en": "Three questions are always asked. Where is my data? On your own computer, in your own shop. Can I use it on two computers? Yes, but a licence is bound to one machine.",
+      "narration_ur": "تین سوال ہمیشہ پوچھے جاتے ہیں۔ میرا data کہاں ہے؟ آپ کے اپنے computer پر۔ کیا دو computers پر چلے گا؟ ہاں، لیکن ہر licence ایک machine سے بندھا ہوتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Keep it, check it, and sleep.",
+      "caption_roman_urdu": "Rakhein, check karein, aur chain se soyein.",
+      "narration_en": "And without the internet? Nothing breaks: billing, stock, udhaar and reports all work completely offline. Keep it, check it, and sleep.",
+      "narration_ur": "اور internet کے بغیر؟ کچھ نہیں ٹوٹتا: billing، stock، udhaar اور reports سب پورے طور پر offline چلتے ہیں۔ رکھیں، check کریں، اور پُرامن لیں۔"
+    }
+  ]
+}

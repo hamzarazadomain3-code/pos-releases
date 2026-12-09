@@ -1,0 +1,235 @@
+{
+  "id": "05-returns-void-history",
+  "chapter_number": 5,
+  "title": "Returns, Refunds, Voids and Sales History",
+  "title_roman_urdu": "Returns, Refunds, Voids aur Sales History",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Billing",
+      "wait_ms": 8000,
+      "caption_en": "Open the till and find the History button.",
+      "caption_roman_urdu": "Till kholein aur History button dhoondein.",
+      "narration_en": "Every till needs a paper trail, because money must always be explainable. On the Billing screen the History button opens the full timeline of the day: every sale, hold, void and refund.",
+      "narration_ur": "ہر till کو ایک کھات کی ضرورت ہوتی ہے، کیونکہ پیسوں کا حساب ہمیشہ بتایا جا سکنا چاہیے۔ Billing اسکرین پر History button دن کا پورا ریکارڈ کھولتا ہے: ہر sale، ہر hold، ہر void اور ہر refund۔"
+    },
+    {
+      "action": "click",
+      "selector": ".billing-top button.btn-sm:has-text(\"History\")",
+      "wait_ms": 9000,
+      "caption_en": "Open the Sales History.",
+      "caption_roman_urdu": "Sales History kholein.",
+      "narration_en": "Click History. The window is titled Sales History, Today's Timeline, and the cards above the table show the sales count, the sales total, the returns, the voids and the open holds.",
+      "narration_ur": "History پر click کریں۔ Window کا نام ہے Sales History, Today's Timeline، اور table کے اوپر cards دکھاتے ہیں sale کی تعداد، sale کا کل total، returns، voids اور کھلے holds۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "One line for every event.",
+      "caption_roman_urdu": "Har waqt ki aik line.",
+      "narration_en": "One line for every event, newest first, with the time, the user, the amount and the payment method. The search and the filters above narrow the list down.",
+      "narration_ur": "ہر وقت کی ایک line، نئے پہلے، جس میں وقت، user، رقم اور payment کا طریقہ لکھا ہوتا ہے۔ اوپر search اور filters list کو چھوٹا کرتے ہیں۔"
+    },
+    {
+      "action": "hover",
+      "selector": ".modal .data-table tbody tr",
+      "wait_ms": 7000,
+      "caption_en": "Each sale row carries its own actions.",
+      "caption_roman_urdu": "Har sale row apne actions ke sath.",
+      "narration_en": "Every sale row carries its own actions: Bill opens the invoice, Amend opens it for editing, and the red Void button cancels a bad sale.",
+      "narration_ur": "ہر sale row اپنے actions کے ساتھ آتا ہے: Bill invoice کھولتا ہے، Amend اسے tabdeeli ke liye کھولتا ہے، اور laal Void button us sale ko cancel kar deta hai jo ghalat ban gayi thi۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal button[data-testid=\"history-open-bill\"]",
+      "wait_ms": 9000,
+      "caption_en": "Open a past bill.",
+      "caption_roman_urdu": "Purana bill kholein.",
+      "narration_en": "Click Bill and the invoice opens with its items, discount, payment lines and total, exactly as it was printed. This is the screen for a customer with a receipt and a question.",
+      "narration_ur": "Bill پر click کریں اور invoice اپنے maal، discount، payment lines اور total کے ساتھ کھلتا ہے، bilkul waisa hi jaisa counter par print hua tha۔ Yehi wo screen hai jo gahak ke sawal par receipt le kar aane par khulti hai۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "The bill as it was saved.",
+      "caption_roman_urdu": "Bill jaisa mehfooz hua tha.",
+      "narration_en": "This is the bill exactly as it was saved: the items, the payment that was taken and the name of the user who rang it up.",
+      "narration_ur": "یہ وہی bill ہے جو محفوظ ہوا تھا: maal، لیا گیا payment اور اس user کا نام جس نے sale کی تھی۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 6000,
+      "caption_en": "Close the invoice and come back.",
+      "caption_roman_urdu": "Invoice band karke wapas aayein.",
+      "narration_en": "Press Escape and you are back in the timeline. Nothing was lost; the invoice was only a view of the record.",
+      "narration_ur": "Escape دبائیں اور آپ wapas timeline mein hain۔ کچھ بھی گم نہیں ہوا، کیونکہ invoice صرف محفوظ record کا نظارہ تھا۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal button[data-testid=\"history-amend\"]",
+      "wait_ms": 10000,
+      "caption_en": "Open Amend Bill.",
+      "caption_roman_urdu": "Amend Bill kholein.",
+      "narration_en": "Now click Amend. The bill opens in an editing screen where the items can be changed, and the app writes the change as a new event instead of silently rewriting history.",
+      "narration_ur": "اب Amend dabayein۔ Bill aik editing screen mein khulta hai jahan maal badle ja sakte hain، aur app is tabdeeli ko naya event ki tarah likhta hai، tareekh ko chupakar nahi likhta۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Change the bill, keep the record.",
+      "caption_roman_urdu": "Bill badlein, record mehfooz rahe.",
+      "narration_en": "This screen is for the small mistakes of a busy counter. Amending is permissioned, so a cashier cannot change the money of a bill alone.",
+      "narration_ur": "یہ screen بھاری counter کی چھوٹی غلطیوں کے لیے ہے۔ Amend کی اجازت ہوتی ہے، اس لیے cashier اکیلے bill کے پیسے نہیں بدل سکتا۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 6000,
+      "caption_en": "Close without changing anything.",
+      "caption_roman_urdu": "Kuch badle baghair band karein.",
+      "narration_en": "Close it without changing anything. Nothing happens until you save, so an accidental key press can never damage a sale.",
+      "narration_ur": "اسے کچھ بدلے بغیر بند کریں۔ جب تک آپ محفوظ نہ کریں کچھ نہیں ہوتا، اس لیے غلطی سے دبائی گئی key کسی sale کو نقصان نہیں پہنچا سکتی۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal button.btn-sm.btn-danger:has-text(\"Void\")",
+      "wait_ms": 9000,
+      "caption_en": "Void a sale that should not exist.",
+      "caption_roman_urdu": "Woh sale void karein jo honi hi nahi chahiye thi.",
+      "narration_en": "Sometimes a bill must be cancelled completely, for example a test bill rung up by mistake. Click the red Void button and the app asks for a reason first.",
+      "narration_ur": "کبھی کبھی پورا bill cancel کرنا ہوتا ہے، مثلاً غلطی سے کھلا ہوا test bill۔ Laal Void button dabayein aur app pehle wajah poochta hai۔"
+    },
+    {
+      "action": "type",
+      "selector": ".modal input[placeholder=\"e.g. wrong items scanned\"]",
+      "text": "Customer changed their mind",
+      "wait_ms": 8000,
+      "caption_en": "Type the reason for the void.",
+      "caption_roman_urdu": "Void ki wajah likhein.",
+      "narration_en": "The app says clearly that the stock will come back automatically and that this cannot be undone. Type the reason: it is not optional, because six months later the owner will ask why a sale was cancelled.",
+      "narration_ur": "App saaf likhta hai ke stock khud ba khud wapas aa jayega aur yeh wapas nahi hoga۔ Jawab likhein: jawab zaroori hai، kyunke chhe mahine baad owner poochega ke sale kyun cancel hui۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal:has-text(\"Void Sale\") button.btn-danger",
+      "wait_ms": 10000,
+      "caption_en": "Confirm the void.",
+      "caption_roman_urdu": "Void ki tasdeeq karein.",
+      "narration_en": "Confirm Void. The sale is marked as void, the stock goes back to the shelf, the money leaves the shift total, and the void itself appears in the timeline with your name on it.",
+      "narration_ur": "Confirm Void dabayein۔ Sale void mark ho jati hai، stock shelf par wapas chala jata hai، paise shift ke total se nikal jate hain، aur khud void timeline mein aap ke naam ke sath aa jata hai۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "The void is on the record.",
+      "caption_roman_urdu": "Void record par hai.",
+      "narration_en": "The timeline now shows the void, struck through, with the amount in red. Nothing is hidden or deleted: a shop that hides its mistakes cannot be trusted.",
+      "narration_ur": "Ab timeline par void nazar aata hai، red mein، qeemat ke saath۔ Kuch chhupaya nahi gaya aur kuch delete nahi hua: jo dukaan apni ghaltiyan chhupati hai woh apne paise par bharosa kho sakti hai۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 5000,
+      "caption_en": "Close the history.",
+      "caption_roman_urdu": "History band karein.",
+      "narration_en": "Close the history window.",
+      "narration_ur": "History window band karein۔"
+    },
+    {
+      "action": "nav",
+      "label": "Returns",
+      "wait_ms": 10000,
+      "caption_en": "Open the Returns and Refunds screen.",
+      "caption_roman_urdu": "Returns aur Refunds screen kholein.",
+      "narration_en": "Now open the Returns and Refunds screen. This is where a customer who wants to give something back is served. The screen starts with the invoice list, and every invoice has a Select button.",
+      "narration_ur": "Ab menu se Returns aur Refunds screen kholein۔ Yahan woh gahak served hota hai jo kuch wapas karna chahta hai۔ Screen invoice ki list se shuru hoti hai، aur har invoice ke baghair ek Select button hai۔"
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder=\"Search by invoice no or customer...\"]",
+      "text": "INV",
+      "wait_ms": 8000,
+      "caption_en": "Search the invoice.",
+      "caption_roman_urdu": "Invoice search karein.",
+      "narration_en": "Type the invoice number, or any part of it, and the list narrows down. You can also search by the customer's name, which is faster without a receipt.",
+      "narration_ur": "Invoice number ya us ka koi hissa likhein aur list choti ho jati hai۔ Gahak ke naam se bhi search kar sakte hain، jo us surat mein tez hai jab gahak ke paas receipt na ho۔"
+    },
+    {
+      "action": "click",
+      "selector": "button[data-guide-id=\"returns.list\"]",
+      "wait_ms": 9000,
+      "caption_en": "Select the invoice to return from.",
+      "caption_roman_urdu": "Jis invoice se wapas karna hai use select karein.",
+      "narration_en": "Click Select on the invoice. The items of that sale appear below, each with a checkbox, the quantity that can still be returned and the unit refund price, all filled in for you.",
+      "narration_ur": "Invoice par Select dabayein۔ Us sale ke maal neeche aa jate hain، har ek ke sath checkbox، kitna wapas ho sakta hai aur unit ki wapsi qeemat، sab pehle se bhari hui aate hain۔"
+    },
+    {
+      "action": "type",
+      "selector": ".card table.tbl tbody tr input.inp",
+      "text": "1",
+      "clear": true,
+      "wait_ms": 8000,
+      "caption_en": "Set the quantity you are returning.",
+      "caption_roman_urdu": "Wapas karne ki quantity tay karein.",
+      "narration_en": "Put one in the quantity box of the item you are returning. The refund column calculates the money, and you may lower the unit price if the shop agrees to refund less.",
+      "narration_ur": "Wapas karne wale maal ki quantity box mein ek likhein۔ Refund column paise khud hisaab kar deta hai، aur aap unit qeemat kam bhi kar sakte hain agar dukaan sale qeemat se kam wapas dene ki raabrey ho۔"
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder=\"Reason (optional)\"]",
+      "text": "Wrong item picked by the customer",
+      "wait_ms": 8000,
+      "caption_en": "Write the reason for the return.",
+      "caption_roman_urdu": "Return ki wajah likhein.",
+      "narration_en": "Write the reason for the return. Then choose the refund mode: cash refund takes the money out of the drawer, while credit to customer balance puts it on the customer's khata.",
+      "narration_ur": "Return ki wajah likhein۔ Phir wapsi ka tareeqa chunein: cash refund drawer se paise nikalta hai، aur credit to customer balance gahak ke khate par daal deta hai۔"
+    },
+    {
+      "action": "click",
+      "selector": "button[data-guide-id=\"returns.items\"]",
+      "wait_ms": 10000,
+      "caption_en": "Press Return to refund.",
+      "caption_roman_urdu": "Wapsi ke liye Return dabayein.",
+      "narration_en": "Press Return. The app writes a negative sale for the refund, so the money leaves the day's sales correctly, the item returns to stock, and a credit refund updates the customer ledger.",
+      "narration_ur": "Return dabayein۔ App wapsi ke liye aik minus sale likhta hai، taake paise din ki sale se sahi tareeqe se nikal jayein، maal stock mein wapas jaye، aur credit refund gahak ka hisaab update kare۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The return is recorded.",
+      "caption_roman_urdu": "Return darj ho gaya.",
+      "narration_en": "A green notice confirms the return, and the invoice now shows how much has already been returned, so you can never return the same item twice.",
+      "narration_ur": "Hara notice wapsi ki tasdeeq karta hai، aur ab invoice par dikhta hai ke pehle kitna wapas kiya ja chuka hai، taake aap kabhi wahi maal dobara wapas na kar sakein۔"
+    },
+    {
+      "action": "click",
+      "selector": ".tabs button.tab-btn:has-text(\"Returns History\")",
+      "wait_ms": 8000,
+      "caption_en": "Open the Returns History.",
+      "caption_roman_urdu": "Returns History kholein.",
+      "narration_en": "Under the page there are three history tabs: everything, returns only and cash refunds only. The tutorial data already contains a return, so the list is not empty.",
+      "narration_ur": "Page ke neeche teen history tabs hain: sab kuch، sirf returns aur sirf cash refunds۔ Tutorial ke data mein pehle se aik return maujood hai، is liye list khali nahi hai۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Every refund, with its reason and its user.",
+      "caption_roman_urdu": "Har refund, wajah aur user ke sath.",
+      "narration_en": "Every refund is listed with its type, its date, the invoice it came from, the amount, the mode, whether the stock was restocked, who did it and why.",
+      "narration_ur": "Har refund nazar aata hai، us ki qism، tareekh، jis invoice se aaya، raqam، tareeqa، stock wapas daala gaya ya nahi، kis ne kiya aur kyun ke liye۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Selling, changing and giving back.",
+      "caption_roman_urdu": "Bechna, badalna aur wapas karna.",
+      "narration_en": "Selling, changing and giving back are three different jobs, and Rokar POS keeps a clear record of all three. That is what makes the day's cash trustworthy.",
+      "narration_ur": "Bill banana، bill badalna aur bill wapas karna teen alag kaam hain، aur Rokar POS teeno ka saaf record rakhta hai۔ Yahi wajah hai ke din ka cash bharosemand hota hai۔"
+    }
+  ]
+}

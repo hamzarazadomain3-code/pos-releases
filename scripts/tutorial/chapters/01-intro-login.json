@@ -1,0 +1,181 @@
+{
+  "id": "01-intro-login",
+  "chapter_number": 1,
+  "title": "Introduction, Installation and Login",
+  "title_roman_urdu": "Introduction, Installation aur Login",
+  "login": false,
+  "steps": [
+    {
+      "action": "wait",
+      "wait_ms": 11000,
+      "caption_en": "Welcome to the Rokar POS complete tutorial.",
+      "caption_roman_urdu": "Rokar POS ke mukammal tutorial mein khushamadeed.",
+      "narration_en": "Welcome to the Rokar Point of Sale tutorial. This lesson shows the sign-in screen, the first thing every user sees. Everything uses a sample bakery called Demo Bakery, so no real shop data appears.",
+      "narration_ur": "خوش آمدید، Rokar Point of Sale کے ٹیوٹوریل میں۔ یہ سبق سائن ان اسکرین دکھاتا ہے، جو ہر یوزر کو پہلے نظر آتی ہے۔ سب کچھ ایک نمونہ بیکری Demo Bakery پر ہے، تاکہ کوئی حقیقی ڈیٹا سامنے نہ آئے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Install, run and open the shop on your own computer.",
+      "caption_roman_urdu": "Install karke apne computer par shop kholein.",
+      "narration_en": "Rokar POS is an offline desktop program. Install the setup file on a Windows computer and the shop is ready, with the internet completely off.",
+      "narration_ur": "Rokar POS ایک آف لائن ڈیسک ٹاپ پروگرام ہے۔ Windows کمپیوٹر پر setup file لگائیں اور دکان تیار ہو جاتی ہے، اور یہ سب انٹرنیٹ بند رہنے پر بھی چلتا ہے۔"
+    },
+    {
+      "action": "type",
+      "selector": ".lock-box input[placeholder=\"Username\"]",
+      "text": "admin",
+      "wait_ms": 6000,
+      "caption_en": "Type the owner username in the first field.",
+      "caption_roman_urdu": "Pehle field mein owner ka username likhein.",
+      "narration_en": "The first field takes the username. Every user gets their own, and the owner account is called admin in a fresh installation.",
+      "narration_ur": "پہلے فیلڈ میں username آتا ہے۔ ہر یوزر کا اپنا username ہوتا ہے، اور نئی install میں owner کا account admin ہوتا ہے۔"
+    },
+    {
+      "action": "type",
+      "selector": ".lock-box input[type=\"password\"]",
+      "text": "Demo@1234",
+      "wait_ms": 6000,
+      "caption_en": "Type the password in the second field.",
+      "caption_roman_urdu": "Doosre field mein password likhein.",
+      "narration_en": "The second field takes the password. It is masked, so nobody can read it over your shoulder, and Caps Lock is warned about.",
+      "narration_ur": "دوسرے فیلڈ میں password آتا ہے۔ یہ masked رہتا ہے، یعنی کوئی آپ کے کندھے سے دیکھ کر نہیں پڑھ سکتا، اور Caps Lock کی خبرداری بھی دی جاتی ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".lock-box button.btn-primary",
+      "wait_ms": 9000,
+      "caption_en": "Press Login to open the till.",
+      "caption_roman_urdu": "Till kholne ke liye Login dabayein.",
+      "narration_en": "Now press Login. The till opens on the Billing screen, where a sale is rung up. The demo bakery shows its bread, pastry and cake products with a full price list.",
+      "narration_ur": "اب Login دبائیں۔ till کی Billing اسکرین کھلتی ہے، جہاں بل بنتا ہے۔ ڈیمو بیکری کے bread، pastry اور cake کی پوری قیمت کے ساتھ نظر آتے ہیں۔"
+    },
+    {
+      "action": "sidebar",
+      "wait_ms": 5000,
+      "caption_en": "Open the menu so the screen names are readable.",
+      "caption_roman_urdu": "Menu kholein taake screen ke naam padhe ja saken.",
+      "narration_en": "The menu starts collapsed. One click on the small arrow opens it, and every screen name becomes readable.",
+      "narration_ur": "menu شروع میں بند ہوتا ہے۔ نیچے چھوٹے تیر پر ایک کلک سے کھل جاتا ہے، اور ہر اسکرین کا نام پڑھنے کے قابل ہو جاتا ہے۔"
+    },
+    {
+      "action": "hover",
+      "selector": ".sidebar-user",
+      "wait_ms": 8000,
+      "caption_en": "The green menu on the left is the whole shop.",
+      "caption_roman_urdu": "Left ka sabz menu poori dukaan hai.",
+      "narration_en": "The green column is the whole shop: daily work, stock, sales, money and setup. At the bottom you see who is signed in and their role.",
+      "narration_ur": "بائیں سبز کالم پوری دکان ہے: روز کا کام، stock، sales، پیسے اور setup۔ نیچے نظر آتا ہے کون sign in ہے اور کس role کے ساتھ۔"
+    },
+    {
+      "action": "key",
+      "key": "Control+k",
+      "key_label": "Ctrl + K",
+      "wait_ms": 8000,
+      "caption_en": "Ctrl plus K opens the page switcher.",
+      "caption_roman_urdu": "Ctrl plus K se page switcher khulta hai.",
+      "narration_en": "Instead of hunting for a menu item, press Control plus K, type the first letters of the screen, and it jumps there.",
+      "narration_ur": "menu میں item ڈھونڈنے کے بجائے Control plus K دبائیں، اسکرین کے پہلے حروف لکھیں، اور یہ براہ راست وہاں پہنچ جاتا ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 4000,
+      "caption_en": "Escape closes the switcher again.",
+      "caption_roman_urdu": "Escape se switcher dobara band ho jata hai.",
+      "narration_en": "Escape closes the switcher again. Every overlay in Rokar POS closes with Escape.",
+      "narration_ur": "Escape سے switcher دوبارہ بند ہو جاتا ہے۔ Rokar POS کا ہر overlay Escape سے بند ہوتا ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "F1",
+      "key_label": "F1",
+      "wait_ms": 9000,
+      "caption_en": "Press F1 to see the shortcuts of this screen.",
+      "caption_roman_urdu": "F1 se is screen ke shortcuts dekh sakte hain.",
+      "narration_en": "Press F1 and Rokar POS lists the shortcuts that are valid right now. The list changes with the screen, because each till page has its own keys.",
+      "narration_ur": "F1 دبائیں اور Rokar POS اسی وقت کے درست shortcut keys دکھا دیتا ہے۔ فہرست اسکرین کے ساتھ بدلتی ہے، کیونکہ ہر till page کے اپنے keys ہوتے ہیں۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 4000,
+      "caption_en": "Close the help with Escape.",
+      "caption_roman_urdu": "Escape se help band karein.",
+      "narration_en": "Escape closes the help. This is the key you will use most often today.",
+      "narration_ur": "Escape سے help بند ہو جاتی ہے۔ یہ وہ key ہے جسے آپ سب سے زیادہ استعمال کریں گے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".sidebar-footer-btn[aria-label=\"Sign out\"]",
+      "wait_ms": 7000,
+      "caption_en": "Sign out to see the cashier login.",
+      "caption_roman_urdu": "Cashier login dekhne ke liye sign out karein.",
+      "narration_en": "Now the second way to sign in. Click Sign out at the bottom of the menu, and the sign-in card returns.",
+      "narration_ur": "اب sign in کا دوسرا طریقہ۔ menu کے نیچے Sign out پر click کریں، اور sign in card واپس آ جاتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".lock-box button:has-text(\"Cashier\")",
+      "wait_ms": 6000,
+      "caption_en": "Choose Cashier Login with PIN.",
+      "caption_roman_urdu": "Cashier Login with PIN chunein.",
+      "narration_en": "Press Cashier Login with PIN. The screen switches to a numeric pad, which is how a busy counter works.",
+      "narration_ur": "Cashier Login with PIN دبائیں۔ اسکرین number pad پر چلی جاتی ہے، جو مصروف counter کا طریقہ ہے۔"
+    },
+    {
+      "action": "type",
+      "selector": ".lock-box input[placeholder=\"Enter PIN\"]",
+      "text": "4321",
+      "wait_ms": 6000,
+      "caption_en": "Enter the four digit PIN.",
+      "caption_roman_urdu": "Chaar digit ka PIN daalein.",
+      "narration_en": "The demo cashier enters a four digit PIN. The digits stay hidden, and you can tap them on the pad too.",
+      "narration_ur": "ڈیمو cashier چار digit کا PIN ڈالتا ہے۔ Digits چھپے رہتے ہیں، اور آپ انہیں pad پر انگلی سے tap بھی کر سکتے ہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".lock-box button.btn-primary",
+      "wait_ms": 9000,
+      "caption_en": "The cashier signs straight in.",
+      "caption_roman_urdu": "Cashizer seedha sign in ho jata hai.",
+      "narration_en": "Press the login button and the cashier is inside. Notice that the menu is shorter now: a cashier account only shows the screens a cashier may use.",
+      "narration_ur": "Login button دبائیں اور cashier اندر آ جاتا ہے۔ غور کریں، menu اب چھوٹا ہے: cashier account صرف وہی اسکرینز دکھاتا ہے جو cashier استعمال کر سکتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "The menu is shorter for the cashier.",
+      "caption_roman_urdu": "Cashier ke liye menu chhota hai.",
+      "narration_en": "Look at the menu again. No Settings, no Users, no Admin Panel and no Reports, and that is not a trick of the screen.",
+      "narration_ur": "menu دوبارہ دیکھیں۔ نہ Settings ہے، نہ Users، نہ Admin Panel اور نہ Reports، اور یہ اسکرین کا دھوکہ نہیں ہے۔"
+    },
+    {
+      "action": "hover",
+      "selector": ".sidebar-user",
+      "wait_ms": 8000,
+      "caption_en": "The footer shows who is signed in and the role.",
+      "caption_roman_urdu": "Footer batata hai ke kaun sign in hai aur uska role kya hai.",
+      "narration_en": "The footer tells you who is signed in and their role. Here it says democashier and Cashier, and that word removes the money screens.",
+      "narration_ur": "footer بتاتا ہے کون sign in ہے اور اس کا role کیا ہے۔ یہاں لکھا ہے democashier اور Cashier، اور یہی ایک لفظ اس menu سے پیسوں کے اسکرینز ہٹا دیتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Roles decide what each person can do.",
+      "caption_roman_urdu": "Role decide karte hain ke har banda kya kar sakta hai.",
+      "narration_en": "This is the role system in one screen. The owner sees everything, a manager runs the shop, a cashier only bills. Only the owner can sign out.",
+      "narration_ur": "یہ پوری role system ایک ہی اسکرین پر ہے۔ owner کو سب کچھ نظر آتا ہے، manager دکان چلاتا ہے، cashier صرف بل بناتا ہے۔ صرف owner ہی till سے sign out کر سکتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "That is the shop ready to work.",
+      "caption_roman_urdu": "Bas dukaan kaam ke liye tayyar hai.",
+      "narration_en": "That is the shop ready to work: one installation, one sign-in card, three roles and a keyboard-first menu. Next lesson, the Dashboard.",
+      "narration_ur": "بس دکان کام کے لیے تیار ہے: ایک install، ایک sign in card، تین roles اور keyboard پہلے کا menu۔ اگلا سبق، Dashboard۔"
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "id": "11-labels-designer",
+  "chapter_number": 11,
+  "title": "Label Studio, Quick Labels and the Receipt / Invoice Designers",
+  "title_roman_urdu": "Label Studio, Quick Labels aur Receipt / Invoice Designers",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Label Studio",
+      "wait_ms": 12000,
+      "caption_en": "Open Label Studio.",
+      "caption_roman_urdu": "Label Studio kholein.",
+      "narration_en": "Every item on the shelf needs a label and every bill needs a receipt. Rokar POS puts both jobs in two places, and this is the first: Label Studio. The products are on the left, the live preview of the printed label on the right.",
+      "narration_ur": "ہر مال کو shelf پر label چاہیے اور ہر bill کو receipt چاہیے۔ Rokar POS یہ دونوں کام دو جگہ رکھتا ہے، اور یہ پہلی جگہ ہے: Label Studio۔ بائیں طرف products کی list ہے اور دائیں طرف اس label کا live preview جو printer ہی دے گا۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 10000,
+      "caption_en": "Templates, editing, printer setup and the print itself.",
+      "caption_roman_urdu": "Templates, editing, printer setup aur khud print.",
+      "narration_en": "The buttons on top are the whole job: Templates opens your saved layouts, Edit Label opens the designer, Printer sets the printer and the offsets, and the blue Print button prints the labels you ticked.",
+      "narration_ur": "اوپر کے buttons پورے کام کے لیے ہیں: Templates آپ کے محفوظ layouts کھولتا ہے، Edit Label designer کھولتا ہے، Printer printer اور offsets set کرتا ہے، اور نیلا Print button آپ کے tick کیے ہوئے products کے labels چھاپتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The preview is the label, not a picture of it.",
+      "caption_roman_urdu": "Preview khud label hai, us ki tasveer nahi.",
+      "narration_en": "The preview is the label itself, drawn with the real product, the real price and the real barcode. The same drawing code makes the screen and the paper, so they can never differ.",
+      "narration_ur": "دائیں طرف جو preview ہے وہ خود label ہے، اصل product، اصل قیمت اور اصل barcode کے ساتھ بنایا ہوا۔ وہیں جو دکھتا ہے وہی printer دیتا ہے، کیونکہ دونوں کے لیے وہی drawing code چلتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": "button:has-text(\"Templates\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the template manager.",
+      "caption_roman_urdu": "Template manager kholein.",
+      "narration_en": "Click Templates and the manager opens. Here you keep the layouts of your shop: the built-in ones for the common label sizes, and your own for anything special, such as a two-across roll.",
+      "narration_ur": "Templates دبائیں اور manager کھل جاتا ہے۔ یہاں آپ اپنی دکان کے layouts رکھتے ہیں: عام label sizes کے لیے built-in، اور کسی خاص چیز کے لیے آپ کے اپنے، جیسے دو labels ایک strip پر آنے والا two-across roll۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Your own layouts, saved and reusable.",
+      "caption_roman_urdu": "Aap ke apne layouts, mehfooz aur dobara istemaal hone wale.",
+      "narration_en": "Each template has a name, a size and a small picture of itself. You can save a new one, rename it, duplicate it, export it to another computer, and set it as the default.",
+      "narration_ur": "ہر template کا نام، size اور اپنی چھوٹی تصویر ہوتی ہے۔ آپ نیا بنا سکتے ہیں، نام بدل سکتے ہیں، copy بنا سکتے ہیں، کسی اور computer پر export کر سکتے ہیں، اور اسے default بنا سکتے ہیں۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 6000,
+      "caption_en": "Close the template manager.",
+      "caption_roman_urdu": "Template manager band karein.",
+      "narration_en": "Close the manager and open the label editor.",
+      "narration_ur": "Manager بند کر کے label editor کھولیں۔"
+    },
+    {
+      "action": "click",
+      "selector": "button:has-text(\"Edit Label\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the label editor.",
+      "caption_roman_urdu": "Label editor kholein.",
+      "narration_en": "The editor is a canvas with millimetre coordinates, and beside it a properties panel. You drag the elements you want, and the panel sets their size, their font and what they print.",
+      "narration_ur": "Editor ایک canvas ہے millimetre coordinates کے ساتھ، اور اس کے ساتھ properties panel۔ آپ جو elements چاہیں انہیں drag کرتے ہیں، اور panel ان کا size، font اور یہ set کرتا ہے کہ وہ کیا print کریں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Place the elements in millimetres.",
+      "caption_roman_urdu": "Elements millimeter mein rakhein.",
+      "narration_en": "The placeholders are the fields of the product: name, price, barcode, expiry, batch, weight and even the product photo. Everything is placed in millimetres, because that is how the paper is measured.",
+      "narration_ur": "Placeholders product کے fields ہیں: نام، قیمت، barcode، expiry، batch، weight اور product کی تصویر بھی۔ ہر چیز millimeter میں رکھی جاتی ہے، کیونکہ paper بھی ویسے ہی ناپا جاتا ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 6000,
+      "caption_en": "Close the editor.",
+      "caption_roman_urdu": "Editor band karein.",
+      "narration_en": "Close the editor without changing the template.",
+      "narration_ur": "Template بدلے بغیر editor بند کریں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".labels-mode-btn:has-text(\"Quick Labels\")",
+      "wait_ms": 10000,
+      "caption_en": "Switch to Quick Labels.",
+      "caption_roman_urdu": "Quick Labels par jayein.",
+      "narration_en": "There is a second mode on the same page, Quick Labels. This is the fast one: no template, no drawing. You search the products, choose the size and copies, and press print.",
+      "narration_ur": "اسی page پر ایک دوسرا mode ہے، Quick Labels۔ یہ تیز والا ہے: نہ template، نہ drawing۔ آپ products search کرتے ہیں، size اور copies چنتے ہیں، اور print دبا دیتے ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Pick products, choose the size, print.",
+      "caption_roman_urdu": "Product chunein, size chunein, print.",
+      "narration_en": "The Barcode Label Printer shows the products with their barcodes and prices, the label size, the copies and a preview of the sheet. You can select a whole category in one click.",
+      "narration_ur": "Barcode Label Printer products کو ان کے barcodes اور قیمتوں کے ساتھ دکھاتا ہے، label کا size، copies کی تعداد اور sheet کا preview۔ آپ پوری category ایک click میں چن سکتے ہیں۔"
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder^=\"Search products to label\"]",
+      "text": "Bread",
+      "wait_ms": 8000,
+      "caption_en": "Search the products to label.",
+      "caption_roman_urdu": "Label wale products search karein.",
+      "narration_en": "Type Bread and the list narrows down to the breads of the demo shop. The search is also where a barcode scanner types, so scanning a carton and pressing Enter selects that product.",
+      "narration_ur": "Bread لکھیں اور list صرف demo دکان کی breads تک چھوٹی ہو جاتی ہے۔ یہی box ہے جہاں barcode scanner type کرتا ہے، اس لیے کارٹن scan کر کے Enter دبائیں تو وہی product select ہو جاتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "One search, all the breads.",
+      "caption_roman_urdu": "Aik search, tamam breads.",
+      "narration_en": "One search, and every bread is in the list with its own barcode. It is the same product data the till uses, so a label never points elsewhere.",
+      "narration_ur": "ایک search، اور ہر bread اپنے barcode کے ساتھ list میں ہے۔ یہ وہی product data ہے جو till استعمال کرتا ہے، اس لیے label کبھی ایک الگ product کی طرف اشارہ نہیں کر سکتا۔"
+    },
+    {
+      "action": "click",
+      "selector": ".labels-mode-btn:has-text(\"Designer\")",
+      "wait_ms": 9000,
+      "caption_en": "Back to the Designer.",
+      "caption_roman_urdu": "Designer par wapas.",
+      "narration_en": "Switch back to the Designer, where you build the layout once and use it for ever.",
+      "narration_ur": "Designer پر واپس جائیں، جہاں آپ ایک بار layout بناتے ہیں اور ہمیشہ استعمال کرتے ہیں۔"
+    },
+    {
+      "action": "nav",
+      "label": "Invoice Designer",
+      "wait_ms": 12000,
+      "caption_en": "Open the Invoice Designer.",
+      "caption_roman_urdu": "Invoice Designer kholein.",
+      "narration_en": "The second designer is for the paper invoice, the A4 document a shop gives to a business customer. This screen lists your invoice templates with their type, their paper size and which one is the default.",
+      "narration_ur": "دوسرا designer paper invoice کے لیے ہے، یعنی وہ A4 document جو دکان کسی کاروباری گاہک کو دیتی ہے۔ اس screen پر آپ کے invoice templates ان کی قسم، paper size اور default کے ساتھ ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Every invoice, the way your shop writes it.",
+      "caption_roman_urdu": "Har invoice, jaise aap ki dukaan likhti hai.",
+      "narration_en": "Every invoice is the way your shop writes it: the shop header, the customer details, the items table, the totals, the tax line and the terms. You can edit a template and preview it.",
+      "narration_ur": "ہر invoice ویسا ہی ہوتا ہے جیسے آپ کی دکان لکھتی ہے: دکان کا سر، گاہک کی تفصیل، مال کی table، کل جمع، tax کی line اور شرائط۔ آپ template edit کر کے preview بھی لے سکتے ہیں۔"
+    },
+    {
+      "action": "nav",
+      "label": "Settings",
+      "wait_ms": 13000,
+      "caption_en": "Open Settings to reach the receipt designer.",
+      "caption_roman_urdu": "Receipt designer tak pohnne ke liye Settings kholein.",
+      "narration_en": "The thermal receipt has its own designer, and it lives in Settings. Scroll down to the receipt template panel, where the Receipt Designer button waits next to the preview of the receipt.",
+      "narration_ur": "Thermal receipt کا اپنا designer ہے، اور وہ Settings میں ہے۔ Receipt template panel تک scroll کریں، جہاں Receipt Designer button receipt کے preview کے ساتھ موجود ہے۔"
+    },
+    {
+      "action": "scroll",
+      "selector": "button:has-text(\"Receipt Designer\")",
+      "wait_ms": 9000,
+      "caption_en": "Find the Receipt Designer button.",
+      "caption_roman_urdu": "Receipt Designer button dhoondein.",
+      "narration_en": "Here is the button that opens the Receipt Designer, next to the preview of the receipt template.",
+      "narration_ur": "یہاں Receipt Designer کھولنے والا button ہے، receipt template کے preview کے ساتھ۔"
+    },
+    {
+      "action": "click",
+      "selector": "button:has-text(\"Receipt Designer\")",
+      "wait_ms": 11000,
+      "caption_en": "Open the Receipt Designer.",
+      "caption_roman_urdu": "Receipt Designer kholein.",
+      "narration_en": "Press Receipt Designer and the editor opens: the receipt sections on the left, the properties of the chosen section in the middle, and the live receipt on the right, at the real width of your paper.",
+      "narration_ur": "Receipt Designer دبائیں اور editor کھل جاتا ہے: بائیں receipt کے sections کی list، درمیان میں چنے ہوئے section کی properties، اور دائیں میں live receipt، آپ کے paper کی اصل width پر۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 10000,
+      "caption_en": "The receipt, section by section.",
+      "caption_roman_urdu": "Receipt, section by section.",
+      "narration_en": "The receipt is built from sections. You can show or hide each one, move it up or down, and add your own text, a divider, a picture, a barcode or a banner.",
+      "narration_ur": "Receipt sections سے بنا ہوتا ہے۔ آپ ہر ایک کو چھپا سکتے ہیں، اوپر نیچے کر سکتے ہیں، اور اپنا text، divider، تصویر، barcode یا banner شامل کر سکتے ہیں۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 6000,
+      "caption_en": "Close the designer.",
+      "caption_roman_urdu": "Designer band karein.",
+      "narration_en": "Close the designer. Nothing changes on your receipts until you press Save and apply.",
+      "narration_ur": "Designer بند کریں۔ Save and apply دبائے تک receipts میں کچھ نہیں بدلتا، تاکہ دکان کو کبھی ایسے receipt کا shock نہ ہو جو اس نے مانگا ہی نہ تھا۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Print what you designed.",
+      "caption_roman_urdu": "Jo design kiya wohi print karein.",
+      "narration_en": "Labels, receipts and invoices: all three are designed, printed and checked inside the app, and all three read the same data, so the paper and the books can never tell two different stories.",
+      "narration_ur": "Labels، receipts اور invoices: تینوں app کے اندر design، print اور check ہوتے ہیں، اور تینوں ایک ہی data پڑھتے ہیں، اس لیے paper اور کتاب کبھی دو مختلف باتیں نہیں کہہ سکتے۔"
+    }
+  ]
+}

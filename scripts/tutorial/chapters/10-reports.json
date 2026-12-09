@@ -1,0 +1,136 @@
+{
+  "id": "10-reports",
+  "chapter_number": 10,
+  "title": "Reports and Analytics",
+  "title_roman_urdu": "Reports aur Analytics",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Reports",
+      "wait_ms": 11000,
+      "caption_en": "Open Reports and Analytics.",
+      "caption_roman_urdu": "Reports and Analytics kholein.",
+      "narration_en": "This is the screen where the shop is explained to its owner. Every report here is built from the sales, the stock and the expenses you have already entered, so nothing has to be typed twice.",
+      "narration_ur": "یہ وہ screen ہے جہاں دکان اپنے مالک کو سمجھاتی ہے۔ یہاں کی ہر report اُنہی sale، stock اور expenses سے بنتی ہے جو آپ پہلے ڈال چکے ہیں، اس لیے کچھ بھی دو بار type نہیں کرنا پڑتا۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 10000,
+      "caption_en": "The Sales report for the period.",
+      "caption_roman_urdu": "Period ki Sales report.",
+      "narration_en": "The Sales report opens first. It shows the total sales of the period, the number of bills, the average bill value, the daily sales trend as a chart, and the bills of the period underneath.",
+      "narration_ur": "پہلے Sales report کھلتی ہے۔ اس میں period کی کل sale، bill کی تعداد، bill کی average value اور chart کی شکل میں daily sales trend، اور نیچے period کے bill کی list ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Every report follows the same date range.",
+      "caption_roman_urdu": "Har report aik hi date range par chalti hai.",
+      "narration_en": "Every report on this screen follows the same date range, so you can compare them without changing anything. Change the dates and press Refresh, and the screen reloads.",
+      "narration_ur": "اس screen کی ہر report ایک ہی date range پر چلتی ہے، اس لیے انہیں آپس میں موازنہ کر سکتے ہیں۔ تاریخیں بدلیں اور Refresh دبائیں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".tabs button.tab-btn:has-text(\"Products\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the Products report.",
+      "caption_roman_urdu": "Products report kholein.",
+      "narration_en": "The Products report is the one a shopkeeper uses every week. It lists the best selling products with their quantity and profit, then the sales by category, and at the bottom the slow movers.",
+      "narration_ur": "Products report وہ ہے جو ہر ہفتے دکان والا استعمال کرتا ہے۔ اس میں سب سے زیادہ بکنے والے products ان کی quantity اور منافع کے ساتھ، پھر category کے حساب سے sale، اور سب سے نیچے slow movers۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The slow movers are the hidden cost.",
+      "caption_roman_urdu": "Slow movers chhupi hui cost hain.",
+      "narration_en": "The slow movers are the hidden cost of the shop: the items that have not sold for more than thirty days and are quietly taking up your shelf and your money.",
+      "narration_ur": "Slow movers دکان کی چھپی ہوئی cost ہیں: وہ مال جو تیس دن سے زیادہ نہیں بکا اور خاموشی سے آپ کی shelf اور آپ کے پیسوں کو گھیر رہا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".tabs button.tab-btn:has-text(\"Customers\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the Customers report.",
+      "caption_roman_urdu": "Customers report kholein.",
+      "narration_en": "The Customers report shows the best customers of the period, and below it the overdue udhaar, the money that is more than thirty days old and is usually money you will not see again.",
+      "narration_ur": "Customers report period کے بہترین گاہک دکھاتا ہے، اور اُس کے نیچے overdue udhaar، یعنی وہ پیسے جو تیس دن سے پرانے ہیں اور اکثر وہ ہوتے ہیں جو آپ دوبارہ نہیں دیکھیں گے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Know your customers and your debtors.",
+      "caption_roman_urdu": "Apne gahak aur udhaar walon ko jano.",
+      "narration_en": "Know your customers and your debtors. A customer who buys every week is worth a discount, and a debtor whose money is old is worth a phone call.",
+      "narration_ur": "اپنے گاہک اور قرض داروں کو جانیں۔ ہر ہفتے خریدتے ہوئے گاہک کو discount دینا فائدہ ہے، اور پرانے قرض دار کو فون کرنا بھی۔"
+    },
+    {
+      "action": "click",
+      "selector": ".tabs button.tab-btn:has-text(\"Financial\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the Financial report.",
+      "caption_roman_urdu": "Financial report kholein.",
+      "narration_en": "The Financial report is the money picture: the sales, the cost of the goods sold, the gross profit, the expenses of the period and the expenses as a percentage of sales.",
+      "narration_ur": "Financial report پیسوں کی تصویر ہے: sale، بکے ہوئے مال کی لاگت، gross profit، period کے اخراجات اور اخراجات sale کے percentage میں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Profit after expenses is the real profit.",
+      "caption_roman_urdu": "Kharche ke baad ka munafa asal munafa hai.",
+      "narration_en": "Remember that profit after the expenses is the real profit. A shop can sell a lot and still lose money if the expenses are not watched, and this is the report that shows it.",
+      "narration_ur": "یاد رکھیں کہ اخراجات کے بعد جو منافع بچتا ہے وہی اصل منافع ہے۔ دکان بہت بیچ کر بھی نقصان کر سکتی ہے اگر اخراجات نہ دیکھے جائیں، اور یہی report وہی بات دکھاتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".tabs button.tab-btn:has-text(\"Daily Closing\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the Daily Closing.",
+      "caption_roman_urdu": "Daily Closing kholein.",
+      "narration_en": "The Daily Closing is the report of one single day. Choose a date and it shows the sales, the refunds, the expenses, the expected cash in the drawer and the cash that was counted.",
+      "narration_ur": "Daily Closing ایک ہی دن کی report ہے۔ تاریخ چنیں اور اس میں sale، refunds، اخراجات، drawer کا expected cash اور حقیقت میں گنے گئے cash دکھتے ہیں، تاکہ دن کا closing ایک fact ہو، ایک اندازہ نہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "One day, one number to remember.",
+      "caption_roman_urdu": "Aik din, aik number yaad rakhne ka.",
+      "narration_en": "One day, one number to remember. Print this page at the end of every day and sign it. That single sheet proves the drawer was counted and the books were closed.",
+      "narration_ur": "ایک دن، ایک عدد یاد رکھنے کا۔ ہر دن کے آخر میں یہ page print کر کے اس پر دستک کریں۔ یہی ایک sheet ثابت کرتی ہے کہ drawer گنے گئے اور حساب بند کیے گئے تھے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".tabs button.tab-btn:has-text(\"Profitability\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the Profitability report.",
+      "caption_roman_urdu": "Profitability report kholein.",
+      "narration_en": "The Profitability report goes one step further. It shows the gross margin, the profit of each category and the break even point: the sales the shop must make every month to cover its costs.",
+      "narration_ur": "Profitability report ایک آگے بڑھتا ہے۔ اس میں gross margin، ہر category کا منافع اور break even point دکھتا ہے: وہ sale جو دکان کو ہر مہینے اپنے اخراجات cover کرنے کے لیے کرنی پڑتی ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Break even is the number to memorise.",
+      "caption_roman_urdu": "Break even yaad rakhne wala number hai.",
+      "narration_en": "Break even is the number to memorise. If the sales of the month are below it, the shop is losing money no matter how busy the counter looked.",
+      "narration_ur": "Break even ہی وہ عدد ہے جو یاد رکھنا چاہیے۔ اگر مہینے کی sale اُس سے نیچے ہے تو دکان نقصان میں ہے چاہے counter کتنا ہی بھرا دکھا ہو، اور یہ بات محسوس کرنے کے بجائے app میں دیکھ لی جاتی ہے۔"
+    },
+    {
+      "action": "hover",
+      "selector": "button.btn.btn-sm:has-text(\"Excel (Full)\")",
+      "wait_ms": 8000,
+      "caption_en": "Take any report away with you.",
+      "caption_roman_urdu": "Koi bhi report apne saath le jaayein.",
+      "narration_en": "Every report can be taken away with you. PDF prints a clean page, Excel Full writes the whole report with every number, and Excel Table writes only the table on screen.",
+      "narration_ur": "ہر report اپنے ساتھ لے جا سکتے ہیں۔ PDF button صاف page بناتا ہے، Excel Full پوری report ہر number کے ساتھ لکھتا ہے، اور Excel Table صرف وہی table لکھتا ہے جو screen پر ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "The reports tell the truth about the shop.",
+      "caption_roman_urdu": "Reports dukaan ke baare mein sach kehte hain.",
+      "narration_en": "The reports tell the truth about the shop, because they are only a reading of what the till and the stock book already recorded. Next lesson: labels and the receipt designer.",
+      "narration_ur": "Reports دکان کے بارے میں سچ کہتے ہیں، کیونکہ وہ صرف اُنہی چیزوں کا مطالعہ ہیں جو till اور stock کتاب نے پہلے ہی لکھ دی ہیں۔ اگلا سبق: labels اور receipt designer۔"
+    }
+  ]
+}
