@@ -38,6 +38,9 @@ export const CLIENT_GUIDE_RESOURCE_DIR = 'guide';
 /** The public page on the Rokar website that carries the downloads. */
 export const CLIENT_GUIDE_SITE_PAGE = 'https://rokarpos.co.uk/client-guide/';
 
+/** The public page on the Rokar website that carries the tutorial videos. */
+export const TUTORIAL_VIDEOS_SITE_PAGE = 'https://rokarpos.co.uk/tutorials/';
+
 /** The folder on the website that carries the three PDFs. */
 export const CLIENT_GUIDE_SITE_DOWNLOADS = 'https://rokarpos.co.uk/downloads/';
 

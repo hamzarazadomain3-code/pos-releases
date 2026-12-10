@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol, Menu } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, protocol, Menu, shell } from 'electron';
 import path from 'path';
 import { initDatabase } from './db';
 import { registerIpcHandlers } from './ipc';
@@ -11,6 +11,7 @@ import { closeLogger, initLogger, log, logError } from './logger';
 import { initUpdater, checkForUpdates, stopUpdater } from './updater';
 import { buildAppMenuTemplate, buildHelpMenuTemplate } from './appMenu';
 import { openClientGuide } from './clientGuide';
+import { TUTORIAL_VIDEOS_SITE_PAGE } from '../shared/clientGuide';
 import { initWhatsAppGateway, shutdownWhatsAppGateway } from './whatsapp-gateway';
 import { getInventoryReports } from './services/inventoryReports';
 import { getAlertService } from './services/alertService';
@@ -236,7 +237,8 @@ app.whenReady().then(async () => {
       toggleDevTools: () => appWindow()?.webContents.toggleDevTools(),
       supportRecovery: () => appWindow()?.webContents.send('open-support-recovery'),
     }),
-    // Help -> Client Guide (PDF). The same guide the F1 dialog offers.
+    // Help -> Client Guide (PDF) + Tutorial Videos. The same guide the F1
+    // dialog offers; the videos open the public page in the default browser.
     buildHelpMenuTemplate({
       openClientGuide: (language) => {
         void openClientGuide(language).then((result) => {
@@ -250,6 +252,9 @@ app.whenReady().then(async () => {
             buttons: ['OK'],
           });
         });
+      },
+      openTutorialVideos: () => {
+        void shell.openExternal(TUTORIAL_VIDEOS_SITE_PAGE);
       },
     }),
   ]);

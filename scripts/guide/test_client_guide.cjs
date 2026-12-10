@@ -39,12 +39,16 @@ function check(ok, label, detail) {
 
 // ── 1. the Help menu (the REAL compiled template) ───────────────────────────
 const appMenu = require(path.join(ROOT, 'dist/main/appMenu.js'));
+const calls = [];
+const tutorialCalls = [];
 const help = appMenu.buildHelpMenuTemplate({
   openClientGuide: (language) => {
     calls.push(language);
   },
+  openTutorialVideos: () => {
+    tutorialCalls.push(true);
+  },
 });
-const calls = [];
 
 check(help.label === 'Help', 'the Help menu is labelled "Help"', help.label);
 check(
@@ -67,6 +71,19 @@ check(
   languageItems.length === 3,
   'the language submenu has three guides',
   languageItems.map((i) => i.label).join(' | '),
+);
+
+const tutorialItem = (help.submenu || []).find((i) => i.label === 'Tutorial Videos');
+check(!!tutorialItem, 'the Help menu carries "Tutorial Videos"');
+check(
+  !!tutorialItem && typeof tutorialItem.click === 'function',
+  'the tutorial videos item has a click handler',
+);
+if (tutorialItem) tutorialItem.click();
+check(
+  tutorialCalls.length === 1,
+  'the tutorial videos item opens the public page',
+  String(tutorialCalls.length),
 );
 
 const accelerator = JSON.stringify(help);
@@ -102,6 +119,12 @@ check(
 // ── 2. the safe helper (the REAL compiled module) ───────────────────────────
 const clientGuide = require(path.join(ROOT, 'dist/main/clientGuide.js'));
 const shared = require(path.join(ROOT, 'dist/shared/clientGuide.js'));
+
+check(
+  shared.TUTORIAL_VIDEOS_SITE_PAGE === 'https://rokarpos.co.uk/tutorials/',
+  'the tutorial videos link points at the public /tutorials/ page',
+  shared.TUTORIAL_VIDEOS_SITE_PAGE,
+);
 
 const roots = { resourcesPath: 'C:\\Program Files\\Rokar POS\\resources', appPath: ROOT };
 const candidates = clientGuide.clientGuideCandidatePaths(

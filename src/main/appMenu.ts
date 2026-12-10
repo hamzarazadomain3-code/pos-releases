@@ -82,6 +82,8 @@ export function buildAppMenuTemplate(handlers: ViewMenuHandlers): MenuItemConstr
 export interface HelpMenuHandlers {
   /** Open the guide. 'auto' = the shop's own language. */
   openClientGuide: (language: 'auto' | ClientGuideLanguage) => void;
+  /** Open the tutorial videos page in the default browser. */
+  openTutorialVideos: () => void;
 }
 
 /** The exact label of the guide item (the test and the docs both use it). */
@@ -89,6 +91,9 @@ export const CLIENT_GUIDE_MENU_ITEM = 'Client Guide (PDF)';
 
 /** The label of the "pick one language" submenu. */
 export const CLIENT_GUIDE_LANGUAGE_ITEM = 'Open a specific guide';
+
+/** The label of the tutorial videos item. */
+export const TUTORIAL_VIDEOS_MENU_ITEM = 'Tutorial Videos';
 
 export function buildHelpMenuTemplate(handlers: HelpMenuHandlers): MenuItemConstructorOptions {
   return {
@@ -102,6 +107,8 @@ export function buildHelpMenuTemplate(handlers: HelpMenuHandlers): MenuItemConst
           click: () => handlers.openClientGuide(language),
         })),
       },
+      { type: 'separator' },
+      { label: TUTORIAL_VIDEOS_MENU_ITEM, click: () => handlers.openTutorialVideos() },
     ],
   };
 }
