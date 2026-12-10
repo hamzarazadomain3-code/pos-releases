@@ -1,0 +1,197 @@
+{
+  "id": "12-settings-admin",
+  "chapter_number": 12,
+  "title": "Settings, the Admin Panel, Users, Shortcuts, Business Day and Time Zone",
+  "title_roman_urdu": "Settings, Admin Panel, Users, Shortcuts, Business Day aur Time Zone",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Settings",
+      "wait_ms": 13000,
+      "caption_en": "Open Settings.",
+      "caption_roman_urdu": "Settings kholein.",
+      "narration_en": "Settings is where the shop describes itself. The first panel is Shop Information: the shop name, the address, the phone, the WhatsApp number, the message printed at the bottom of the receipt and the currency symbol. All of it is written once and then used everywhere.",
+      "narration_ur": "Settings وہ جگہ ہے جہاں دکان اپنا تعارف دیتی ہے۔ پہلا panel Shop Information ہے: دکان کا نام، پتہ، فون، WhatsApp نمبر، receipt کے نیچے چھپنے والا پیغام اور currency symbol۔ یہ سب ایک بار لکھے جاتے ہیں اور پھر ہر جگہ استعمال ہوتے ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "One place for the shop's identity.",
+      "caption_roman_urdu": "Dukaan ki pehchaan aik jagah.",
+      "narration_en": "One place for the shop's identity, so a customer never sees one name on the receipt and another one on the label. The shop logo can be uploaded here as well.",
+      "narration_ur": "دکان کی پہچان ایک جگہ، تاکہ گاہک receipt پر ایک نام نہ دیکھے اور label پر دوسرا۔ دکان کا logo بھی یہاں upload ہو سکتا ہے، اور وہ paper پر چھپتا ہے، screens پر کبھی نہیں۔"
+    },
+    {
+      "action": "scroll",
+      "selector": "div.panel-title:has-text(\"Billing\")",
+      "wait_ms": 9000,
+      "caption_en": "Scroll to the Billing panel.",
+      "caption_roman_urdu": "Billing panel tak scroll karein.",
+      "narration_en": "Scroll down to the Billing panel. It holds the rules of the till: whether the price floor is on, so nothing is sold below its cost without an override, and the business day.",
+      "narration_ur": "نیچے Billing panel تک scroll کریں۔ یہاں till کے قوانین ہیں: کہ price floor on ہے یا نہیں، تاکہ مال اپنے cost سے نیچے بغیر اجازت کے نہ بِک جائے، اور business day۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Where does the shop's day begin?",
+      "caption_roman_urdu": "Dukaan ka din kahan se shuru hota hai?",
+      "narration_en": "This is the business day setting, one of the most useful numbers in the app. A bakery that closes at two in the morning does not want its night sales to belong to yesterday.",
+      "narration_ur": "یہ business day کی setting ہے، app کے سب سے کامیاب اعداد میں سے ایک۔ جو bakery رات دو بجے بند ہوتی ہے وہ نہیں چاہتی کہ رات کی sale کل کے دن میں گن جائے۔"
+    },
+    {
+      "action": "nav",
+      "label": "Admin Panel",
+      "wait_ms": 13000,
+      "caption_en": "Open the Admin Control Panel.",
+      "caption_roman_urdu": "Admin Control Panel kholein.",
+      "narration_en": "The Admin Panel is the owner's room. It has eight sections: System Settings, Shortcuts, Feature Toggles, Roles and Permissions, User Management, the Assistant, the Activity Log and the System Reports. A cashier cannot open this panel at all.",
+      "narration_ur": "Admin Panel مالک کا کمرہ ہے۔ اس میں آٹھ sections ہیں: System Settings، Shortcuts، Feature Toggles، Roles and Permissions، User Management، Assistant، Activity Log اور System Reports۔ Cashier یہ panel بالکل نہیں کھول سکتا۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Every section on the left.",
+      "caption_roman_urdu": "Baayen taraf har section.",
+      "narration_en": "Every section is on the left and the content on the right. Start with System Settings, where the options are grouped by their work: the shop, billing, inventory, reports, security, backup and shifts.",
+      "narration_ur": "ہر section بائیں طرف ہے اور content دائیں طرف۔ System Settings سے شروع کریں، جہاں options اپنے کام کے حساب سے group ہیں: دکان، billing، inventory، reports، security، backup اور shifts۔"
+    },
+    {
+      "action": "click",
+      "selector": ".settings-nav-btn:has-text(\"Billing Settings\")",
+      "wait_ms": 10000,
+      "caption_en": "Open Billing Settings.",
+      "caption_roman_urdu": "Billing Settings kholein.",
+      "narration_en": "In Billing Settings you find the paper of your shop: the receipt width, the font size, whether the receipt prints by itself, the number of copies, and the clock time zone of the shop.",
+      "narration_ur": "Billing Settings میں آپ کو اپنی دکان کا paper ملتا ہے: receipt کی width، font size، کہ receipt خود print ہو یا نہیں، copies کی تعداد، اور دکان کا clock time zone۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 10000,
+      "caption_en": "The clock follows the shop, not the computer.",
+      "caption_roman_urdu": "Clock computer ka nahi, dukaan ka hai.",
+      "narration_en": "The clock time zone matters for a shop with branches. Set it to your own zone and the header clock, the daily closing and the business day all follow it, whatever the computer's clock says.",
+      "narration_ur": "Clock time zone اُس دکان کے لیے اہم ہے جس کی branches ہیں۔ اپنا zone set کریں تو header کا clock، daily closing اور business day سب اُسی zone پر چلتے ہیں، computer کا clock کچھ بھی کہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".admin-tab-btn:has-text(\"Shortcuts\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the Shortcuts section.",
+      "caption_roman_urdu": "Shortcuts section kholein.",
+      "narration_en": "The Shortcuts section is the keyboard map of the app. Every action is a row: what it does, the key that does it and the screens where it may work. The owner can rebind any combo.",
+      "narration_ur": "Shortcuts section app کا keyboard map ہے۔ ہر action ایک row ہے: وہ کیا کرتا ہے، کونسا key اسے کرتا ہے، اور kin screens پر وہ key چل سکتا ہے۔ مالک کوئی بھی combo بدل سکتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The same key can mean two things.",
+      "caption_roman_urdu": "Aik hi key do cheezon ka matlab ho sakti hai.",
+      "narration_en": "Notice that the same key can mean two things on two screens. F5 starts a new bill on the till and opens the Add Product form in the inventory, and that is on purpose.",
+      "narration_ur": "نوٹ کریں کہ ایک ہی key دو مختلف screens پر دو مختلف کام کر سکتی ہے۔ F5 till پر نیا bill کھولتا ہے اور inventory میں Add Product form کھولتا ہے، اور یہ جان بوجھ کر ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".admin-tab-btn:has-text(\"Feature Toggles\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the Feature Toggles.",
+      "caption_roman_urdu": "Feature Toggles kholein.",
+      "narration_en": "The Feature Toggles switch the optional modules of the shop on and off. A shop that does not need branches simply never sees the branch screens, and the menu of every user gets shorter.",
+      "narration_ur": "Feature Toggles دکان کے optional modules کو on اور off کرتے ہیں۔ جس دکان کو branches کی ضرورت نہیں وہ branch screens کبھی نہیں دیکھتی، اور ہر user کا menu چھوٹا ہو جاتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "A smaller menu, a faster till.",
+      "caption_roman_urdu": "Chhota menu, tez till.",
+      "narration_en": "A smaller menu, a faster till. The feature switches in this tutorial were turned on so every screen could be shown, but in your own shop you switch on only what you use.",
+      "narration_ur": "چھوٹا menu، تیز till۔ اس tutorial میں feature switches on کر دیے گئے تھے تاکہ آپ کو ہر screen دکھایا جا سکے، لیکن اپنی دکان میں آپ صرف وہی on کریں جو آپ واقعی استعمال کرتے ہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".admin-tab-btn:has-text(\"Roles & Permissions\")",
+      "wait_ms": 10000,
+      "caption_en": "Open Roles and Permissions.",
+      "caption_roman_urdu": "Roles aur Permissions kholein.",
+      "narration_en": "Roles and Permissions is the fine control. The three roles are owner, manager and cashier, and for each page you can allow or forbid it. A cashier may bill and nothing more; the owner sees everything.",
+      "narration_ur": "Roles and Permissions fine control ہے۔ تین roles ہیں owner، manager اور cashier، اور app کے ہر page کے لیے آپ اجازت دے یا روک سکتے ہیں۔ Cashier bill بناتا ہے اور بس؛ owner کو سب کچھ دکھتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Two rules, never one.",
+      "caption_roman_urdu": "Do qawaid, kabhi aik nahi.",
+      "narration_en": "Two rules always work together: the menu hides the page, and the page itself refuses to open. A cashier who types the address of a forbidden screen gets a refusal, not an empty page.",
+      "narration_ur": "دو قوانین ہمیشہ ساتھ چلتے ہیں: menu page چھپا دیتا ہے، اور page خود کھلنے سے انکار کر دیتا ہے۔ جس cashier کے پاس page کا address لکھا ہو اسے انکار ملتا ہے، خالی page نہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".admin-tab-btn:has-text(\"Activity Log\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the Activity Log.",
+      "caption_roman_urdu": "Activity Log kholein.",
+      "narration_en": "The Activity Log is the written memory of the shop: who changed what, when and from where. A discount given, a price changed, a sale voided. It is the first place you look when a number surprises you.",
+      "narration_ur": "Activity Log دکان کی لکھی ہوئی یاد ہے: کس نے کیا بدلا، کب اور کہاں سے۔ دیا گیا discount، بدلا گیا price، void کی گئی sale۔ جب کوئی number آپ کی توقع سے مختلف ہو تو سب سے پہلے یہی دیکھا جاتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Nobody changes anything quietly.",
+      "caption_roman_urdu": "Koi khamoshi se kuch nahi badalta.",
+      "narration_en": "Nobody changes anything quietly. Every entry has the user and the time, and the log cannot be edited from the app, so it is worth having on the day you need it.",
+      "narration_ur": "کوئی خاموشی سے کچھ نہیں بدلتا۔ ہر entry میں user اور وقت لکھا ہوتا ہے، اور log app سے edit نہیں ہو سکتا، اس لیے جب ضرورت ہو تو یہ قیمتی ہوتا ہے۔"
+    },
+    {
+      "action": "nav",
+      "label": "Users",
+      "wait_ms": 13000,
+      "caption_en": "Open Users and Roles.",
+      "caption_roman_urdu": "Users aur Roles kholein.",
+      "narration_en": "The Users and Roles screen is the staff list. Every person who can sign in is here with their role and whether they are active. A person who leaves is made inactive, not deleted, so their old sales keep their name.",
+      "narration_ur": "Users and Roles screen staff کی list ہے۔ جو بھی sign in کر سکتا ہے وہ یہاں اپنے role اور active ہونے کے ساتھ ہے۔ جو شخص چلا جاتا ہے اسے inactive کر دیتے ہیں، delete نہیں کرتے، تاکہ اس کی پرانی sales اپنا نام رکھیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Add a person in ten seconds.",
+      "caption_roman_urdu": "Aik banda das second mein daalein.",
+      "narration_en": "Adding a person takes ten seconds: press Add User, type the username, choose the role, and give the cashier a short PIN. The PIN is what they type at the till.",
+      "narration_ur": "بندہ شامل کرنے میں دس سیکنڈ لگتے ہیں: Add User دبائیں، username لکھیں، role چنیں، اور cashier کو password کے بجائے چھوٹا PIN دیں۔ PIN وہ ہے جو cashier till پر type کرتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": "button:has-text(\"Add User\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the Add User form.",
+      "caption_roman_urdu": "Add User form kholein.",
+      "narration_en": "Here is the Add User form. The role decides what the person will see as soon as they sign in, and the shop's password policy is applied to every new account.",
+      "narration_ur": "یہ Add User form ہے۔ Role ہی طے کرتا ہے کہ بندہ sign in کرتے ہی کیا دیکھے گا، اور دکان کا password policy ہر نئے account پر لگتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The form does the checking for you.",
+      "caption_roman_urdu": "Form checking khud kar deta hai.",
+      "narration_en": "The form does the checking for you: the username must be free, the PIN must be four to ten digits, and the password must pass the shop's rules.",
+      "narration_ur": "Form checking خود کر دیتا ہے: username خالی ہونا چاہیے، PIN چار سے دس digits کا ہونا چاہیے، اور password دکان کے اپنے قوانید سے گزرنا چاہیے۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 6000,
+      "caption_en": "Close the form without saving.",
+      "caption_roman_urdu": "Bina save kiye form band karein.",
+      "narration_en": "Close the form without saving. No account is created until you press the save button.",
+      "narration_ur": "بنا save کیے form بند کریں۔ Save button دبائے تک کوئی account نہیں بنتا۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The shop, tuned by its owner.",
+      "caption_roman_urdu": "Dukaan, apne malik ke mutabiq set.",
+      "narration_en": "That is the shop, tuned by its owner: its identity, the rules of the till, the business day, the keyboard, the modules, the permissions and the people. All of it is in these screens.",
+      "narration_ur": "یہ ہے دکان، اپنے مالک کے مطابق سِت کی ہوئی: دکان کی پہچان، till کے قوانین، business day کی حد، keyboard، modules، اجازتیں اور لوگ۔ یہ سب انہی screens میں ہیں۔"
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "id": "03-billing-basics",
+  "chapter_number": 3,
+  "title": "Billing Basics and Keyboard Shortcuts",
+  "title_roman_urdu": "Billing ki Buniyadi aur Keyboard Shortcuts",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Billing",
+      "wait_ms": 8000,
+      "caption_en": "Open Billing, the till screen.",
+      "caption_roman_urdu": "Billing kholein, yehi till screen hai.",
+      "narration_en": "This is the Billing screen, where every sale is rung up. The header shows the invoice and the shift bar, the middle is the product grid, the right is your bill.",
+      "narration_ur": "یہ Billing screen ہے، جہاں ہر sale بنتی ہے۔ سر میں invoice اور shift bar ہے، بیچ میں product grid، اور right میں آپ کا بنتا ہوا bill۔"
+    },
+    {
+      "action": "hover",
+      "selector": ".sale-invoice-title",
+      "wait_ms": 7000,
+      "caption_en": "Check the shift bar before you sell.",
+      "caption_roman_urdu": "Bechne se pehle shift bar check karein.",
+      "narration_en": "Before you sell, look at the shift bar in the header. It says the shift is open, so the drawer cash is counted against it.",
+      "narration_ur": "بیچنے سے پہلے سر کا shift bar دیکھیں۔ وہ بتاتا ہے کہ shift کھلی ہے، یعنی drawer کا cash اسی shift کے against گنا جاتا ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "F2",
+      "key_label": "F2",
+      "wait_ms": 6000,
+      "caption_en": "F2 jumps straight into the search box.",
+      "caption_roman_urdu": "F2 seedha search box mein le jata hai.",
+      "narration_en": "Press F2 and the cursor jumps into the search box. A barcode scanner types into that box too.",
+      "narration_ur": "F2 دبائیں اور cursor search box میں چلے جاتا ہے۔ Barcode scanner بھی اسی box میں type کرتا ہے۔"
+    },
+    {
+      "action": "type",
+      "selector": "input.billing-search",
+      "text": "Bread",
+      "wait_ms": 7000,
+      "caption_en": "Type part of the product name.",
+      "caption_roman_urdu": "Product ke naam ka kuch hissa likhein.",
+      "narration_en": "Type part of the product name. The matching products appear below the box with the price, the wholesale price, the shelf location and the stock.",
+      "narration_ur": "Product کے نام کا کچھ حصہ لکھیں۔ Box کے نیچے ملنے والے products کی list آ جاتی ہے، جس میں قیمت، wholesale قیمت، shelf کی جگہ اور stock نظر آتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".product-search-dropdown .product-search-result",
+      "wait_ms": 8000,
+      "caption_en": "Click the product to put it in the cart.",
+      "caption_roman_urdu": "Product par click karke cart mein daalein.",
+      "narration_en": "Click the product and it goes into the cart with quantity one. The search box clears itself, so you can go straight to the next item.",
+      "narration_ur": "Product پر click کریں اور وہ quantity ایک کے ساتھ cart میں چلا جاتا ہے۔ Search box خود clear ہو جاتا ہے، تو آپ فوراً اگلا item تلاش کر سکتے ہیں۔"
+    },
+    {
+      "action": "type",
+      "selector": "input.billing-search",
+      "text": "Milk",
+      "wait_ms": 5000,
+      "caption_en": "Search the second item.",
+      "caption_roman_urdu": "Doosra item search karein.",
+      "narration_en": "Now search for the second item, fresh milk.",
+      "narration_ur": "اب دوسرا item search کریں، fresh milk۔"
+    },
+    {
+      "action": "click",
+      "selector": ".product-search-dropdown .product-search-result",
+      "wait_ms": 7000,
+      "caption_en": "Add it, and the cart grows.",
+      "caption_roman_urdu": "Use daalein, cart barh jaye.",
+      "narration_en": "Add it. The cart on the right now carries two lines, each with its own quantity control.",
+      "narration_ur": "یہاں شامل کر دیں۔ Right کا cart اب دو lines پر ہے، ہر line کے ساتھ اپنا quantity control۔"
+    },
+    {
+      "action": "hover",
+      "selector": ".cart-row",
+      "wait_ms": 7000,
+      "caption_en": "Each cart line can be edited.",
+      "caption_roman_urdu": "Har cart line ko edit kiya ja sakta hai.",
+      "narration_en": "Hover over a cart line and you see what you can change: the unit, the price, the quantity, the line total and the button that removes it.",
+      "narration_ur": "Cart کی line پر mouse لے جائیں تو دیکھ لیتے ہیں کہ اس میں کیا بدلا جا سکتا ہے: unit، قیمت، quantity، line کا total اور line ہٹانے والا button۔"
+    },
+    {
+      "action": "click",
+      "selector": ".cart-row .cart-qty button:has-text(\"+\")",
+      "wait_ms": 6000,
+      "caption_en": "Press plus to raise the quantity.",
+      "caption_roman_urdu": "Quantity barhane ke liye plus dabayein.",
+      "narration_en": "Press the plus button and the quantity goes to two. The line total and the bill total update at once.",
+      "narration_ur": "Plus button دبائیں اور quantity دو ہو جاتی ہے۔ Line کا total اور bill کا total ایک ساتھ update ہوتے ہیں۔"
+    },
+    {
+      "action": "type",
+      "selector": ".bsf-field:has-text(\"Discount %\") input.bsf-input",
+      "text": "5",
+      "wait_ms": 8000,
+      "caption_en": "Type a discount percentage in the summary.",
+      "caption_roman_urdu": "Summary mein discount percent likhein.",
+      "narration_en": "In the bill summary there is a discount percentage field. Type five and every line is reduced by five percent, and the discount row appears in the totals.",
+      "narration_ur": "Bill summary میں discount percent کا field ہے۔ پانچ لکھیں اور ہر line پانچ percent کم ہو جاتی ہے، اور totals میں discount کی row آ جاتی ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "The summary always shows every money line.",
+      "caption_roman_urdu": "Summary hamesha har paise ki line dikhata hai.",
+      "narration_en": "The summary keeps the sub total, discount, tax, freight and net total in front of you, and the four buttons below are the ones you press all day.",
+      "narration_ur": "Summary آپ کے سامنے sub total، discount، tax، freight اور net total رکھتا ہے، اور نیچے چار buttons وہ ہیں جو آپ پورے دن دبائیں گے۔"
+    },
+    {
+      "action": "key",
+      "key": "F9",
+      "key_label": "F9",
+      "wait_ms": 7000,
+      "caption_en": "F9 holds the bill for later.",
+      "caption_roman_urdu": "F9 bill ko baad ke liye hold kar deta hai.",
+      "narration_en": "Suppose a customer wants to pay later. Press F9 and the bill is held: the cart empties and a notice says it is ready to resume.",
+      "narration_ur": "مان لیجیے گاہک بعد میں پیسہ دے گا۔ F9 دبائیں اور bill hold ہو جاتا ہے: cart خالی ہو جاتا ہے اور notice آتا ہے کہ وہ resume کے لیے تیار ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "F12",
+      "key_label": "F12",
+      "wait_ms": 9000,
+      "caption_en": "F12 opens the held bills list.",
+      "caption_roman_urdu": "F12 held bills ki list kholta hai.",
+      "narration_en": "Press F12 and the held bills list opens. Every held bill shows the customer, the number of lines and the value, so you can pick the right one.",
+      "narration_ur": "F12 دبائیں اور held bills کی list کھل جاتی ہے۔ ہر held bill گاہک، lines کی تعداد اور قیمت کے ساتھ دکھتا ہے، تاکہ آپ صحیح bill چن سکیں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal button:has-text(\"Resume\")",
+      "wait_ms": 8000,
+      "caption_en": "Resume the bill you need.",
+      "caption_roman_urdu": "Jo bill chahiye use resume karein.",
+      "narration_en": "Press Resume and the cart comes back exactly as it was, with its customer, its discount and its quantities.",
+      "narration_ur": "Resume دبائیں اور cart بالکل ویسا ہی واپس آ جاتا ہے، اپنے گاہک، discount اور quantities کے ساتھ۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 6000,
+      "caption_en": "Nothing was lost in the hold.",
+      "caption_roman_urdu": "Hold mein kuch bhi gum nahi hua.",
+      "narration_en": "Nothing was lost. That is the point of holding a bill instead of typing it again.",
+      "narration_ur": "کچھ بھی گم نہیں ہوا۔ بل کو دوبارہ type کرنے کے بجائے hold کرنے کا مقصد یہی ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": "button.action-btn-pay-save",
+      "wait_ms": 9000,
+      "caption_en": "Pay and Save opens the payment window.",
+      "caption_roman_urdu": "Pay and Save se payment window khulta hai.",
+      "narration_en": "Now press Pay and Save. The payment window opens with the bill total already filled in. You choose the payment mode, enter the cash, and the app calculates the change.",
+      "narration_ur": "اب Pay and Save دبائیں۔ Payment window کھلتا ہے اور bill کی قیمت پہلے سے بھری ہوتی ہے۔ آپ payment mode چنتے ہیں، دیے گئے پیسے لکھتے ہیں، اور app واپس کا حساب خود کر دیتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal button:has-text(\"Exact\")",
+      "wait_ms": 6000,
+      "caption_en": "Exact fills the paid amount.",
+      "caption_roman_urdu": "Exact se diye gaye paise bhar jate hain.",
+      "narration_en": "If the customer gives the exact amount, press Exact and the paid field fills itself. Quick buttons cover the usual round amounts.",
+      "narration_ur": "اگر گاہک بالکل وہی رقم دے، تو Exact دبائیں اور paid field خود بھر جاتا ہے۔ عام گرد تعداد کے لیے quick buttons بھی موجود ہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal-actions button.btn-primary",
+      "wait_ms": 10000,
+      "caption_en": "Complete Sale saves the bill.",
+      "caption_roman_urdu": "Complete Sale se bill mehfooz ho jata hai.",
+      "narration_en": "Press Complete Sale. The bill is saved, the stock goes down, the customer ledger is updated, and the receipt can be printed or sent on WhatsApp from this very window.",
+      "narration_ur": "Complete Sale دبائیں۔ Bill محفوظ ہو جاتا ہے، stock کم ہوتا ہے، گاہک کا حساب بدلتا ہے، اور receipt اسی window سے print یا WhatsApp پر بھیجا جا سکتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal-actions button.btn:has-text(\"Close\")",
+      "wait_ms": 7000,
+      "caption_en": "Close the receipt window.",
+      "caption_roman_urdu": "Receipt window band karein.",
+      "narration_en": "Close the window and the till is ready for the next customer.",
+      "narration_ur": "Window بند کریں اور till اگلے گاہک کے لیے تیار ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "F5",
+      "key_label": "F5",
+      "wait_ms": 7000,
+      "caption_en": "F5 starts a fresh bill.",
+      "caption_roman_urdu": "F5 naya bill shuru karta hai.",
+      "narration_en": "Press F5 and the cart clears for a new bill. F2 searches, F9 holds, F12 recalls, and Ctrl plus S saves.",
+      "narration_ur": "F5 دبائیں اور cart نئے bill کے لیے خالی ہو جاتا ہے۔ F2 تلاش کرتا ہے، F9 روکتا ہے، F12 واپس لاتا ہے، اور Ctrl plus S محفوظ کرتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 7000,
+      "caption_en": "The till is fast once you know the keys.",
+      "caption_roman_urdu": "Keys aati ho to till bohat tez ho jati hai.",
+      "narration_en": "That is the whole billing cycle. Once these keys are in your fingers, a sale takes a few seconds, and the shop never queues.",
+      "narration_ur": "یہ پورا billing cycle ہے۔ جب یہ keys انگتوں میں آ جائیں، sale چند سیکنڈ میں ہو جاتی ہے، اور دکان پر کوئی قطار نہیں لگتا۔"
+    }
+  ]
+}

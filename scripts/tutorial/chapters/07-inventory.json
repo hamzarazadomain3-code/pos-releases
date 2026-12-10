@@ -1,0 +1,163 @@
+{
+  "id": "07-inventory",
+  "chapter_number": 7,
+  "title": "Inventory and Stock",
+  "title_roman_urdu": "Inventory aur Stock",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Inventory",
+      "wait_ms": 10000,
+      "caption_en": "Open the Inventory screen.",
+      "caption_roman_urdu": "Inventory screen kholein.",
+      "narration_en": "This is the stock book of the shop. Every product is a line, and the line carries what you need at the counter: barcode, category, unit, cost price, sale price, wholesale price, shelf, stock in hand and expiry date.",
+      "narration_ur": "یہ دکان کی stock کتاب ہے۔ ہر product ایک line ہے، اور اُس line پر وہ سب ہے جو counter پر چاہیے: barcode، category، unit، cost price، sale price، wholesale price، shelf، موجود stock اور expiry date۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The rows that need attention are coloured.",
+      "caption_roman_urdu": "Jin rows par dekhna hai woh rang se bane hain.",
+      "narration_en": "The rows that need attention are coloured. A yellow row means the stock is below the reorder level the shop set, and a red row means the batch has already expired.",
+      "narration_ur": "جِن rows پر دیکھنا ہے وہ رنگ سے بنے ہوتے ہیں۔ پیلی row کا مطلب ہے stock دکان کے set کیے reorder level سے نیچے ہے، اور لال row کا مطلب ہے batch expire ہو چکا ہے۔"
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder^=\"Search name, SKU, barcode\"]",
+      "text": "Cake",
+      "wait_ms": 8000,
+      "caption_en": "Search the stock.",
+      "caption_roman_urdu": "Stock search karein.",
+      "narration_en": "Search by name, by SKU or by barcode. The search box is also where a barcode scanner types, so scanning a carton and pressing Enter jumps to that product.",
+      "narration_ur": "نام، SKU یا barcode سے search کریں۔ یہی box ہے جہاں barcode scanner type کرتا ہے، اس لیے کارٹن scan کر کے Enter دبائیں تو براہ راست اُسی product پر پہنچ جاتے ہیں۔"
+    },
+    {
+      "action": "hover",
+      "selector": ".data-table tbody tr",
+      "wait_ms": 8000,
+      "caption_en": "Every product has its own actions.",
+      "caption_roman_urdu": "Har product ke apne actions.",
+      "narration_en": "Every product has its own actions: Edit, Stock, History, Batches, Label, Barcode and Del. The app refuses to delete a product that already has sales.",
+      "narration_ur": "ہر product کے اپنے actions ہوتے ہیں: Edit، Stock، History، Batches، Label، Barcode اور Del۔ App اُس product کو delete نہیں کرتا جس کی sale ہو چکی ہو۔"
+    },
+    {
+      "action": "click",
+      "selector": ".data-table tbody tr button.btn-sm:has-text(\"Edit\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the product form.",
+      "caption_roman_urdu": "Product form kholein.",
+      "narration_en": "Click Edit and the whole product opens in one form: the name, SKU and barcode, category, unit, cost price, sale price, wholesale price, shelf, stock and expiry date.",
+      "narration_ur": "Edit دبائیں اور پورا product ایک form میں کھل جاتا ہے: نام، SKU اور barcode، category، unit، cost price، sale price، wholesale price، shelf، stock اور expiry date۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "One form, no paperwork.",
+      "caption_roman_urdu": "Aik form, koi kaagaz nahi.",
+      "narration_en": "One form does everything, and there is no separate price list to maintain. Change the sale price here and the new price is on the till the next second.",
+      "narration_ur": "ایک form سب کچھ کر دیتا ہے، اور الگ price list رکھنے کی ضرورت نہیں۔ یہاں sale price بدلیں اور نئی قیمت اگلے ہی second till پر ہو جاتی ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 6000,
+      "caption_en": "Close the form without saving.",
+      "caption_roman_urdu": "Bina mehfooz kiye form band karein.",
+      "narration_en": "Close the form with Escape. Nothing is changed until you press Save.",
+      "narration_ur": "Escape سے form بند کریں۔ Save نہ دبائیں تک کچھ نہیں بدلتا۔"
+    },
+    {
+      "action": "click",
+      "selector": "button[data-guide-id=\"inventory.add\"]",
+      "wait_ms": 10000,
+      "caption_en": "Add a new product.",
+      "caption_roman_urdu": "Naya product daalein.",
+      "narration_en": "Now add a product. Press the Add Product button and the same form opens, empty. This is the only place a product is created, so the stock book has one truth.",
+      "narration_ur": "اب ایک product ڈالیں۔ Add Product button دبائیں اور وہی form خالی کھلتا ہے۔ Product یہیں بنتا ہے، اس لیے stock کتاب میں دو سچ کی نسخے نہیں ہو سکتے۔"
+    },
+    {
+      "action": "type",
+      "selector": "input[data-guide-id=\"inventory.form.name\"]",
+      "text": "Demo Croissant Box",
+      "wait_ms": 8000,
+      "caption_en": "Type the product name.",
+      "caption_roman_urdu": "Product ka naam likhein.",
+      "narration_en": "Type the name. The SKU and the barcode can be left empty, because the app generates them for you, but the barcode is what makes the scanner work at the counter.",
+      "narration_ur": "نام لکھیں۔ SKU اور barcode خالی چھوڑ سکتے ہیں، کیونکہ app خود بنا دیتا ہے، لیکن barcode ہی وہ چیز ہے جس سے scanner counter پر کام کرتا ہے۔"
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder=\"New category name\"]",
+      "text": "Bakery Specials",
+      "wait_ms": 7000,
+      "caption_en": "Type a new category name.",
+      "caption_roman_urdu": "Nayi category ka naam likhein.",
+      "narration_en": "Because this product is in a new category, the form offers to create it. Type the category name and press Add, and the category is created and selected in one step.",
+      "narration_ur": "چونکہ یہ product ایک نئی category میں ہے، form اسے بنانے کی پیشکش کرتا ہے۔ Category کا نام لکھیں اور Add دبائیں، اور category بنا کر اپنی جگہ select ہو جاتی ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".inline-row:has(input[placeholder=\"New category name\"]) button.btn-sm",
+      "wait_ms": 8000,
+      "caption_en": "Press Add to create the category.",
+      "caption_roman_urdu": "Category banane ke liye Add dabayein.",
+      "narration_en": "Press Add and the category now exists in the shop, ready for the next product as well.",
+      "narration_ur": "Add دبائیں اور اب category دکان میں موجود ہے، اگلے product کے لیے بھی تیار۔"
+    },
+    {
+      "action": "type",
+      "selector": "label.field:has-text(\"Sale Price\") input",
+      "text": "220",
+      "wait_ms": 8000,
+      "caption_en": "Set the sale price.",
+      "caption_roman_urdu": "Sale price tay karein.",
+      "narration_en": "Set the sale price to two hundred and twenty. The cost price is separate: the shop buys at one rate and sells at another, and that difference is the profit.",
+      "narration_ur": "Sale price دو سو بیس طے کریں۔ Cost price الگ ہے: دکان ایک قیمت پر خریدتی ہے اور دوسری پر بیچتی ہے، اور یہی فرق منافع ہے۔"
+    },
+    {
+      "action": "type",
+      "selector": "input[data-guide-id=\"inventory.form.quantity\"]",
+      "text": "12",
+      "wait_ms": 8000,
+      "caption_en": "Type the opening stock.",
+      "caption_roman_urdu": "Shuru ka stock likhein.",
+      "narration_en": "Type the opening stock, twelve pieces. After the first sale the stock changes on its own, and the opening quantity is only the number you start the day with.",
+      "narration_ur": "شروع کا stock لکھیں، بارہ pieces۔ پہلی sale کے بعد stock خود بدلتا ہے، اور شروعاتی quantity وہ ہے جس سے آپ دن شروع کرتے ہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": "button[data-guide-id=\"inventory.form.save\"]",
+      "wait_ms": 10000,
+      "caption_en": "Save the product.",
+      "caption_roman_urdu": "Product mehfooz karein.",
+      "narration_en": "Press Save. The product is written into the stock book with its opening stock movement, so the history of this item starts from today with a clear first line.",
+      "narration_ur": "Save دبائیں۔ Product stock کتاب میں لکھا جاتا ہے اور اُس کی ابتدائی stock movement بھی، تاکہ اس مال کی تاریخ آج سے صاف پہلی line سے شروع ہو۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The product is in the list.",
+      "caption_roman_urdu": "Product list mein aa gaya.",
+      "narration_en": "The product is in the list now, with its price and its stock. The till reads this same list when you ring up a sale, so the screen and the shelf never differ.",
+      "narration_ur": "Product اب list میں ہے، اپنی قیمت اور stock کے ساتھ۔ Till بھی یہی list پر sale کے وقت saleh لگاتا ہے، اس لیے screen اور shelf میں کبھی فرق نہیں ہوتا۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Import, export and the reorder rules.",
+      "caption_roman_urdu": "Import, export aur reorder rules.",
+      "narration_en": "Above the table are the shop tools: Template downloads an Excel sheet, Import Excel adds many products at once, and Master data holds your categories and units.",
+      "narration_ur": "Table کے اوپر دکان کے tools ہیں: Template Excel sheet اُٹھاتا ہے، Import Excel کئی product ایک ساتھ ڈالتا ہے، اور Master data میں آپ کی categories اور units ہوتی ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Stock is the truth of the shop.",
+      "caption_roman_urdu": "Stock hi dukaan ka sach hai.",
+      "narration_en": "Stock is the truth of the shop. The money, the profit and the reports are all calculated from these lines, which is why this screen deserves a careful look every day.",
+      "narration_ur": "Stock ہی دکان کا سچ ہے۔ پیسے، منافع اور reports سب انہی lines سے حساب ہوتے ہیں، اس لیے یہ screen ہر روز غور سے دیکھنے کا ہے۔"
+    }
+  ]
+}

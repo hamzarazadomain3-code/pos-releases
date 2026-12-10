@@ -1,0 +1,184 @@
+{
+  "id": "08-purchases",
+  "chapter_number": 8,
+  "title": "Purchases, Suppliers, Purchase Orders and Excel Import",
+  "title_roman_urdu": "Purchases, Suppliers, Purchase Orders aur Excel Import",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Purchases",
+      "wait_ms": 10000,
+      "caption_en": "Open the Purchases and Suppliers screen.",
+      "caption_roman_urdu": "Purchases aur Suppliers screen kholein.",
+      "narration_en": "This is the buying side of the shop. The screen has three tabs: Suppliers, Purchase Orders and Returns. We start with the suppliers, because every purchase order belongs to a supplier.",
+      "narration_ur": "یہ دکان کے خریدنے کا رخ ہے۔ Screen پر تین tabs ہیں: Suppliers، Purchase Orders اور Returns۔ ہم suppliers سے شروع کرتے ہیں، کیونکہ ہر purchase order کسی supplier کا ہوتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Every supplier with what you owe them.",
+      "caption_roman_urdu": "Har supplier aur aap par us ka baqa.",
+      "narration_en": "Every supplier is a line with a name, a phone number and the money you still owe that supplier. In the tutorial data these are sample names only.",
+      "narration_ur": "ہر supplier ایک line ہے جس میں نام، phone number اور وہ پیسے ہیں جو آپ کو ابھی دینے ہیں۔ Tutorial data میں یہ سب sample نام ہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".tbl tbody tr button.btn-sm",
+      "wait_ms": 10000,
+      "caption_en": "Open the supplier ledger.",
+      "caption_roman_urdu": "Supplier ki khata kholein.",
+      "narration_en": "Click Ledger and Pay. Here is the whole account of the supplier: every purchase, every payment you made, and the running balance.",
+      "narration_ur": "Ledger and Pay دبائیں۔ یہاں supplier کا پورا حساب ہے: ہر خرید، ہر payment جو آپ نے کیا، اور چلتا ہوا باقیہ۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The supplier ledger is the payable.",
+      "caption_roman_urdu": "Supplier ki khata hi payable hai.",
+      "narration_en": "This ledger is the payable of the shop, line by line, and the balance at the top is what you owe today. The same number is on both tabs.",
+      "narration_ur": "یہی کھاتہ دکان کا payable ہے، line by line، اور اوپر والا balance ہے کہ آج آپ پر کتنا ہے۔ یہی عدد دونوں tabs پر ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 6000,
+      "caption_en": "Close the ledger.",
+      "caption_roman_urdu": "Khata band karein.",
+      "narration_en": "Close the ledger and switch to the Purchase Orders tab.",
+      "narration_ur": "کھاتہ بند کر کے Purchase Orders tab پر جائیں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".tabs button.tab-btn:has-text(\"Purchase Orders\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the Purchase Orders tab.",
+      "caption_roman_urdu": "Purchase Orders tab kholein.",
+      "narration_en": "Here is every purchase order with its number, the supplier, the date, the total, the amount already paid, the amount still payable and the status.",
+      "narration_ur": "یہاں ہر purchase order ہے: اس کا نمبر، supplier، تاریخ، کل رقم، already دی گئی رقم، ابھی دینے والی رقم اور status۔"
+    },
+    {
+      "action": "click",
+      "selector": "button[data-testid^=\"po-view-\"]",
+      "wait_ms": 10000,
+      "caption_en": "Open a purchase order.",
+      "caption_roman_urdu": "Purchase order kholein.",
+      "narration_en": "Click View on any order and the whole order opens: the supplier, the expected delivery date, every line with the quantity, the unit cost and the line total.",
+      "narration_ur": "کسی بھی order پر View دبائیں اور پورا order کھل جاتا ہے: supplier، متوقع تاریخ، ہر line کی quantity، unit cost اور line total۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "An order is a promise, not a receipt.",
+      "caption_roman_urdu": "Order aik waada hai, receipt nahi.",
+      "narration_en": "This is the important difference: an order is a promise, not a receipt. The stock only changes when the goods are received, and each line can be received in parts.",
+      "narration_ur": "یہ ضروری فرق ہے: order ایک وعدہ ہے، receipt نہیں۔ Stock تبھی بدلتا ہے جب مال واپس آنے پر receive کیا جائے، اور ہر line الگ receive ہو سکتی ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 6000,
+      "caption_en": "Close the order.",
+      "caption_roman_urdu": "Order band karein.",
+      "narration_en": "Close the order and create a new one, the way you do it when the delivery arrives.",
+      "narration_ur": "Order بند کر کے نیا بنائیں، بالکل ویسے جیسے delivery آنے پر بناتے ہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": "button.btn.btn-primary:has-text(\"New Purchase Order\")",
+      "wait_ms": 10000,
+      "caption_en": "Start a new purchase order.",
+      "caption_roman_urdu": "Naya purchase order shuru karein.",
+      "narration_en": "Press New Purchase Order. The order screen opens with the supplier, the expected date, your own reference number and the notes at the top, and the lines below.",
+      "narration_ur": "New Purchase Order دبائیں۔ Order screen کے اوپر supplier، متوقع تاریخ، آپ کا اپنا reference number اور notes ہیں، اور نیچے order کی lines ہیں۔"
+    },
+    {
+      "action": "select",
+      "selector": "select[data-testid=\"po-supplier\"]",
+      "value": "Demo Flour Mills",
+      "wait_ms": 9000,
+      "caption_en": "Choose the supplier.",
+      "caption_roman_urdu": "Supplier chunein.",
+      "narration_en": "Choose the supplier first, because everything else depends on it. The app then knows that supplier's products, its last purchase prices and its terms.",
+      "narration_ur": "پہلے supplier چنیں، کیونکہ باقی سب اُسی پر depend کرتا ہے۔ App کو پھر اُس supplier کے products، اُس کی آخری خرید قیمتیں اور شرائط معلوم ہوتی ہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": "button[data-testid=\"po-add-supplier-products\"]",
+      "wait_ms": 11000,
+      "caption_en": "Add this supplier's products in one click.",
+      "caption_roman_urdu": "Supplier ke products aik click mein daalein.",
+      "narration_en": "Press Add supplier products and the app shows what this supplier usually sells you, with the stock you have and the quantity it suggests. A second button adds only the low stock items.",
+      "narration_ur": "Add supplier products دبائیں اور app دکھاتا ہے کہ یہ supplier آپ کو عام طور پر کیا بیچتا ہے، آپ کے پاس stock اور کتنی مقدار کی سیلہ۔ دوسرا button صرف کم stock والے products ڈالتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": "button[data-testid=\"po-suggestions-confirm\"]",
+      "wait_ms": 11000,
+      "caption_en": "Add all of them to the order.",
+      "caption_roman_urdu": "Sab kuch order mein daalein.",
+      "narration_en": "Press Add all and every one of them drops into the order as a line. You can then remove the ones you do not want, or change any quantity before the order is saved.",
+      "narration_ur": "Add all دبائیں اور یہ سب order میں lines بنا کر گر جاتے ہیں۔ پھر آپ جو نہیں چاہیے اُسے ہٹا سکتے ہیں، یا order محفوظ ہونے سے پہلے کوئی بھی مقدار بدل سکتے ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 10000,
+      "caption_en": "Every line shows the live stock and the margin.",
+      "caption_roman_urdu": "Har line par live stock aur margin.",
+      "narration_en": "Every line now shows the quantity, the unit cost, the live stock of that product, the last price the shop paid for it and the margin that price gives you.",
+      "narration_ur": "اب ہر line پر quantity، unit cost، اُس product کا live stock، دکان نے اُس مال کی آخری قیمت کتنی دی تھی اور اُس قیمت پر کتنا margin بنتا ہے، سب دکھتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": "button[data-testid=\"po-create\"]",
+      "wait_ms": 11000,
+      "caption_en": "Create the order.",
+      "caption_roman_urdu": "Order banayein.",
+      "narration_en": "Press Create. The order is saved and appears in the list with its own number. The money is still not paid and the stock is still not changed, because this is only an order.",
+      "narration_ur": "Create دبائیں۔ Order محفوظ ہوتا ہے اور اپنے نمبر کے ساتھ list میں آ جاتا ہے۔ پیسے ابھی نہیں دیے گئے اور stock ابھی نہیں بدلا، کیونکہ یہ صرف ایک order ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The new order is in the list.",
+      "caption_roman_urdu": "Naya order list mein hai.",
+      "narration_en": "The new order is in the list with the status Created, and now it has a Receive button, because the goods have to come in before anything else can happen.",
+      "narration_ur": "نیا order list میں ہے اور اس کا status Created ہے، اور اب اس پر Receive button آ گیا ہے، کیونکہ مال آنے کے بعد ہی آگے کچھ ہو سکتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": "button[data-testid^=\"po-receive-\"]",
+      "wait_ms": 11000,
+      "caption_en": "Receive the goods.",
+      "caption_roman_urdu": "Maal receive karein.",
+      "narration_en": "Press Receive and the goods are booked in. The stock of every line goes up, a stock movement is written, the supplier account is updated, and the cost price is updated or kept as your settings say.",
+      "narration_ur": "Receive دبائیں اور مال درج ہو جاتا ہے۔ ہر line کا stock بڑھ جاتا ہے، stock movement لکھا جاتا ہے، supplier کا حساب update ہوتا ہے، اور cost price آپ کی settings کے مطابق update ہوتی ہے یا محفوظ رہتی ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The order is now Received.",
+      "caption_roman_urdu": "Order ab Received hai.",
+      "narration_en": "The status chip changes to Received and the order is finished. Nothing was typed twice: the receipt and the stock came from the order itself, so they can never differ.",
+      "narration_ur": "Status chip Received ہو جاتا ہے اور order مکمل ہوتا ہے۔ کچھ بھی دو بار نہیں لکھا گیا: receipt اور stock order سے ہی آئے، اس لیے وہ کبھی مختلف نہیں ہو سکتے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Excel import and undo.",
+      "caption_roman_urdu": "Excel import aur undo.",
+      "narration_en": "Above the table there is Import from file, which reads a purchase sheet from Excel, and an Undo last import button, so a wrong import is one click to undo.",
+      "narration_ur": "Table کے اوپر Import from file ہے، جو Excel سے خرید کا sheet پڑھتا ہے، اور اس کے ساتھ Undo last import کا button، یعنی غلط import بھی ایک click سے واپس ہو جاتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Buy once, and the stock knows itself.",
+      "caption_roman_urdu": "Aik baar khareedein, stock khud jaanta hai.",
+      "narration_en": "That is the whole buying cycle: the supplier, the order, the delivery, the receipt. The stock book, the payable and the profit all move from these three actions.",
+      "narration_ur": "یہ پورا خرید کا cycle ہے: supplier، order، delivery، receipt۔ Stock کتاب، payable اور منافع ان تین actions سے ہلتے ہیں، اور ان میں سے کوئی چیز کبھی دو بار type نہیں ہوتی۔"
+    }
+  ]
+}

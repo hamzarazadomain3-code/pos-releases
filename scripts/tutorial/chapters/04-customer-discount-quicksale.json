@@ -1,0 +1,153 @@
+{
+  "id": "04-customer-discount-quicksale",
+  "chapter_number": 4,
+  "title": "Customer Discounts and the Quick Sale Screen",
+  "title_roman_urdu": "Customer Discount aur Quick Sale Screen",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Billing",
+      "wait_ms": 7000,
+      "caption_en": "Start a bill on the Billing screen.",
+      "caption_roman_urdu": "Billing screen par bill shuru karein.",
+      "narration_en": "Many shops give their regular customers a fixed discount. In this lesson we add a product, pick that customer, and watch the saved discount apply on its own.",
+      "narration_ur": "بہت سی دکانیں اپنے باقاعدہ گاہکوں کو مقررہ discount دیتی ہیں۔ اس سبق میں ہم ایک product bill میں ڈالیں گے، وہ گاہک چنیں گے، اور دیکھیں گے کہ محفوظ discount خود لگ جاتا ہے۔"
+    },
+    {
+      "action": "type",
+      "selector": "input.billing-search",
+      "text": "Cake",
+      "wait_ms": 6000,
+      "caption_en": "Search for a cake.",
+      "caption_roman_urdu": "Cake search karein.",
+      "narration_en": "Search for a cake and click the result to put it in the bill. The bill value is now well above this customer's minimum.",
+      "narration_ur": "Cake تلاش کریں اور result پر click کر کے bill میں ڈالیں۔ اب bill کی قیمت اس گاہک کی کم سے کم حد سے کہیں زیادہ ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".product-search-dropdown .product-search-result",
+      "wait_ms": 7000,
+      "caption_en": "Add it to the cart.",
+      "caption_roman_urdu": "Use cart mein daalein.",
+      "narration_en": "The cake is in the cart now.",
+      "narration_ur": "Cake اب cart میں ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "F6",
+      "key_label": "F6",
+      "wait_ms": 7000,
+      "caption_en": "F6 opens the customer search.",
+      "caption_roman_urdu": "F6 gahak search kholta hai.",
+      "narration_en": "Press F6 to search for the customer. The list shows everyone with their balance, and the box takes a name or a phone number.",
+      "narration_ur": "گاہک تلاش کرنے کے لیے F6 دبائیں۔ List ہر گاہک کو اس کے باقیے کے ساتھ دکھاتی ہے، اور box میں نام یا phone number لکھا جا سکتا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": "#customer-combobox-list button.product-search-result:has-text(\"Sana Test\")",
+      "wait_ms": 9000,
+      "caption_en": "Choose Sana Test, the customer with a 5 percent discount.",
+      "caption_roman_urdu": "Sana Test chunein, jis ka 5 percent discount mehfooz hai.",
+      "narration_en": "Click Sana Test. This customer has a five percent discount saved in their profile, with a minimum bill of five hundred rupees, and because the bill is above that the discount applies automatically.",
+      "narration_ur": "Sana Test پر click کریں۔ اس گاہک کے profile میں پانچ percent کا discount محفوظ ہے، جس کی کم سے کم bill حد پانچ سو روپے ہے، اور چونکہ bill اس حد سے اوپر ہے، discount خود لگ جاتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The customer discount is a separate line.",
+      "caption_roman_urdu": "Gahak ka discount alag line par hota hai.",
+      "narration_en": "Look at the summary. The customer discount has its own row, separate from your own discount, so the owner can always see how much was loyalty and how much was manual.",
+      "narration_ur": "Summary دیکھیں۔ گاہک کا discount اپنی الگ row پر ہے، آپ کے اپنے discount سے الگ، تاکہ owner ہمیشہ دیکھ سکے کہ کتنا loyalty discount دیا گیا اور کتنا دستی۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "A saved discount saves time at the counter.",
+      "caption_roman_urdu": "Mehfooz discount counter par waqt bachata hai.",
+      "narration_en": "This is why a discount is saved on the customer instead of typed every time. The cashier only picks the customer, and the right discount is already there.",
+      "narration_ur": "یہی وجہ ہے کہ discount گاہک کے profile میں محفوظ کریں، ہر بار type کرنے کے بجائے۔ Cashier کو صرف گاہک چننا ہے، صحیح discount پہلے سے bill پر لگا ہوتا ہے۔"
+    },
+    {
+      "action": "nav",
+      "label": "Quick Sale",
+      "wait_ms": 9000,
+      "caption_en": "Open Quick Sale from the menu.",
+      "caption_roman_urdu": "Menu se Quick Sale kholein.",
+      "narration_en": "Now open Quick Sale from the daily work group. It is the faster screen on a shop floor, because the products sit in a big grid instead of a list. F10 opens it from the till.",
+      "narration_ur": "اب daily work گروپ سے Quick Sale کھولیں۔ دکان کے اندر یہ اسکرین تیز ہے، کیونکہ products کی list کے بجائے بڑی grid میں آ جاتے ہیں۔ F10 اسے till سے کھول دیتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Categories on the left, products in the middle.",
+      "caption_roman_urdu": "Left par categories, beech mein products.",
+      "narration_en": "On the left are the categories, in the middle the product grid, on the right the cart. One click adds a product, a double click opens the quantity box.",
+      "narration_ur": "بائیں categories ہیں، بیچ میں product grid، اور right میں cart۔ ایک click product کو cart میں ڈال دیتا ہے، اور double click quantity box کھول دیتا ہے۔"
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder=\"Search products...\"]",
+      "text": "Milk",
+      "wait_ms": 6000,
+      "caption_en": "Type to filter the grid.",
+      "caption_roman_urdu": "Grid filter karne ke liye likhein.",
+      "narration_en": "Type in the search box and the grid filters itself. A barcode scanner works here too, because the box is a normal text field.",
+      "narration_ur": "Search box میں لکھیں اور grid خود filter ہو جاتا ہے۔ یہاں barcode scanner بھی چلتا ہے، کیونکہ box ایک عام text field ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Enter",
+      "key_label": "Enter",
+      "wait_ms": 5000,
+      "caption_en": "Press Enter once to select the product.",
+      "caption_roman_urdu": "Product chunne ke liye aik baar Enter dabayein.",
+      "narration_en": "Press Enter once and the product is selected, with its name, price and stock shown.",
+      "narration_ur": "ایک بار Enter دبائیں اور product select ہو جاتا ہے، اس کا نام، قیمت اور stock دکھایا جاتا ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Enter",
+      "key_label": "Enter",
+      "wait_ms": 5000,
+      "caption_en": "Press Enter again for the quantity box.",
+      "caption_roman_urdu": "Quantity box ke liye dobara Enter dabayein.",
+      "narration_en": "Press Enter again and the quantity box appears with a default of one, ready for another number.",
+      "narration_ur": "دوبارہ Enter دبائیں اور quantity box آ جاتا ہے جس میں پہلے سے ایک لکھا ہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".quantity-input-box button.btn-primary",
+      "wait_ms": 7000,
+      "caption_en": "Press Add to put it in the cart.",
+      "caption_roman_urdu": "Cart mein daalne ke liye Add dabayein.",
+      "narration_en": "Press the Add button and the item is in the cart. The flow is one key, one key and one click, without touching the mouse.",
+      "narration_ur": "Add button دبائیں اور مال cart میں آ جاتا ہے۔ راستہ ایک key، ایک key اور ایک click ہے، mouse کو ہاتھ نہیں لگتا۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Pay from the cart, reset, or add notes.",
+      "caption_roman_urdu": "Cart se pay karein, reset karein, ya note likhein.",
+      "narration_en": "On the right the cart shows the lines, the notes box and three buttons: Reset, Pay to finish the sale, and the plus button for the cashier. Only what a counter needs.",
+      "narration_ur": "Right میں cart lines، notes کا box اور تین buttons دکھاتا ہے: Reset، sale ختم کرنے کے لیے Pay، اور cashier کے لیے plus button۔ صرف وہی دکھایا گیا ہے جو counter پر چاہیے۔"
+    },
+    {
+      "action": "nav",
+      "label": "Billing",
+      "wait_ms": 7000,
+      "caption_en": "Go back to Billing.",
+      "caption_roman_urdu": "Billing par wapas jayein.",
+      "narration_en": "Go back to Billing and your bill is still waiting, with the customer and the discount in place. Every screen stays in sync, so a half finished sale is never lost.",
+      "narration_ur": "Billing پر واپس جائیں اور آپ کا bill وہیں منتظر ہے، گاہک اور discount کے ساتھ۔ ہر screen ہمیشہ ہم آہنگ رہتا ہے، اس لیے ادھورا bill کبھی ضائع نہیں ہوتا۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 7000,
+      "caption_en": "A customer, a discount and a bill in one minute.",
+      "caption_roman_urdu": "Gahak, discount aur bill aik minute mein.",
+      "narration_en": "That is a complete customer sale. Pick the customer, the discount applies, add the items and pay. Next: changing, returning or voiding a sale.",
+      "narration_ur": "یہ پورا گاہک sale ہے۔ گاہک چنیں، discount لگ جاتا ہے، مال ڈالیں اور پیسہ لیں۔ اگلا سبق: sale کو بدلنا، واپس کرنا یا void کرنا۔"
+    }
+  ]
+}

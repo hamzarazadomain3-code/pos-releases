@@ -1,0 +1,150 @@
+{
+  "id": "06-udhaar-khata",
+  "chapter_number": 6,
+  "title": "Udhaar and the Customer Khata",
+  "title_roman_urdu": "Udhaar aur Gahak ka Khata",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Udhaar",
+      "wait_ms": 10000,
+      "caption_en": "Open Udhaar / Khata.",
+      "caption_roman_urdu": "Udhaar / Khata kholein.",
+      "narration_en": "This is the khata screen, the credit book of the shop. Every customer is a line here, with their phone number, their outstanding balance, how old that money is, and the discount they get.",
+      "narration_ur": "یہ کھاتہ screen ہے، یعنی دکان کی اُدھار کتاب۔ ہر گاہک یہاں ایک line ہے، اُس کے phone number، اُس کے باقیے، اُس پیسے کی عمر، اور اُس کے discount کے ساتھ۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The total the shop is owed.",
+      "caption_roman_urdu": "Dukaan ko kul kitna dena hai.",
+      "narration_en": "The badge at the top right is the total the shop is owed today. On the right of each row are the actions: profile, ledger, udhaar items, receive and a WhatsApp reminder.",
+      "narration_ur": "اوپر دائیں طرف کا badge بتاتا ہے کہ آج دکان کو کل کتنا ملنا ہے۔ ہر row کے دائیں طرف actions ہیں: profile، ledger، اُدھار مال ڈالنا، پیسہ وصول کرنا، اور WhatsApp reminder۔"
+    },
+    {
+      "action": "type",
+      "selector": "input[placeholder=\"Search customer...\"]",
+      "text": "Usman",
+      "wait_ms": 8000,
+      "caption_en": "Search one customer.",
+      "caption_roman_urdu": "Aik gahak search karein.",
+      "narration_en": "Search for one customer by name or by phone. The list filters as you type, and the filters above can show only discount holders, only inactive ones, or only a date range.",
+      "narration_ur": "کسی ایک گاہک کو نام یا phone سے search کریں۔ List type کرتے ہی چھوٹی ہو جاتی ہے، اور اوپر کے filters سے صرف discount والے، صرف inactive، یا صرف ایک date range دکھا سکتے ہیں۔"
+    },
+    {
+      "action": "hover",
+      "selector": ".data-table tbody tr",
+      "wait_ms": 8000,
+      "caption_en": "A customer row carries five actions.",
+      "caption_roman_urdu": "Gahak ki row mein paanch actions.",
+      "narration_en": "This customer has an outstanding balance, so the row offers Profile, Ledger, Udhaar items, Receive and Remind. A customer whose balance is zero gets no Receive and Remind.",
+      "narration_ur": "اس گاہک کا باقیہ باقی ہے، اس لیے row میں Profile، Ledger، Udhaar items، Receive اور Remind ملتے ہیں۔ جس گاہک کا باقیہ zero ہو، اس کی row پر Receive اور Remind کے buttons نہیں ہوتے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".data-table tbody tr button.btn-sm:has-text(\"Ledger\")",
+      "wait_ms": 10000,
+      "caption_en": "Open the customer's ledger.",
+      "caption_roman_urdu": "Gahak ki khata kholein.",
+      "narration_en": "Click Ledger and the whole account opens: the outstanding balance, the credit limit, the amount still available, the overdue days, the last payment, the last sale and the full transaction list.",
+      "narration_ur": "Ledger دبائیں اور پورا حساب کھل جاتا ہے: باقیہ، credit limit، ابھی کتنا دیا جا سکتا ہے، کتنے دن سے overdue، آخری payment، آخری sale، اور پورا transaction list۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Every entry has a date and a reason.",
+      "caption_roman_urdu": "Har entry mein tareekh aur wajah.",
+      "narration_en": "Every entry has a date, a particular and an amount. A credit entry means goods went out on udhaar, a payment entry means money came in. Nothing is written by hand.",
+      "narration_ur": "ہر entry میں تاریخ، Particular اور رقم ہوتی ہے۔ Credit entry کا مطلب ہے مال اُدھار پر گیا، payment entry کا مطلب ہے پیسے آئے۔ اسی لیے کھاتہ اور sales ہمیشہ ایک جیسے رہتے ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Print, export or share the statement.",
+      "caption_roman_urdu": "Statement print, export ya share karein.",
+      "narration_en": "Under the ledger there is a statement toolbar: a date range, the paper size, a preview, print statement, export to Excel, export to PDF and a WhatsApp share.",
+      "narration_ur": "کھاتے کے نیچے statement toolbar ہے: date range، preview، print، Excel، PDF اور WhatsApp share۔ گاہک کو وہی کھاتہ ملتا ہے جو آپ دیکھ رہے ہیں۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 6000,
+      "caption_en": "Close the ledger.",
+      "caption_roman_urdu": "Khata band karein.",
+      "narration_en": "Close the ledger and you are back on the customer list.",
+      "narration_ur": "کھاتہ بند کریں اور آپ واپس گاہک کی فہرست پر ہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".data-table tbody tr button.btn-sm:has-text(\"Receive\")",
+      "wait_ms": 9000,
+      "caption_en": "Receive a payment.",
+      "caption_roman_urdu": "Paisa wasool karein.",
+      "narration_en": "Click Receive when the customer pays. The window shows the outstanding balance, and you type the amount received, choose the payment mode and add a note.",
+      "narration_ur": "جب گاہک پیسہ دے تو Receive دبائیں۔ Window میں باقیہ دکھتا ہے، آپ وصول شدہ رقم لکھتے ہیں، payment mode چنتے ہیں اور ایک note بھی ڈال سکتے ہیں۔"
+    },
+    {
+      "action": "type",
+      "selector": ".modal input[placeholder=\"0.00\"]",
+      "text": "500",
+      "wait_ms": 8000,
+      "caption_en": "Type the amount received.",
+      "caption_roman_urdu": "Wasool hui raqam likhein.",
+      "narration_en": "Type five hundred. A partial payment is allowed, so the customer can pay a part now and the rest later, and the balance stays correct.",
+      "narration_ur": "پانچ سو لکھیں۔ آدھوری payment بھی جاری ہے، تاکہ گاہک ابھی کچھ دے سکے اور باقی بعد میں، اور باقیہ صحیح رہے۔"
+    },
+    {
+      "action": "click",
+      "selector": ".modal button.btn-primary:has-text(\"Save payment\")",
+      "wait_ms": 10000,
+      "caption_en": "Save the payment.",
+      "caption_roman_urdu": "Payment mehfooz karein.",
+      "narration_en": "Press Save payment. The payment is written into the ledger, the balance drops by the same amount, and the drawer and the shift are updated in the same step.",
+      "narration_ur": "Save payment دبائیں۔ Payment کھاتے میں لکھا جاتا ہے، باقیہ اُتنی ہی رقم سے کم ہو جاتا ہے، اور drawer اور shift بھی اسی قدم پر update ہو جاتے ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The payment is confirmed.",
+      "caption_roman_urdu": "Payment ki tasdeeq ho gayi.",
+      "narration_en": "A green notice confirms the payment, and the row in the list now shows the smaller balance. The whole khata moved forward with one click.",
+      "narration_ur": "سبز notice payment کی تصدیق کر دیتا ہے، اور list کی row میں اب چھوٹا باقیہ نظر آتا ہے۔ پورا کھاتہ ایک click کے ساتھ آگے بڑھ گیا۔"
+    },
+    {
+      "action": "click",
+      "selector": ".view-toggle button:has-text(\"Aging\")",
+      "wait_ms": 10000,
+      "caption_en": "Switch to the aging view.",
+      "caption_roman_urdu": "Aging view par jayein.",
+      "narration_en": "Now switch to the Aging view. Instead of one balance, the money is split by age: current, one to thirty days, thirty one to sixty, sixty one to ninety, and over ninety days.",
+      "narration_ur": "اب Aging view پر جائیں۔ ایک باقیے کے بجائے پیسے عمر کے حساب سے بتائے جاتے ہیں: current، ایک سے تیس دن، تیس سے ساٹھ دن، ساٹھ سے نوے دن، اور نوے دن سے زیادہ۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Old money is the dangerous money.",
+      "caption_roman_urdu": "Purana paisa khatarnaak paisa hai.",
+      "narration_en": "This is the view that saves a shop. Money that is still current is easy to collect. Money over ninety days old is usually money you will never see, so chase that column first.",
+      "narration_ur": "یہی view دکان کو بچاتا ہے۔ جو پیسہ ابھی current ہے اُسے وصول کرنا آسان ہے۔ نوے دن سے پرانا پیسہ عموماً وہ ہوتا ہے جو آپ کو کبھی نہیں ملے گا، اس لیے پہلے اسی کالم کے پیچھے پڑیں۔"
+    },
+    {
+      "action": "click",
+      "selector": ".view-toggle button:has-text(\"Customers\")",
+      "wait_ms": 8000,
+      "caption_en": "Back to the customer list.",
+      "caption_roman_urdu": "Gahak ki list par wapas.",
+      "narration_en": "Switch back to the customer list. From here a udhaar sale is made the same way as a cash sale, only the payment mode changes to credit.",
+      "narration_ur": "گاہک کی فہرست پر واپس جائیں۔ یہاں سے اُدھار sale ویسے ہی بنتی ہے جیسے cash sale، صرف payment mode بدل کر credit ہو جاتا ہے، اور bill محفوظ ہوتے ہی باقیہ گاہک کے کھاتے پر آ جاتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "The khata is the shop's memory.",
+      "caption_roman_urdu": "Khata dukaan ki yaad hai.",
+      "narration_en": "The khata is the shop's memory. It tells you who owes what and for how long, and keeps every payment received, so no customer is blamed for a payment that was made.",
+      "narration_ur": "کھاتہ دکان کی یاد ہے۔ یہ بتاتا ہے کہ کون کتنا اور کتنے دن سے دے رہا ہے، اور ہر وصول شدہ payment محفوظ رکھتا ہے، تاکہ کسی گاہک پر ایسی payment کا الزام نہ لگے جو ہو چکی ہو۔"
+    }
+  ]
+}

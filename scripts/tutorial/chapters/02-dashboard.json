@@ -1,0 +1,110 @@
+{
+  "id": "02-dashboard",
+  "chapter_number": 2,
+  "title": "The Dashboard, Your Morning Report",
+  "title_roman_urdu": "Dashboard, Aap ki Subah ki Report",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Dashboard",
+      "wait_ms": 9000,
+      "caption_en": "Open the Dashboard from the menu.",
+      "caption_roman_urdu": "Menu se Dashboard kholein.",
+      "narration_en": "Every shop starts the day on the Dashboard. Click Dashboard in the money and reports group, and the screen opens with everything that happened in the shop, updated live.",
+      "narration_ur": "ہر دکان کا دن Dashboard سے شروع ہوتا ہے۔ Money and reports گروپ میں Dashboard پر click کریں، اور اسکرین کھل جاتی ہے جس میں دکان کا سارا کاروبار live اپ ڈیٹ ہوتا رہتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 10000,
+      "caption_en": "The first row shows today at a glance.",
+      "caption_roman_urdu": "Pehli row mein aaj ka haal ek nazar mein.",
+      "narration_en": "The first row is today's summary card: total sales, how many bills were made, the average bill value, and how much money customers still owe. Every number is live from the database.",
+      "narration_ur": "پہلی row آج کا summary card ہے: کل sale، کتنے bill بنے، bill کی اوسط قیمت اور گاہکوں سے ابھی کتنا پیسہ لینا ہے۔ ہر number database کا live ہے، کوئی تصویر نہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The cards below break the day down.",
+      "caption_roman_urdu": "Neeche ke cards din ko tukaron mein batate hain.",
+      "narration_en": "The rows below break the day down further: the profit of the day, the number of items sold, the returns made, and the value of the stock on your shelves.",
+      "narration_ur": "نیچے کی rows دن کو مزید ٹکڑوں میں دکھاتی ہیں: دن کا منافع، بکنے والے مال کی تعداد، کیے گئے returns اور shelf پر موجود stock کی کل قیمت۔"
+    },
+    {
+      "action": "click",
+      "selector": "button.btn.btn-sm:has-text(\"Last 7 days\")",
+      "wait_ms": 9000,
+      "caption_en": "Switch the period to the last seven days.",
+      "caption_roman_urdu": "Period ko pichle saat din par badlein.",
+      "narration_en": "These buttons change the period of the whole dashboard. Today shows one day, Last seven days shows the week, and Last thirty days shows the month.",
+      "narration_ur": "یہ buttons پورے dashboard کا period بدل دیتے ہیں۔ Today ایک دن دکھاتا ہے، Last seven days ہفتہ، اور Last thirty days مہینہ۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The week shows the trading pattern.",
+      "caption_roman_urdu": "Hafta trading ka andaz dikhata hai.",
+      "narration_en": "Over a week you can see the trading pattern. The chart shows which days were busy, and the cards compare this week with the last one.",
+      "narration_ur": "ایک ہفتے میں آپ تجارت کا انداز دیکھ سکتے ہیں۔ chart بتاتا ہے کن دن بھیڑ زیادہ تھی، اور cards اس ہفتے کا پچھلے ہفتے سے موازنہ کرتے ہیں۔"
+    },
+    {
+      "action": "click",
+      "selector": "button.btn.btn-sm:has-text(\"Last 30 days\")",
+      "wait_ms": 8000,
+      "caption_en": "The last thirty days show the month.",
+      "caption_roman_urdu": "Pichle tees din ka maah ka hisaab.",
+      "narration_en": "Now select Last thirty days for the month view. Use this range to check if a new product is really selling, because one busy weekend can hide a slow item.",
+      "narration_ur": "اب مہینے کے لیے Last thirty days چنیں۔ یہی وہ رینج ہے جس سے آپ دیکھتے ہیں کہ نیا product واقعی بک رہا ہے یا نہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Alerts appear at the top of the page.",
+      "caption_roman_urdu": "Alerts page ke upar dikhte hain.",
+      "narration_en": "Above the cards sit the alerts that need attention: low stock, a product about to expire, or a discount sold below cost.",
+      "narration_ur": "cards کے اوپر وہ alerts ہیں جنہیں آپ کو دیکھنا ہے: stock کم ہونا، expire ہونے والا product، یا cost سے نیچے بکنے والی discount۔"
+    },
+    {
+      "action": "hover",
+      "selector": ".billten-kpi-card:has-text(\"Low Stock\")",
+      "wait_ms": 9000,
+      "caption_en": "The stock cards count what needs attention.",
+      "caption_roman_urdu": "Stock cards gin lete hain ke kis par dekhna hai.",
+      "narration_en": "The four cards in the last row are the warning cards: the day's expenses, the items below their reorder level, the items whose stock went negative, and the products expiring within thirty days.",
+      "narration_ur": "آخری row کے چار cards انتباہ کے cards ہیں: دن کے expenses، reorder level سے نیچے items، جن کا stock minus میں چلا گیا، اور tees دن میں expire ہونے والے products۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "The chart shows the shape of the day.",
+      "caption_roman_urdu": "Chart din ka shakal dikhata hai.",
+      "narration_en": "Under the cards the chart draws the shape of the day. On one day it is an hourly trend, so you see when the shop is busy.",
+      "narration_ur": "cards کے نیچے chart دن کی شکل بناتا ہے۔ ایک دن میں یہ hourly trend ہوتا ہے، تاکہ آپ دیکھ سکیں دکان کب بھری ہوتی ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "The clock and the shift bar keep you informed.",
+      "caption_roman_urdu": "Clock aur shift bar aap ko update rakhte hain.",
+      "narration_en": "The clock shows the shop time in your own timezone, and the shift bar says whether a shift is open. With no shift, the till refuses a sale.",
+      "narration_ur": "clock آپ کی دکان کا وقت آپ کے ہی timezone میں دکھاتا ہے، اور shift bar بتاتا ہے کہ shift کھلی ہے یا نہیں۔ Shift نہ ہو تو till sale قبول نہیں کرتا۔"
+    },
+    {
+      "action": "click",
+      "selector": "button.panel:has-text(\"Sales\")",
+      "wait_ms": 10000,
+      "caption_en": "Every overview card opens the matching report.",
+      "caption_roman_urdu": "Har overview card usi report ko kholta hai.",
+      "narration_en": "Every overview card is a shortcut into the matching report. Click the Sales card and the sales report opens with the same period already applied, so you never type the dates again.",
+      "narration_ur": "ہر overview card اُسی report کا shortcut ہے۔ Sales card پر click کریں تو sales report وہی period لگا کر کھل جاتی ہے، dates دوبارہ لکھنے کی ضرورت نہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Use the dashboard before the day starts.",
+      "caption_roman_urdu": "Din shuru hone se pehle dashboard dekhein.",
+      "narration_en": "A good habit is to look at the dashboard before the shop opens: the previous closing, the low stock list and the udhaar total. Ten minutes there saves hours during the day.",
+      "narration_ur": "اچھی عادت یہ ہے کہ دکان کھلنے سے پہلے dashboard دیکھیں: پچھلا closing، low stock کی list اور udhaar کا کل۔ وہاں دس منٹ دن میں گھنٹے بچا لیتے ہیں۔"
+    }
+  ]
+}

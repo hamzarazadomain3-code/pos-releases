@@ -1,0 +1,138 @@
+{
+  "id": "14-extras",
+  "chapter_number": 14,
+  "title": "Extras: Reorder, Quotations, Custom Reports, Stock Audit, Branches and the Command Palette",
+  "title_roman_urdu": "Mazeeda: Reorder, Quotations, Custom Reports, Stock Audit, Branches aur Command Palette",
+  "login": true,
+  "steps": [
+    {
+      "action": "nav",
+      "label": "Reorder",
+      "wait_ms": 12000,
+      "caption_en": "Open the Reorder list.",
+      "caption_roman_urdu": "Reorder list kholein.",
+      "narration_en": "Some of the other screens of Rokar POS save you a trip to the supplier. The first is Reorder: the list of products that are running low, with the stock you have and the supplier each one comes from.",
+      "narration_ur": "Rokar POS کے کچھ اور screens آپ کو supplier کے پاس جانے سے بچاتے ہیں۔ پہلا Reorder ہے: وہ products کی list جو ختم ہونے والے ہیں، آپ کے پاس جو stock ہے، اور ہر product کس supplier سے آتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The shopping list, ready to send.",
+      "caption_roman_urdu": "Shopping list, bhejne ke liye tayyar.",
+      "narration_en": "This is the shopping list, ready to send. You set the reorder level of each item, choose how many to order, and export the list for the supplier.",
+      "narration_ur": "یہ shopping list ہے، بھیجنے کے لیے تیار۔ آپ ہر مال کا reorder level طے کرتے ہیں، کتنا لینا ہے چنتے ہیں، اور list export کر دیتے ہیں۔"
+    },
+    {
+      "action": "nav",
+      "label": "Quotations",
+      "wait_ms": 12000,
+      "caption_en": "Open Quotations.",
+      "caption_roman_urdu": "Quotations kholein.",
+      "narration_en": "Next is Quotations. A quotation is a price list you give to a customer before the sale happens: the same items, the same prices, but marked as an estimate, with a date by which it is valid.",
+      "narration_ur": "Agla Quotations ہے۔ Quotation وہ قیمت کی list ہے جو آپ sale سے پہلے گاہک کو دیتے ہیں: وہی مال، وہی قیمت، مگر اندازے کے طور پر، اور ایک expiry date جب تک یہ قابلِ اجرا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "An estimate that becomes a sale.",
+      "caption_roman_urdu": "Andaza jo sale ban jata hai.",
+      "narration_en": "An estimate that becomes a sale in one click. The stock is deducted and the quotation is marked as converted, so you never bill the same customer twice.",
+      "narration_ur": "ایک اندازہ جو ایک click سے sale بن جاتا ہے۔ Stock minus ہو جاتا ہے اور quotation converted mark ہو جاتا ہے، تاکہ آپ کبھی ایک ہی گاہک کو ایک ہی list دو بار bill نہ کریں۔"
+    },
+    {
+      "action": "nav",
+      "label": "Custom Reports",
+      "wait_ms": 12000,
+      "caption_en": "Open Custom Reports.",
+      "caption_roman_urdu": "Custom Reports kholein.",
+      "narration_en": "Custom Reports is for the questions the standard reports do not answer. You build one of your own: which columns, which filter, which date range. It is saved with a name and can be run again in one click.",
+      "narration_ur": "Custom Reports اُن سوالوں کے لیے ہے جن کے جواب عام reports نہیں دیتے۔ آپ اپنا report بناتے ہیں: کون سے columns، کون سا filter، کون سی date range۔ پھر یہ نام کے ساتھ محفوظ ہو جاتا ہے اور ایک click میں دوبارہ چل سکتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Your own question, your own columns.",
+      "caption_roman_urdu": "Aap ka apna sawaal, aap ke apne columns.",
+      "narration_en": "Your own question, your own columns. This is the screen a manager uses to see which product makes money in which month, without asking the owner.",
+      "narration_ur": "آپ کا اپنا سوال، آپ کے اپنے columns۔ یہ وہ screen ہے جہاں manager دیکھتا ہے کہ کون سا product کس مہینے پیسہ بناتا ہے، مالک سے پوچھے بغیر۔"
+    },
+    {
+      "action": "nav",
+      "label": "Audits",
+      "wait_ms": 12000,
+      "caption_en": "Open Stock Audit.",
+      "caption_roman_urdu": "Stock Audit kholein.",
+      "narration_en": "Stock Audit is the physical count. You start an audit, the system prints a count sheet with the expected quantity of every product, you write what is really on the shelf, and the difference shows as a gain or a loss.",
+      "narration_ur": "Stock Audit اصل counting ہے۔ آپ audit شروع کرتے ہیں، system ہر product کی متوقع مقدار کے ساتھ count sheet بناتا ہے، آپ لکھتے ہیں کہ shelf پر اصل میں کیا ہے، اور فرق نفع یا نقصان کے طور پر دکھایا جاتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "The shelf and the book, compared.",
+      "caption_roman_urdu": "Shelf aur kitab, tulna.",
+      "narration_en": "The shelf and the book, compared. The audit does not change your stock while it counts, and it saves progress, so a long count can be done in parts.",
+      "narration_ur": "Shelf اور کتاب، آپس میں موازنہ۔ Audit counting کے دوران stock نہیں بدلتا، اور کام محفوظ کرتا جاتا ہے، اس لیے لمبی counting حصوں میں ہو سکتی ہے۔"
+    },
+    {
+      "action": "nav",
+      "label": "Branches",
+      "wait_ms": 12000,
+      "caption_en": "Open Branches.",
+      "caption_roman_urdu": "Branches kholein.",
+      "narration_en": "Branches is for a shop with more than one place. Every branch has its own stock, users and reports, and the owner sees them all together. The demo shop has two branches, so you can see how one database holds them side by side.",
+      "narration_ur": "Branches ایک سے زیادہ جگہ والی دکان کے لیے ہے۔ ہر branch کا اپنا stock، اپنے users اور اپنے reports ہوتے ہیں، اور مالک سب ایک ساتھ دیکھ سکتا ہے۔ Demo دکان میں دو branches ہیں تاکہ آپ دیکھ سکیں کہ ایک ہی database انہیں ساتھ کیسے رکھتا ہے۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "One shop, many counters.",
+      "caption_roman_urdu": "Aik dukaan, kai counters.",
+      "narration_en": "One shop, many counters. A sale is stamped with the branch it happened in, so the stock never mixes and the daily closing of each branch is its own.",
+      "narration_ur": "ایک دکان، کئی counters۔ Sale پر اُس branch کی مہر لگتی ہے جہاں وہ ہوئی، اس لیے stock کبھی ملتا نہیں اور ہر branch کا اپنا daily closing ہوتا ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Control+k",
+      "key_label": "Ctrl+K",
+      "wait_ms": 9000,
+      "caption_en": "Open the command palette.",
+      "caption_roman_urdu": "Command palette kholein.",
+      "narration_en": "A last tip for the till: press Control and K and the command palette opens, every page in one list. Type two or three letters and press Enter.",
+      "narration_ur": "Till کے لیے ایک آخری tip: Control اور K دبائیں اور command palette کھل جاتا ہے، ہر page ایک list میں۔ دو تین حروف type کر کے Enter دبائیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 9000,
+      "caption_en": "Every page, one keystroke away.",
+      "caption_roman_urdu": "Har page, aik key door.",
+      "narration_en": "Every page, one keystroke away. F1 works the same way: it opens the list of keys valid on the screen you are standing on. Learn these two and the mouse becomes optional.",
+      "narration_ur": "ہر page، ایک key دور۔ F1 بھی ایسے ہی کام کرتا ہے: یہ اُس screen کی keys کی فہرست کھولتا ہے جہاں آپ اُس وقت کھڑے ہیں۔ یہ دونوں سیکھ لیں تو mouse اختیاری ہو جاتا ہے۔"
+    },
+    {
+      "action": "key",
+      "key": "Escape",
+      "key_label": "Esc",
+      "wait_ms": 5000,
+      "caption_en": "Close the palette.",
+      "caption_roman_urdu": "Palette band karein.",
+      "narration_en": "Close the palette. There are more screens in this app than we had time to show.",
+      "narration_ur": "Palette بند کریں۔ اس app میں اس سے زیادہ screens ہیں جتنے ہمیں دکھانے کا وقت ملا۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 10000,
+      "caption_en": "More screens, and the end of the tour.",
+      "caption_roman_urdu": "Mazeeda screens, aur safar ka aakhri.",
+      "narration_en": "The app also has stock adjustments, the FIFO stock report, the stock ledger, promotions, commissions, staff payroll, transfers between accounts and the restaurant module for table orders.",
+      "narration_ur": "App میں stock adjustments، FIFO stock report، stock ledger، promotions، commissions، staff payroll، accounts کے درمیان transfers اور restaurant module (table orders) بھی موجود ہیں۔"
+    },
+    {
+      "action": "wait",
+      "wait_ms": 8000,
+      "caption_en": "Thank you for watching.",
+      "caption_roman_urdu": "Dekhne ka shukriya.",
+      "narration_en": "One screen a day and you will know the shop in a week. Thank you for watching Rokar POS, the shop system that works in your language and offline.",
+      "narration_ur": "ایک روز ایک screen دیکھیں اور ایک ہفتے میں پوری دکان آپ کو معلوم ہو جائے گی۔ Rokar POS دیکھنے کا شکریہ، آپ کی زبان میں، آپ کی currency میں، پورے طور پر offline۔"
+    }
+  ]
+}
