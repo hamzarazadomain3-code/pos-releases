@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "app": "Rokar POS",
-  "version": "2.36.4",
-  "buildDate": "2026-12-09",
-  "generatedAt": "2026-12-09T18:16:37.113Z",
+  "version": "2.37.0",
+  "buildDate": "2026-12-10",
+  "generatedAt": "2026-12-10T01:13:12.746Z",
   "siteUrl": "https://rokarpos.co.uk/client-guide/",
-  "cacheKey": "2.36.4-2026-12-09",
+  "cacheKey": "2.37.0-2026-12-10",
   "files": [
     {
       "id": "en",
       "label": "English",
       "file": "rokar-pos-client-guide-en.pdf",
-      "bytes": 10474318,
+      "bytes": 10474346,
       "sizeMB": 9.99,
       "url": "/downloads/rokar-pos-client-guide-en.pdf"
     },
@@ -19,7 +19,7 @@
       "id": "ro",
       "label": "Roman English",
       "file": "rokar-pos-client-guide-ro.pdf",
-      "bytes": 10488169,
+      "bytes": 10488203,
       "sizeMB": 10,
       "url": "/downloads/rokar-pos-client-guide-ro.pdf"
     },
@@ -27,7 +27,7 @@
       "id": "bi",
       "label": "Bilingual",
       "file": "rokar-pos-client-guide-bilingual.pdf",
-      "bytes": 10740368,
+      "bytes": 10740420,
       "sizeMB": 10.24,
       "url": "/downloads/rokar-pos-client-guide-bilingual.pdf"
     }
