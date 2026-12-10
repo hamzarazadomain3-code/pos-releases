@@ -1,6 +1,6 @@
 {
   "name": "pos-app",
-  "version": "2.36.4",
+  "version": "2.37.0",
   "description": "Local Billing & Inventory POS System",
   "main": "dist/main/main.js",
   "author": "Rokar POS",
