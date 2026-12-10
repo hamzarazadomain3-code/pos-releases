@@ -1,3 +1,20 @@
+# Deploy — v2.37.0 (2026-12-10)
+
+App version: **2.37.0** · Proof folder: `E:\temp\proof` · Detailed evidence: `REPORT.md` → "Deploy — v2.37.0".
+
+| Item | Status | What shipped | Proof file | Commit |
+|------|--------|--------------|------------|--------|
+| D1 — Help → Tutorial Videos (desktop) | DONE | the Help menu carries "Tutorial Videos"; the click opens `https://rokarpos.co.uk/tutorials/` in the default browser via the shared `TUTORIAL_VIDEOS_SITE_PAGE` constant | `npm run guide:test` **ALL PASSED** (41/41 in-app + version + PDF) | 35cb5ed |
+| D2 — v2.37.0 + the rebuilt guide | DONE | `package.json` / `package-lock.json` / `AGENTS.md` 2.37.0; the guide content JSONs + `guide.json` + 3 PDFs rebuilt (10,474,346 / 10,488,203 / 10,740,420 bytes) | `E:\temp\proof\deploy_guide_rebuild_2370.log`; `check_version` ALL PASSED | b20d0c3 |
+| D3 — the tutorial pipeline + the site package | DONE | the chapter-wise tutorial tooling merged into the release branch; the site package manifest from the v2.37.0 publish | n/a (scripts + manifest) | 6b23e47 + 5375c68 + d6058c8 |
+| D4 — the YouTube upload kit + the 30-link gate | DONE | `docs/tutorial-youtube-upload.md` (settings, 30 titles/descriptions, exact full-video chapter timestamps, SRTs, thumbnails); `scripts/tutorial/check_youtube_links.cjs` reports **0/30** today (expected until the owner uploads) | the gate's own output | ff692e1 + 565e469 |
+| D5 — the desktop release v2.37.0 | DONE | **PUBLISHED** (not a draft, not a prerelease): setup 233,546,367 · portable 233,135,149 · blockmap 242,761 · latest.yml 348 (rebuilt from the installer bytes) · version-less alias `Setup.exe` 233,546,367 (first bytes `MZ`); the 3 guide PDFs + `guide.json` verified inside `resources/guide`; tag `v2.37.0` at `d6058c8`; `verify:release` **9 passed / 0 failed** | `E:\temp\proof\deploy_release_2370.log`, `release_view_v2.37.0.json`, `verify_release_v2.37.0.txt` | tag v2.37.0 at d6058c8 |
+| D6 — the web app (Cloudflare Worker) | DONE | `rokar-pos` version id `079c6265-7ff5-4834-8a02-734d92ca5d8f`; `/app` 200; main asset `main-D6BF7N3k.js` carries `client-guide` | `E:\temp\proof\deploy_cloud_2370.log` | d6058c8 (source unchanged) |
+| D7 — the marketing site + `/tutorials/` | DONE | guide v2.37.0 + the tutorials page live at https://rokarpos.co.uk/tutorials/ (Production `rokar-site-rc2rbon34-hamzarazadomain3-code.vercel.app`); nav + footer + sitemap + the Vercel rewrite; `latestVersion` 2.37.0 + changelog | `deploy_site_verify_2370.log`, `deploy_site_claims_2370.log`, `deploy_vercel_2370_scope.log`, `deploy_live_tutorials.png` | site `2538ff7` + `e1f1bce` |
+| D8 — the owner's remaining step | WAITING ON OWNER | upload the 30 videos, fill `rokar-site/src/content/tutorial-videos.json`, run the link gate, redeploy the site | `docs/tutorial-youtube-upload.md` | n/a |
+
+---
+
 # Client Guide Run — strict build (branch `feature/client-guide`)
 
 App version: **2.36.4** · Proof folder: `E:\temp\proof` · Detailed evidence: `REPORT.md` → "Client guide run"; recon: `docs/guide/STEP0_FINDINGS.md`.

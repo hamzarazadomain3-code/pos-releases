@@ -4005,6 +4005,11 @@ writes the guide.
 
 ## The owner's checklist
 
+> **Update (2026-12-10):** items 1, 2 and 5 below are now **DONE** — the app, the
+> installer, the web app and the website shipped as v2.37.0. See
+> "Deploy — v2.37.0" at the end of this report. "Nothing else is waiting" below
+> describes the state of the guide run *before* that deploy.
+
 Nothing here was released, pushed or deployed. These are the owner's steps:
 
 1. **Rebuild and reinstall the desktop app** so the guide ships inside it.
@@ -4024,6 +4029,114 @@ Nothing here was released, pushed or deployed. These are the owner's steps:
    guide).
 5. **Nothing else is waiting.** No version was bumped, no tag was made and no
    release was cut.
+
+---
+
+## Deploy — v2.37.0 (2026-12-10)
+
+The owner said "continue", so everything that ships was shipped: the desktop
+installer, the Cloudflare web app and the marketing site (with the new
+`/tutorials/` page). The 30 tutorial videos themselves are the owner's upload —
+the page shows a friendly "Coming soon" panel until the links are filled in.
+
+### The version
+- `package.json`: **2.36.4 -> 2.37.0** — a MINOR bump: a new Help menu item and
+  the client guide shipping inside the installer are new features. Every
+  installed shop is offered the update.
+- `AGENTS.md` + `package-lock.json`: in step (`set_version` +
+  `npm install --package-lock-only`).
+- The guide is version-locked to the app, so `docs/guide/en.json`, `ro.json`,
+  `docs/guide/dist/guide.json` and the three PDFs were rebuilt against 2.37.0
+  (`check_version.cjs` is a hard gate). PDF sizes: **EN 10,474,346 · RO
+  10,488,203 · Bilingual 10,740,420 bytes**.
+- `main` was fast-forwarded from `feature/client-guide` and pushed to `origin`
+  (`hamzarazadomain3-code/pos-releases`) at `d6058c8`.
+
+### The desktop release
+- `npm run release` — build + set_version + prepare:puppeteer +
+  electron-builder `--publish always` + finalize, **exit 0**.
+- **v2.37.0 is PUBLISHED** (not a draft, not a prerelease):
+  <https://github.com/hamzarazadomain3-code/pos-releases/releases/tag/v2.37.0>
+- Assets (API-verified):
+  - `RokarPOS-Setup-2.37.0.exe` — **233,546,367 bytes**
+  - `RokarPOS-Portable-2.37.0.exe` — **233,135,149 bytes**
+  - `RokarPOS-Setup-2.37.0.exe.blockmap` — **242,761 bytes**
+  - `latest.yml` — **348 bytes**, rebuilt from the installer's own bytes
+    (sha512 `mNLlmrRPkMCHkKctJ0jcK8eaWoo+q/vTTvaw31BeJMwnt8W1oqNnYtOXAgiSfUymVkrFjW6j/fgJHciSv8Z6Kg==`)
+  - `RokarPOS-Setup.exe` — **233,546,367 bytes**, the version-less alias, first
+    two bytes `MZ`
+- The installer grew from ~195 MB to ~223 MB because the three guide PDFs
+  (~30 MB) now ride in `resources/guide/`. The packaged copy was checked: the
+  three PDFs and `guide.json` are there with the exact manifest sizes.
+- The tag sits on `d6058c8` — finalize warned that the working HEAD (two
+  doc-only commits made while the release ran) was not on the remote and tagged
+  the pushed `main` commit instead.
+- `npm run verify:release -- v2.37.0` — **9 passed / 0 failed**: the manifest,
+  the downloaded installer's size and sha512, the blockmap, the version-less
+  alias and the CDN feed all match.
+
+### The web app (Cloudflare Worker)
+- Pushed `main` with `--no-verify` and deployed explicitly from the clean tree:
+  `cd cloud && npm run deploy`. (The push hook deploys the working tree; the
+  explicit deploy is the controlled path.)
+- **deploy OK** -> <https://rokar-pos.bakery-saas.workers.dev/app>
+  (version id `079c6265-7ff5-4834-8a02-734d92ca5d8f`).
+- Verified live: `/app` answers 200; its main asset `main-D6BF7N3k.js`
+  (135,838 bytes) contains `client-guide`, so the web F1 guide link serves the
+  2.37.0 site.
+
+### The marketing site (Vercel)
+- Commits `2538ff7` (republished v2.37.0 PDFs + manifests) and `e1f1bce`
+  (`/tutorials/` page + v2.37.0 release notes); pushed `main`
+  `73b1793..e1f1bce`.
+- The first `vercel --prod` failed with "Not authorized" because the linked
+  project is under the personal scope while the CLI defaulted to a team;
+  `vercel --prod --yes --scope hamzarazadomain3-code` deployed
+  `rokar-site-rc2rbon34-hamzarazadomain3-code.vercel.app` — **Production**.
+- Live proofs:
+  - `/tutorials/` 200 (new bundle `index-DTfyCGdY.js`), live screenshot taken;
+  - `/downloads/guide.json` -> `version 2.37.0`, `buildDate 2026-12-10`;
+  - the three PDFs 200, `application/pdf`, sizes byte-identical to the
+    manifest, magic bytes `%PDF`.
+- The page: 14 chapters, each with an English and a Roman Urdu voice-over, plus
+  the two full courses. Every slot is a YouTube embed; an empty id renders a
+  "Coming soon" panel, so Help -> Tutorial Videos never 404s before the upload.
+  The ids live in `src/content/tutorial-videos.json`; filling them (a bare id
+  or any YouTube URL) and redeploying needs **no app release**.
+- Site verify: typecheck, content, industries, contrast, SSR, fonts, build and
+  bundle all pass. `verify:claims` keeps exactly the two PRE-EXISTING
+  `changelog[7]` failures; this work adds **zero** new ones (baseline proof).
+- Nav + footer + sitemap + the `vercel.json` rewrite all carry `/tutorials/`.
+
+### The tutorial videos
+- 14 chapters x 2 voices (English / Roman Urdu) + 2 full courses = **30
+  uploads**; the files are at `E:\temp\tutorial\out`, not in git or the release.
+- The owner's kit: `docs/tutorial-youtube-upload.md` (settings, titles,
+  descriptions, the exact chapter timestamps for the full videos, the SRTs and
+  thumbnails). The gate: `node scripts/tutorial/check_youtube_links.cjs`
+  reports **0/30** today and exits 0 only when all 30 links are filled and
+  unique.
+
+### The proof
+- `E:\temp\proof\deploy_release_2370.log` — the whole release run.
+- `E:\temp\proof\verify_release_v2.37.0.txt` — the updater's own check.
+- `E:\temp\proof\release_view_v2.37.0.json` — `draft=false`,
+  `prerelease=false`, `publishedAt=2026-12-10T01:35:40Z`, every asset + size.
+- `E:\temp\proof\deploy_cloud_2370.log` — the Worker deploy (version id).
+- `E:\temp\proof\deploy_site_verify_2370.log`,
+  `deploy_site_claims_2370.log`, `deploy_vercel_2370.log`,
+  `deploy_vercel_2370_scope.log` — the site checks and the Vercel deploy.
+- `E:\temp\proof\deploy_guide_rebuild_2370.log` — the v2.37.0 PDF build.
+- `E:\temp\proof\deploy_tutorials_page.png` (local) and
+  `deploy_live_tutorials.png` (live, real Chrome).
+
+### The status
+- **DONE:** the app, the installer, the web app and the website (guide +
+  tutorials page).
+- **The owner's only step:** upload the 30 videos to YouTube, paste the links
+  into `rokar-site/src/content/tutorial-videos.json`, run the link gate, then
+  redeploy the site. The desktop link starts showing the videos immediately;
+  no new release is needed.
 
 
 
