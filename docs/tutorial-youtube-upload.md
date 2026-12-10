@@ -108,18 +108,18 @@ appears. The screen stays in English throughout.
 Chapters
 00:00 01 Introduction, Installation and Login
 03:00 02 The Dashboard, Your Morning Report
-05:06 03 Billing Basics and Keyboard Shortcuts
+05:05 03 Billing Basics and Keyboard Shortcuts
 08:14 04 Customer Discounts and the Quick Sale Screen
 10:49 05 Returns, Refunds, Voids and Sales History
-15:13 06 Udhaar and the Customer Khata
+15:12 06 Udhaar and the Customer Khata
 18:09 07 Inventory and Stock
 21:13 08 Purchases, Suppliers, Purchase Orders and Excel Import
 24:40 09 Expenses, Shifts and the Cash Drawer
 27:58 10 Reports and Analytics
-30:46 11 Label Studio, Quick Labels and the Receipt / Invoice Designers
+30:45 11 Label Studio, Quick Labels and the Receipt / Invoice Designers
 34:54 12 Settings, the Admin Panel, Users, Shortcuts, Business Day and Time Zone
 39:20 13 Backup and Restore, Security, Licensing, the Web Version and FAQ
-42:59 14 Extras: Reorder, Quotations, Custom Reports, Stock Audit, Branches and the Command Palette
+42:58 14 Extras: Reorder, Quotations, Custom Reports, Stock Audit, Branches and the Command Palette
 
 Written guide (PDF): https://rokarpos.co.uk/client-guide/
 All tutorial videos: https://rokarpos.co.uk/tutorials/
@@ -134,26 +134,26 @@ data nahi dikhta. Screen English mein rehti hai.
 
 Chapters
 00:00 01 Introduction, Installation aur Login
-03:11 02 Dashboard, Aap ki Subah ki Report
+03:10 02 Dashboard, Aap ki Subah ki Report
 05:19 03 Billing ki Buniyadi aur Keyboard Shortcuts
-08:41 04 Customer Discount aur Quick Sale Screen
+08:40 04 Customer Discount aur Quick Sale Screen
 11:27 05 Returns, Refunds, Voids aur Sales History
-16:12 06 Udhaar aur Gahak ka Khata
+16:11 06 Udhaar aur Gahak ka Khata
 19:18 07 Inventory aur Stock
-22:24 08 Purchases, Suppliers, Purchase Orders aur Excel Import
-26:04 09 Expenses, Shifts aur Cash Drawer
+22:23 08 Purchases, Suppliers, Purchase Orders aur Excel Import
+26:03 09 Expenses, Shifts aur Cash Drawer
 29:38 10 Reports aur Analytics
 32:41 11 Label Studio, Quick Labels aur Receipt / Invoice Designers
-37:08 12 Settings, Admin Panel, Users, Shortcuts, Business Day aur Time Zone
-41:49 13 Backup aur Restore, Security, Licensing, Web Version aur FAQ
-45:42 14 Mazeeda: Reorder, Quotations, Custom Reports, Stock Audit, Branches aur Command Palette
+37:07 12 Settings, Admin Panel, Users, Shortcuts, Business Day aur Time Zone
+41:48 13 Backup aur Restore, Security, Licensing, Web Version aur FAQ
+45:41 14 Mazeeda: Reorder, Quotations, Custom Reports, Stock Audit, Branches aur Command Palette
 
 Likhi hui guide (PDF): https://rokarpos.co.uk/client-guide/
 Saari tutorial videos: https://rokarpos.co.uk/tutorials/
 ```
 
-(The timestamps are the sums of the chapter cuts, in the same order the full video
-was concatenated, so they line up with the real start of each chapter.)
+(The timestamps are read from the composer's own `E:\temp\tutorial\out\chapters.txt`,
+so they line up with the real start of each chapter in the concatenated full video.)
 
 ---
 
