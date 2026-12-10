@@ -4107,6 +4107,12 @@ the page shows a friendly "Coming soon" panel until the links are filled in.
   bundle all pass. `verify:claims` keeps exactly the two PRE-EXISTING
   `changelog[7]` failures; this work adds **zero** new ones (baseline proof).
 - Nav + footer + sitemap + the `vercel.json` rewrite all carry `/tutorials/`.
+- A post-release copy fix: the site's download text and its stats block still
+  said **115 MB** (stale since the WhatsApp browser landed in v2.35.1). Commit
+  `18bdfb5` corrected all three places to **223 MB** and was deployed
+  (`rokar-site-kw3ujusiq-hamzarazadomain3-code.vercel.app`); the live bundle
+  `index-CfX2x1WZ.js` carries "223 MB" and no "115 MB"
+  (`E:\temp\proof\deploy_live_site_size_2370.txt`).
 
 ### The tutorial videos
 - 14 chapters x 2 voices (English / Roman Urdu) + 2 full courses = **30
