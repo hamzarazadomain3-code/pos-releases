@@ -507,6 +507,44 @@ async function run() {
           restore();
         }
       }
+      // The mirror of the field bug: the owner picks "Thermal (58mm)" (the name
+      // sounds like "my thermal printer") on an 80mm roll. buildReceiptJob must
+      // widen it to the full-width 80mm layout and say so — otherwise it prints
+      // as a narrow strip in the middle of the roll.
+      {
+        const restore = setPrintSetting('receipt_paper', 'thermal80');
+        try {
+          const job = printing.buildReceiptJob(saleId, 'thermal');
+          checkTrue(
+            '58mm layout on an 80mm roll is widened to the 80mm layout and the user is told',
+            job.html.includes('width: 72mm') &&
+              !job.html.includes('width: 48mm') &&
+              job.warnings.some((w) => /58mm receipt layout prints as a narrow strip/.test(w)),
+            JSON.stringify(job.warnings)
+          );
+          const a = await audit('receipt thermal80 (widened from 58mm layout)', job);
+          check(
+            'widened receipt page is 80mm wide',
+            a.geometry.widthMm,
+            printService.PAPER_SPECS.thermal80.widthMm,
+            0.01
+          );
+          check(
+            'widened receipt content uses the printable width (72mm)',
+            a.limitMm,
+            printService.PAPER_SPECS.thermal80.contentMm,
+            0.01
+          );
+          const standard = printing.buildReceiptJob(saleId, 'standard');
+          checkTrue(
+            'the 80mm layout on an 80mm roll is not adjusted and carries no note',
+            standard.warnings.length === 0 && standard.html.includes('width: 72mm'),
+            JSON.stringify(standard.warnings)
+          );
+        } finally {
+          restore();
+        }
+      }
       for (const paper of ['a4', 'a5']) {
         const restore = setPrintSetting('invoice_paper', paper);
         try {

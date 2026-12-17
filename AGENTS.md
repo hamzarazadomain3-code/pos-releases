@@ -1,7 +1,7 @@
 # Rokar POS — Agent Guide
 
 ## Version
-**v2.37.0** (Perpetual one-time licence: no expiry, device-locked, revocable)
+**v2.37.1** (Perpetual one-time licence: no expiry, device-locked, revocable)
 
 ## Environment
 - Node.js v24.18.0 (portable at `C:\Users\Hamza PC\Downloads\node-v24.18.0-win-x64\node-v24.18.0-win-x64`)
@@ -112,7 +112,7 @@ the same batch — the ledger then names the wrong batch (Phase 1, item 1.2).
 ```powershell
 npm run test:receiptdesigner    # 73/73 - the receipt designer + the template library
 npm run test:receipt            # 68/68 - the thermal redesign scenarios
-npm run test:print              # 138/138 - the print geometry + the layout audit
+npm run test:print              # 142/142 - the print geometry + the layout audit
 npm run test:purchaseOrderHardening  # 60/60 - the Phase 3 purchase-order hardening
 npm run test:purchaseOrderUi         # 81/81 - the Phase 3 purchase-order screen (the real renderer)
 ```
@@ -871,6 +871,7 @@ HTTP/3 off) — it is NOT a code fix, and the keep-alive makes it unnecessary.
 - **Auto-print must not resolve silently.** The `'auto'` printer setting means "ask every time" — it opens the OS dialog and is never substituted with the Windows default.
 - **Hidden windows must not block app quit.** `hasUserFacingWindows()` in `main.ts` excludes the print window from the quit check.
 - Printable widths are 48mm on 58mm paper and 72mm on 80mm paper (the physical print-head widths of Epson-class 57.5mm / 79.5mm rolls). The shop mixes both — the paper size is a per-slot setting, not an app-wide constant.
+- **The receipt layout follows the roll width in BOTH directions** (`fitTemplateToPaper` in `receiptTemplates.ts`, used only by `buildReceiptJob`). The 80mm layout on a 58mm roll is narrowed to the 58mm layout and the job carries a warning (Chromium slices anything wider). The reverse — the 58mm layout on an 80mm roll — used to print a narrow strip in the middle of the paper because the owner picked **"Thermal (58mm)"** (the name sounds like "my thermal printer"); on an 80mm roll it is now widened to the full-width 80mm layout and `buildReceiptJob` adds a note telling the owner to choose "Standard (80mm)". `test:print` pins both directions (the clamped page is 58mm/48mm content; the widened page is 80mm/72mm content with the note; the matching layout carries no note). The Settings → Receipt Template width line shows the widened (72mm) width for the same case. Do not let a caller bypass `fitTemplateToPaper` with a raw template on roll media.
 - **58mm uses the same item table as 80mm, minus the DISC column.** The redesigned
   thermal receipt (migration 050, `receiptTemplates.ts` `buildRoll`) prints a real
   fixed-width `<table>` on both rolls, never stacked rows. 80mm is
@@ -1186,7 +1187,7 @@ the phase-3 behaviour.
   exposes all four; Settings → Printers adds the "System default printer" option.
 - `npm run test:receiptdesigner` now also covers: the shipped + designed duplicate stamp
   (present on a reprint, absent on an original, hidden by the toggle), and the copies/bottom-feed
-  defaults and clamps. `npm run test:print` (138) and `npm run test:receipt` (68) still pass.
+  defaults and clamps. `npm run test:print` (142) and `npm run test:receipt` (70) still pass.
 
 #### The printer pipeline's own rules (phase 4, items 4.9 - 4.16)
 

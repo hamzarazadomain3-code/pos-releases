@@ -71,12 +71,17 @@ export function paperForTemplate(t: ReceiptTemplate): PaperKind {
 }
 
 /**
- * Clamp a template to the paper actually loaded in the printer.
+ * Fit a template to the paper actually loaded in the printer.
  *
- * A receipt cannot be wider than the media. Asking for the 80mm template on a
- * 58mm roll is exactly the bug field clients reported: Chromium slices the
- * content into horizontal strips. The narrow template is substituted instead,
- * and the caller is told so it can surface a warning.
+ * The layout follows the physical roll in BOTH directions:
+ * - Asking for the 80mm template on a 58mm roll is the bug field clients
+ *   reported: Chromium slices the content into horizontal strips, so the narrow
+ *   template is substituted instead.
+ * - The reverse mismatch — the 58mm layout on an 80mm roll — used to print a
+ *   narrow strip in the middle of the paper (the owner picked "Thermal (58mm)"
+ *   because the name sounds like "my thermal printer"). On an 80mm roll the
+ *   full-width 80mm layout is used instead.
+ * The caller is told whenever it was adjusted so it can surface a warning.
  */
 export function fitTemplateToPaper(
   template: ReceiptTemplate,
@@ -85,12 +90,14 @@ export function fitTemplateToPaper(
   if (paper === 'a4') {
     return template === 'a4' ? { template, adjusted: false } : { template: 'a4', adjusted: true };
   }
-  // Roll media: the 58mm layout fits an 80mm roll too (just narrower), but the
-  // 80mm layout does NOT fit a 58mm roll.
+  // Roll media: the layout follows the roll width, never narrower than the roll
+  // (a 58mm layout on an 80mm roll wastes half the paper) and never wider than
+  // it (an 80mm layout on a 58mm roll gets sliced).
   if (paper === 'thermal58' && template === 'standard') {
     return { template: 'thermal', adjusted: true };
   }
-  if (paper === 'thermal80' && template === 'a4') {
+  if (paper === 'thermal80' && template !== 'standard') {
+    // 'thermal' (the 58mm layout) and 'a4' both print as the full-width 80mm layout.
     return { template: 'standard', adjusted: true };
   }
   return { template, adjusted: false };

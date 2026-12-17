@@ -1123,11 +1123,20 @@ export default function Settings() {
                 ))}
               </select>
             </label>
-            {receiptTemplates.filter((tpl) => tpl.id === selectedTemplate).map((tpl) => (
-              <div key={tpl.id} className="muted small" style={{ marginTop: 4 }}>
-                {t('printing.template.width', { width: tpl.contentMm })}
-              </div>
-            ))}
+            {receiptTemplates.filter((tpl) => tpl.id === selectedTemplate).map((tpl) => {
+              // The printed layout follows the roll in the printer: the 58mm
+              // layout on an 80mm roll is widened to the full-width 80mm layout,
+              // so show the width that will actually print.
+              const widened = tpl.id === 'thermal' && printSettings?.receiptPaper === 'thermal80';
+              const widthMm = widened
+                ? printSettings?.papers?.thermal80?.contentMm ?? tpl.contentMm
+                : tpl.contentMm;
+              return (
+                <div key={tpl.id} className="muted small" style={{ marginTop: 4 }}>
+                  {t('printing.template.width', { width: widthMm })}
+                </div>
+              );
+            })}
             <div className="modal-actions">
               <button
                 className="btn btn-primary"

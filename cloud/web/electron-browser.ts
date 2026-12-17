@@ -400,15 +400,15 @@ function printHtmlInBrowser(html: string, meta: WebPrintDocument = {}): Promise<
  */
 function browserPaperHint(doc: WebPrintDocument): string {
   if (doc.paper === 'thermal80') {
-    return 'In the print dialog choose your thermal printer and 80mm paper (Margins: None, Scale: 100%).';
+    return 'In the print dialog choose your thermal printer and 80mm paper (Margins: None, Scale: 100%, Headers and footers: off).';
   }
   if (doc.paper === 'thermal58') {
-    return 'In the print dialog choose your thermal printer and 58mm paper (Margins: None, Scale: 100%).';
+    return 'In the print dialog choose your thermal printer and 58mm paper (Margins: None, Scale: 100%, Headers and footers: off).';
   }
   if (doc.paper === 'a4') {
-    return 'In the print dialog choose A4 paper (Margins: None, Scale: 100%).';
+    return 'In the print dialog choose A4 paper (Margins: None, Scale: 100%, Headers and footers: off).';
   }
-  return 'In the print dialog choose the matching paper size (Margins: None, Scale: 100%).';
+  return 'In the print dialog choose the matching paper size (Margins: None, Scale: 100%, Headers and footers: off).';
 }
 
 /**

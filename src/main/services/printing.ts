@@ -136,9 +136,11 @@ export function buildReceiptJob(
   const warnings: string[] = receiptPaperWarnings(paper);
   if (adjusted) {
     warnings.push(
-      `Note: the "${requested}" layout does not fit ${PAPER_SPECS[paper].label}, so the ${PAPER_SPECS[
-        paperForTemplate(fitted)
-      ].label} layout was used. Change the paper in Settings -> Printer if the roll width is wrong.`
+      paper === 'thermal80' && requested === 'thermal'
+        ? 'Note: the 58mm receipt layout prints as a narrow strip on an 80mm roll, so the full-width 80mm layout was used. Choose "Standard (80mm)" in Settings -> Receipt Template to stop seeing this note.'
+        : `Note: the "${requested}" layout does not fit ${PAPER_SPECS[paper].label}, so the ${PAPER_SPECS[
+            paperForTemplate(fitted)
+          ].label} layout was used. Change the paper in Settings -> Printer if the roll width is wrong.`
     );
   }
   return {
