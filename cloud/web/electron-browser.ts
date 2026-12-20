@@ -13,7 +13,15 @@ import JsBarcode from 'jsbarcode';
 import { browserSafeShortcutRows } from '../../src/shared/shortcuts';
 import { clientGuideSiteUrl, type ClientGuideLanguage } from '../../src/shared/clientGuide';
 import { paperWidthMm } from '../../src/shared/printPageSize';
-import { stampPageSize } from '../../src/shared/printPageStamp';
+import {
+  applyWebPrintPageSize,
+  stampPageSize,
+  waitForPrintAssets,
+} from '../../src/shared/printPageStamp';
+import {
+  prepareWebPrintHtml,
+  type WebPrintSettings,
+} from '../../src/shared/webPrintDocument';
 import {
   RPC_REQUEST_ID_HEADER,
   RpcTransportError,
@@ -243,6 +251,7 @@ const PRINT_DOC_CHANNELS = new Set<string>([
   'printing:printCalibrationLabel',
   'printing:printDrawerSummary',
   'printing:printTestSheet',
+  'printing:printWebTest',
 ]);
 
 /**
@@ -268,6 +277,12 @@ interface WebPrintDocument {
   pageHeightMm?: number;
   /** Trailing feed / cut margin for a receipt roll (mm). */
   bottomFeedMm?: number;
+  /**
+   * Web receipt printing settings. Present on RECEIPT documents only; when
+   * present the browser builds the dedicated print document (valid two-length
+   * @page, measured height, top-anchored wrapper, neutral title).
+   */
+  webPrint?: WebPrintSettings;
   /** Non-fatal notes from the server (e.g. receipt paper is set to A4). */
   warnings?: string[];
   message?: string;
@@ -367,7 +382,14 @@ function printHtmlInBrowser(html: string, meta: WebPrintDocument = {}): Promise<
 
       const doPrint = (): void => {
         try {
-          if (!FIXED_PAGE_RE.test(html)) stampWebPageSize(doc, html, meta);
+          if (meta.webPrint) {
+            // Dedicated receipt print document: fonts + images have settled,
+            // so the measured body height is final. Writes the valid two-length
+            // `@page { size: Wmm Hmm; margin: 0 }` + top-anchored wrapper CSS.
+            applyWebPrintPageSize(doc, meta.webPrint);
+          } else if (!FIXED_PAGE_RE.test(html)) {
+            stampWebPageSize(doc, html, meta);
+          }
           win.focus();
           win.print();
         } catch {
@@ -383,11 +405,20 @@ function printHtmlInBrowser(html: string, meta: WebPrintDocument = {}): Promise<
       } catch {
         /* ignore */
       }
-      // Let any injected barcode images decode before the page is measured.
-      setTimeout(doPrint, 80);
+      if (meta.webPrint) {
+        // Wait for `document.fonts.ready` + `img.decode()` before measuring.
+        void waitForPrintAssets(doc).then(doPrint, doPrint);
+      } else {
+        // Legacy path (labels / invoices / calibration sheets): let any
+        // injected barcode images decode before the page is measured.
+        setTimeout(doPrint, 80);
+      }
     };
 
-    frame.srcdoc = html;
+    // Receipt documents are printed from a DEDICATED standalone document (the
+    // receipt markup + its own injected print CSS + neutral title) — never the
+    // app DOM and never the raw builder HTML with its invalid `@page auto`.
+    frame.srcdoc = meta.webPrint ? prepareWebPrintHtml(html, meta.webPrint) : html;
   });
 }
 
@@ -399,6 +430,15 @@ function printHtmlInBrowser(html: string, meta: WebPrintDocument = {}): Promise<
  * owner what to choose, and make sure the DOCUMENT is laid out for that paper.
  */
 function browserPaperHint(doc: WebPrintDocument): string {
+  const wp = doc.webPrint;
+  if (wp) {
+    if (wp.sheetMode) {
+      const label =
+        wp.sheetPaper === 'a5' ? 'A5' : wp.sheetPaper === 'label' ? '100×150mm label sheet' : 'A4';
+      return `In the print dialog choose your printer and ${label} paper (Margins: None, Scale: 100%, Headers and footers: off).`;
+    }
+    return `In the print dialog choose your receipt printer and ${wp.widthMm}mm paper (Margins: None, Scale: 100%, Headers and footers: off).`;
+  }
   if (doc.paper === 'thermal80') {
     return 'In the print dialog choose your thermal printer and 80mm paper (Margins: None, Scale: 100%, Headers and footers: off).';
   }
@@ -422,7 +462,12 @@ function browserPaperHint(doc: WebPrintDocument): string {
  */
 function showWebPreview(doc: WebPrintDocument): Promise<void> {
   return new Promise((resolve) => {
-    const previewWidthMm = doc.paperWidthMm ?? paperWidthMm(doc.paper ?? '') ?? 80;
+    const webPrint = doc.webPrint;
+    const previewWidthMm = webPrint
+      ? webPrint.sheetMode
+        ? webPrint.sheetWidthMm
+        : webPrint.widthMm
+      : doc.paperWidthMm ?? paperWidthMm(doc.paper ?? '') ?? 80;
     const overlay = document.createElement('div');
     overlay.setAttribute('data-rokar-preview', '1');
     overlay.style.cssText = [
@@ -506,11 +551,14 @@ function showWebPreview(doc: WebPrintDocument): Promise<void> {
         finish();
       }
     };
-    // The preview iframe shows the document as it prints; the page rule is
-    // stamped on it too, so the on-screen width matches the paper width.
-    frame.srcdoc = doc.html || '';
+    // The preview iframe shows the document as it prints. Receipt documents
+    // are prepared through the SAME dedicated print-document builder that
+    // printHtmlInBrowser uses, so the preview width matches the configured web
+    // print width; other documents keep the stamped rule.
+    frame.srcdoc = webPrint ? prepareWebPrintHtml(doc.html || '', webPrint) : doc.html || '';
     try {
       frame.addEventListener('load', () => {
+        if (webPrint) return;
         const inner = frame.contentDocument;
         if (!inner) return;
         try {

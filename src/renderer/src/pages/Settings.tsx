@@ -14,6 +14,11 @@ import type {
   WhatsAppStatus,
 } from '../../../shared/types';
 import { todayIso } from '../../../shared/calendarGrid';
+import {
+  resolveWebPrintSettings,
+  WEB_PRINT_SETTING_KEYS,
+  type WebPrintSettings,
+} from '../../../shared/webPrintDocument';
 import { useTheme } from '../context/ThemeContext';
 import { formatTimestamp, formatDateTimeAdmin } from '../utils/dateUtils';
 import { Modal } from '../components/Modal';
@@ -257,6 +262,26 @@ export default function Settings() {
     },
     shortcuts: [{ action: 'save', label: 'Save shop information' }],
   });
+
+  // ── Receipt printing on web (web build only; the desktop prints silently) ──
+  const isWeb = window.api.app.platform === 'web';
+  const webPrint: WebPrintSettings = printSettings?.webPrint ?? resolveWebPrintSettings({});
+  const saveWebPrint = async (
+    key: string,
+    value: string,
+    patch: Partial<WebPrintSettings>
+  ): Promise<void> => {
+    setPrintSettings((s) =>
+      s ? { ...s, webPrint: { ...(s.webPrint ?? resolveWebPrintSettings({})), ...patch } } : s
+    );
+    try {
+      const ok = await window.api.admin.settings.set(key, value);
+      if (ok !== true) setNotice(t('printing.webPrint.noticeFailed'));
+      else setNotice(t('printing.webPrint.noticeSaved'));
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   return (
     <div className="page">
@@ -1105,6 +1130,115 @@ export default function Settings() {
             </p>
           </div>
         </div>
+
+        {isWeb && (
+          <div className="panel" data-testid="settings-web-print">
+            <div className="panel-title">{t('printing.webPrint.panelTitle')}</div>
+            <div className="settings-form">
+              <p className="muted small">{t('printing.webPrint.hint')}</p>
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <label className="field" style={{ flex: '0 1 200px' }}>
+                  <span>{t('printing.webPrint.width')}</span>
+                  <select
+                    value={webPrint.widthMm}
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      const widthMm = n === 58 ? 58 : n === 72 ? 72 : 80;
+                      const spec = resolveWebPrintSettings({ width: String(widthMm) });
+                      void saveWebPrint(WEB_PRINT_SETTING_KEYS.width, String(widthMm), {
+                        widthMm: spec.widthMm,
+                        contentMm: spec.contentMm,
+                        padMm: spec.padMm,
+                        sideMarginMm: spec.sideMarginMm,
+                      });
+                    }}
+                  >
+                    <option value={58}>{t('printing.webPrint.width58')}</option>
+                    <option value={72}>{t('printing.webPrint.width72')}</option>
+                    <option value={80}>{t('printing.webPrint.width80')}</option>
+                  </select>
+                </label>
+                <label className="field" style={{ flex: '0 1 200px' }}>
+                  <span>{t('printing.webPrint.bottomFeed')}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={30}
+                    step={1}
+                    value={webPrint.bottomFeedMm}
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      const feed = Number.isFinite(n) ? Math.max(0, Math.min(30, n)) : 6;
+                      void saveWebPrint(WEB_PRINT_SETTING_KEYS.bottomFeed, String(feed), {
+                        bottomFeedMm: feed,
+                      });
+                    }}
+                  />
+                </label>
+              </div>
+              <label className="field" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <input
+                  type="checkbox"
+                  checked={webPrint.sheetMode}
+                  onChange={(e) => {
+                    const mode = e.target.checked ? 'sheet' : 'roll';
+                    void saveWebPrint(WEB_PRINT_SETTING_KEYS.paperMode, mode, {
+                      sheetMode: e.target.checked,
+                    });
+                  }}
+                  style={{ width: 'auto' }}
+                />
+                <span>{t('printing.webPrint.fixedSheet')}</span>
+              </label>
+              {webPrint.sheetMode && (
+                <label className="field" style={{ flex: '0 1 240px' }}>
+                  <span>{t('printing.webPrint.sheetPaper')}</span>
+                  <select
+                    value={webPrint.sheetPaper}
+                    onChange={(e) => {
+                      const sheet =
+                        e.target.value === 'a5' || e.target.value === 'label' ? e.target.value : 'a4';
+                      const spec = resolveWebPrintSettings({ sheetPaper: sheet });
+                      void saveWebPrint(WEB_PRINT_SETTING_KEYS.sheetPaper, sheet, {
+                        sheetPaper: spec.sheetPaper,
+                        sheetWidthMm: spec.sheetWidthMm,
+                        sheetHeightMm: spec.sheetHeightMm,
+                      });
+                    }}
+                  >
+                    <option value="a4">{t('printing.webPrint.sheetA4')}</option>
+                    <option value="a5">{t('printing.webPrint.sheetA5')}</option>
+                    <option value="label">{t('printing.webPrint.sheetLabel')}</option>
+                  </select>
+                </label>
+              )}
+              <div>
+                <button
+                  className="btn"
+                  data-testid="web-print-test"
+                  disabled={printBusy}
+                  onClick={async () => {
+                    setPrintBusy(true);
+                    setNotice(null);
+                    try {
+                      const r = await window.api.printing.printWebTest();
+                      setNotice(r.message);
+                    } catch (e) {
+                      setNotice(e instanceof Error ? e.message : String(e));
+                    } finally {
+                      setPrintBusy(false);
+                    }
+                  }}
+                >
+                  {printBusy ? t('printing.test.sending') : t('printing.webPrint.testPrint')}
+                </button>
+                <p className="muted small" style={{ marginTop: '6px' }}>
+                  {t('printing.webPrint.testHint')}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="panel">
           <div className="panel-title">{t('printing.template.panelTitle')}</div>

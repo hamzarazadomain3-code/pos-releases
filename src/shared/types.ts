@@ -3,6 +3,7 @@ import type { ClientGuideLanguage, ClientGuideOpenResult } from './clientGuide';
 import type { PayrollStructureItem } from './payrollMath';
 import type { ReorderReason } from './reorderMath';
 import type { SidebarBadge } from './sidebarBadges';
+import type { WebPrintSettings } from './webPrintDocument';
 import type {
   BillAmendItemLine,
   BillAmendPaymentRow,
@@ -2254,6 +2255,8 @@ export interface PrinterSettingsSnapshot {
   barcodeDpi: number;
   papers: Record<string, PaperSpecInfo>;
   labelSizes: Record<string, LabelSpecInfo>;
+  /** Web-only receipt printing settings (Settings → Printing → Receipt printing on web). */
+  webPrint?: WebPrintSettings;
 }
 
 export interface PrintResult {
@@ -2583,6 +2586,8 @@ export interface PosBridge {
     setPaper: (slot: string, paper: string) => Promise<{ ok: boolean; message: string }>;
     setLabelLayout: (layout: string) => Promise<{ ok: boolean; message: string }>;
     printTestSheet: (paper?: string) => Promise<PrintResult>;
+    /** Web only: prints a sample receipt with a 10 cm ruler line through the web print document. */
+    printWebTest: () => Promise<PrintResult>;
   };
   licensing: {
     activate: (key: string) => Promise<string>;

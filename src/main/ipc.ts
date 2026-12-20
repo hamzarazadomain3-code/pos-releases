@@ -97,6 +97,7 @@ import {
   printReport,
   previewReport,
   openCashDrawer,
+  getWebPrintSettings,
   AUTO_PRINTER,
   type ReceiptTemplate,
   type LabelSize,
@@ -256,6 +257,7 @@ import { saveCsv, saveXlsx, exportProductsXlsx, exportSalesXlsx, exportCustomers
 import { getUdhaarLedger, getUdhaarAging, writeOffUdhaar, lookupUdhaarItem, searchUdhaarItems, createUdhaarEntry, getUdhaarEntry, listUdhaarCatalog, upsertUdhaarCatalog, deleteUdhaarCatalog } from './services/udhaar';
 import { printStatement, previewStatement, exportStatementPdf, statementText, printEntrySlip, entrySlipText, reminderText } from './services/udhaarPrinting';
 import { getCustomer, saveCustomer, findCustomerDuplicates, setCustomerStatus, deleteCustomer, mergeCustomers } from './services/customers';
+import { resolveWebPrintSettings } from '../shared/webPrintDocument';
 import type { UdhaarEntryInput, CustomerInput, PrintPreviewLabels } from '../shared/types';
 import {
   cancelPurchaseOrder,
@@ -900,6 +902,7 @@ export function registerIpcHandlers(): void {
       barcodeDpi: 203,
       papers: PAPER_SPECS,
       labelSizes: LABEL_SPECS,
+      webPrint: resolveWebPrintSettings({}),
     };
     try {
       return {
@@ -915,6 +918,7 @@ export function registerIpcHandlers(): void {
         barcodeDpi: getBarcodeDpi(),
         papers: PAPER_SPECS,
         labelSizes: LABEL_SPECS,
+        webPrint: getWebPrintSettings(),
       };
     } catch {
       return fallback;

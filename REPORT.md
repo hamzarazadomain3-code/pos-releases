@@ -1,3 +1,178 @@
+# STRICT BUILD RUN — Web receipt printing (branch `fix/web-print`)
+
+**Date:** 2026-12-20 · **Base:** `main` @ `a05a5a9` (v2.37.1) · **Branch:** `fix/web-print` · **No version bump, no release, no push/deploy.**
+
+---
+
+## ITEM 1 — Web print path ka pura map (read-only findings)
+
+### 1.1 HTML kaise banta hai (web par)
+
+1. **Renderer** (web build bhi wahi desktop renderer hai — `cloud/web/vite.config.mjs:33` `electron` alias ko `cloud/web/electron-browser.ts` par le jata hai) print ke liye wahi `window.api.printing.*` calls karta hai jo desktop karta hai (preload `src/preload/preload.ts:226-253`). E.g. `printing:printSale` → `ipcRenderer.invoke`.
+2. **Web shim** `cloud/web/electron-browser.ts:576-577` `webInvoke` mein `PRINT_DOC_CHANNELS` (`cloud/web/electron-browser.ts:233-246`) dekhta hai aur `webPrint(channel, args)` (`cloud/web/electron-browser.ts:528-554`) chalata hai. Yeh `rpc('cloud:print', [channel, args])` (`cloud/web/electron-browser.ts:531`) se worker se document mangwata hai.
+3. **Worker** `cloud/src/dispatch.ts:42-43` `cloud:print` → `buildPrintDocument(channel, args)` (`cloud/src/print-bridge.ts:99-187`). Receipt channels (`printing:printSale` / `printing:previewReceipt`) par `buildReceiptJob(...)` (`src/main/services/printing.ts:127-155`) call hota hai aur `{ ok, html, title:'Receipt', paper, paperWidthMm?, pageHeightMm?, bottomFeedMm: getReceiptBottomFeedMm(), warnings }` return hota hai (`cloud/src/print-bridge.ts:72-91, 106-110`).
+4. **HTML kahan se aata hai:**
+   - Standard thermal template: `buildReceiptJob` → `fitTemplateToPaper` → `buildReceiptHtml(saleId, fitted, ...)` (`src/main/services/printing.ts:149`) → `buildRoll` (`src/main/services/receiptTemplates.ts:450` par `@page { size: ${spec.widthMm}mm auto; margin: 0; }`).
+   - Receipt Designer templates (jab `receipt_design_enabled`): `buildReceiptJobAsync` → `renderAppliedReceipt` → `renderDocument` (`src/shared/renderDocument.ts:983-1105`; CSS `buildCss` `src/shared/renderDocument.ts:849-940`; roll `@page { size: ${paperWidthMm}mm auto; margin: 0 }` `src/shared/renderDocument.ts:856`; body rule `width: ${contentMm}mm; margin: 0 auto; padding: 1mm ${margin}mm 1.5mm;` `src/shared/renderDocument.ts:857-859`; `html, body { background:#fff }` `src/shared/renderDocument.ts:865`; final doc `<title>${docType}</title>` `src/shared/renderDocument.ts:1102-1104`).
+   - Designer ka apna CSS: `src/main/services/receiptDesigner.ts:625-626` (`@page ... auto` for roll).
+   - **Note:** `size: 80mm auto` ek **invalid** `@page` declaration hai (Chrome do lengths expect karta hai) — Chrome ise drop kar deta hai, is liye document ka apna page box browser ke default/printer paper par chala jata hai.
+5. **Browser print shim:** `webPrint` (preview nahi) → `printHtmlInBrowser(doc.html, doc)` (`cloud/web/electron-browser.ts:339-392`):
+   - ek hidden `iframe` (`width:10px; height:600px`, off-screen `left:-10000px`) `srcdoc = html` ke saath banata hai (`:341-346, :390`);
+   - `onload` par `augmentLabelBarcodes(doc)` (`:382`) aur **sirf 80ms** `setTimeout(doPrint, 80)` (`:387`) — koi `document.fonts.ready` / `img.decode()` wait nahi;
+   - `doPrint` mein agar source HTML mein fixed two-length `@page` nahi (`FIXED_PAGE_RE` `:277`) to `stampWebPageSize(doc, html, meta)` (`:288-295`) → `stampPageSize` (`src/shared/printPageStamp.ts:63-81`) → `measureBodyContentPx` (`src/shared/printPageStamp.ts:38-54`: body ka border box + vertical margins; `scrollHeight` jaan-boojh kar use nahi hota) → `computeRollPageSize` (`src/shared/printPageSize.ts:89-119`) → `appendPageRule` (`src/shared/printPageStamp.ts:84-88`: `<style>@page { size: Wmm Hmm; margin: 0; }</style>` head ke end par append);
+   - phir `win.focus(); win.print()` (`cloud/web/electron-browser.ts:371-372`) — **browser ka apna print dialog** khulta hai.
+6. **Preview path:** `PREVIEW_CHANNELS` (`cloud/web/electron-browser.ts:255-259`) → `showWebPreview` (`:423-526`) in-app overlay dikhata hai; iframe `doc.html` ke saath, load par wahi `stampWebPageSize` (`:517`). Print button `printHtmlInBrowser` hi call karta hai (`:501-508`).
+7. **Paper width / size kahan se aati hai (web):**
+   - `buildReceiptJob` → `resolveReceiptPaper()` (`src/main/services/printing.ts:105-111`): `receipt_paper` admin setting (thermal58/thermal80/a4) → warna legacy `receipt_width` (`58mm` → thermal58) → warna thermal80.
+   - `print-bridge.ts:53-58` `PAPER_WIDTH_MM` sirf test sheet ke liye.
+   - Browser mein page ka **width** `computeRollPageSize` (`src/shared/printPageSize.ts:89-119`) paper key se leta hai (`paperWidthMm('thermal80') === 80`, thermal58 → 58), **height** measured body + `bottomFeedMm` (`getReceiptBottomFeedMm`, default 4mm, clamp 0–30; `src/main/services/printService.ts:406-412`), floor `width + 2mm` (portrait), max 2000mm.
+   - **Lekin** Chrome print dialog ka **selected paper** app control nahi karta — woh printer driver / user ke dialog selection se aata hai (screenshots mein 98×148mm / 8×10in / North America preset). Isi liye `@page` ka chhota page box bade paper par center ho jata hai.
+   - `browserPaperHint` (`cloud/web/electron-browser.ts:401-412`) sirf text hint deta hai ("choose 80mm paper, Margins: None, Scale 100%, Headers and footers: off") — koi technical enforcement nahi.
+8. **App DOM kabhi print nahi hota:** print alag hidden `iframe` ke `srcdoc` se hota hai (`cloud/web/electron-browser.ts:339-391`), app page ka DOM is process mein shamil nahi. `src/renderer/src/styles.css:6568` ka `@media print` sirf app shell ke liye hai (agar user kabhi Ctrl+P se app page print kare to sidebar/buttons `display:none`).
+9. **Desktop path ka farq:** Electron `printService.ts` hidden `BrowserWindow` ko explicit `pageSize` (microns) deta hai aur `margins: { marginType: 'none' }` (`src/main/services/printService.ts:898-899`) + `resolveGeometry` (`:823-845`) wahi `computeRollPageSize` rule use karta hai; PDF export `preferCSSPageSize: true` (`src/main/services/printService.ts:1135-1144`). Yani desktop par page box = printer paper (driver ko explicit), aur browser dialog ka paper selection bypass ho jata hai. Web par `window.print()` browser dialog ke paper par chalta hai — `@page` sirf page box batata hai, printer/paper select nahi kar sakta.
+
+### 1.2 Causes (a)–(f) — file:line ke saath
+
+| # | Claim | Verdict | Evidence (file:line) |
+|---|-------|---------|----------------------|
+| (a) | App DOM print ho raha hai / `visibility:hidden` se chhup raha hai | **NAHI** | Print alag hidden `iframe` ke `srcdoc` se hota hai — `cloud/web/electron-browser.ts:339-391` (`frame.srcdoc = html` `:390`); app page ka DOM include nahi. `styles.css:6568-6576` mein app shell ke liye `@media print { ... display:none !important }` hai magar woh print document par lagta hi nahi. |
+| (b) | Document ka `@page` rule paper ke sath match nahi karta | **HAAN (partially)** | Document `@page { size: 80mm auto; margin: 0 }` invalid hai — `src/shared/renderDocument.ts:856`, `src/main/services/receiptDesigner.ts:626`, `src/main/services/receiptTemplates.ts:450`. Chrome ise drop karta hai. Browser shim valid stamp (`src/shared/printPageStamp.ts:63-81, 84-88`) add karta hai magar sirf agar `FIXED_PAGE_RE` match na ho (`cloud/web/electron-browser.ts:277, 370`), aur stamp ki height chhoti receipt height hoti hai jabke Chrome dialog ka selected paper (98×148mm, 8×10in, roll preset) lamba hota hai → Chrome chhote page box ko lambe paper par **center** karta hai → upar/below blank + paper edges par header/footer. Paper badalne se blank badalta hai. |
+| (c) | `@page` margin 0 hai magar Chrome header/footer on rehte hain | **HAAN (partially)** | Margin 0 CSS mein hai (`src/shared/printPageStamp.ts:86`; `src/shared/renderDocument.ts:856`) magar Chrome ka "Headers and footers" checkbox CSS se band nahi hota — woh dialog setting hai. Header mein `receipt`/`Receipt INV-…` is liye aata hai kyunki print doc ka `<title>` receipt hai (`src/shared/renderDocument.ts:1103` `<title>${docType}</title>`; `cloud/web/electron-browser.ts:390` wahi html `srcdoc` karta hai). |
+| (d) | Receipt container par `min-height:100vh` / flex-end / `margin-top:auto` | **NAHI (container), lekin timing bug HAAN** | Container CSS mein `min-height`/`100vh`/`align-items:flex-end`/`margin-top:auto` nahi — `src/shared/renderDocument.ts:857-859` body `width/contentMm; margin:0 auto; padding:1mm 4mm 1.5mm`, aur `src/shared/renderDocument.ts:900` sirf `.items-summary { justify-content: flex-end; }` (inline text alignment, wrapper alignment nahi). **Lekin** hidden iframe `height:600px` hai (`cloud/web/electron-browser.ts:345`) aur measurement se pehle sirf **80ms** wait hai (`:387`) — fonts/logo load hone se pehle height naapi ja sakti hai; `measureBodyContentPx` body measure karta hai magar `img.decode`/`document.fonts.ready` wait nahi (`src/shared/printPageStamp.ts:38-54`, `cloud/web/electron-browser.ts:363-388`). |
+| (e) | Ek hi print job do documents / duplicate print karta hai | **NAHI** | Har print apna naya hidden `iframe` banata hai (`cloud/web/electron-browser.ts:341-346`), `finish()` usay remove karta hai (`:349-359`), aur `webPrint` sirf ek `cloud:print` RPC karta hai (`:531`). Koi shared container nahi. |
+| (f) | Roll par fixed height | **NAHI (roll), HAAN (A4/A5 sheet)** | Roll height measured hai (`computeRollPageSize` `src/shared/printPageSize.ts:89-119`, `measureBodyContentPx` `src/shared/printPageStamp.ts:38-54`). Sirf A4/A5 sheet fixed height rakhte hain (`printService.ts:93-94` `fixedHeightMm: 297/210`; `src/shared/renderDocument.ts:854-856` sheet `@page`). |
+
+**Extra:** print document ka `<title>` neutral nahi (`receipt`/`Receipt INV-…`) → Chrome header mein "receipt" chhapta hai (`src/shared/renderDocument.ts:1103`); `webPrint` print ke baad `browserPaperHint` warnings mein jodta hai (`cloud/web/electron-browser.ts:549-553`) magar print document khud browser dialog ko paper/printer force nahi kar sakta.
+
+---
+
+## ITEM 2 — Dedicated web receipt print document (kya badla)
+
+### 2.1 Naya shared pure module — `src/shared/webPrintDocument.ts`
+
+- `WEB_PRINT_WIDTHS` (`:43`): **58** → content 48mm / pad 4mm / side 5mm; **72** → 64/4/4; **80** → 72/4/4. `WEB_PRINT_SHEETS` (`:50`): A4 210×297, A5 148×210, label sheet 100×150.
+- Defaults / limits (`:57-66`): width **80mm** (agar shop ka receipt paper `thermal58` hai to **58mm**), bottom feed **6mm** (clamp 0–30), min height **40mm**, max **2000mm**, page margin **0**, top pad **1mm**, bottom pad **1.5mm**.
+- `WEB_PRINT_SETTING_KEYS` (`:69`): `web_print_width_mm`, `web_print_bottom_feed_mm`, `web_print_paper_mode` (`roll` | `sheet`), `web_print_sheet_paper` (`a4` | `a5` | `label`).
+- **Pure helpers (ITEM 2 requirement):**
+  - `mmFromPx(px)` (`:163`) — 96 dpi (`px * 25.4 / 96`), non-finite / ≤0 → `0`.
+  - `computeReceiptHeightMm(px, feedMm, min = 40, max = 2000)` (`:175`) — `ceil(mm + feed)`; NaN/negative feed → default 6, feed clamp 0–30; NaN min/max → defaults; clamp `[min, max]`.
+  - `buildPrintPageStyle({ widthMm, heightMm, margin })` (`:210`) — hamesha valid two-length rule: `@page { size: Wmm Hmm; margin: Mmm; }` (2-decimal rounding; fallbacks 80 / 40 / 0).
+  - `resolveWebPrintSettings(raw)` (`:134`) — garbage-safe, width/feed/sheet normalise karta hai.
+  - `buildWebPrintCss(settings)` (`:228`) — `html, body { margin: 0; padding: 0; background: #fff; height: auto; min-height: 0 }` (`:232`); wrapper `body { width: <content>mm !important; margin: 0 auto !important; padding: 1mm <pad>mm 1.5mm !important; display: block !important; }` (`:234-249`) — koi `min-height`, flex alignment, `margin-top: auto`, forced page-break-before/after nahi (`page-break-before/after: auto`); break-inside avoid sirf rows/items/blocks par (`table.items tr, .item, .row, .blk` `:250`).
+  - `prepareWebPrintHtml(html, settings)` (`:275`) — receipt markup + ek `<style data-rokar-web-print="1">` (valid `@page` + reset CSS) `</head>` se pehle + **neutral `<title></title>`** (har purana `<title>` replace hota hai, na ho to insert).
+  - `updatedWebPrintStyle(settings, heightMm)` (`:294`), `pageWidthMm` (`:265`), `initialPageHeightMm` (`:258`).
+  - `buildWebTestReceiptHtml(settings, shopName?)` (`:320`) — sample receipt + **100mm vertical ruler** (ticks har 10mm, labels `0…10`, `"10 cm"`), printable width bar, escaped shop name.
+
+### 2.2 `src/shared/printPageStamp.ts` (measurement + stamp)
+
+- `waitForPrintAssets(doc)` (`:103`) — `document.fonts.ready` + har `img.decode()` (fallback load/error + 3s), overall race 4s, phir 60ms settle.
+- `applyWebPrintPageSize(doc, settings)` (`:153`) — `measureBodyContentPx(doc)` (`:46`, body box — `documentElement.scrollHeight` jaan-boojh kar nahi) se height px → **sheet mode:** sheet height (measured nahi) / **roll:** `computeReceiptHeightMm(px, bottomFeedMm)` → `style[data-rokar-web-print]` mein `buildPrintPageStyle` + `buildWebPrintCss` likhta hai, `{ widthMm, heightMm }` return.
+
+### 2.3 Web shim — `cloud/web/electron-browser.ts` (+ print bridge / settings plumbing)
+
+- `printHtmlInBrowser` (`:354`): jab `meta.webPrint` present ho (standard receipt, designer receipt, drawer summary, test print) → `frame.srcdoc = prepareWebPrintHtml(html, meta.webPrint)` (`:421`) — dedicated hidden off-screen iframe (10×600), **app DOM kabhi print nahi hota**; `onload` → `augmentLabelBarcodes` → `waitForPrintAssets(doc)` (`:410`) → `doPrint` → `applyWebPrintPageSize(doc, meta.webPrint)` (`:389`) → `win.focus(); win.print()` (`:393-394`).
+- Legacy path (labels / invoices / calibration sheets) waisa hi: 80ms wait (`:414`) + purana `stampWebPageSize`. **Electron desktop path (`src/main/services/printService.ts`) bilkul untouched.**
+- `PRINT_DOC_CHANNELS` (`:241`) mein `'printing:printWebTest'` (`:254`); `browserPaperHint` (`:432`) webPrint width / sheet paper batata hai; `showWebPreview` (`:463`) prepared doc (`:558`) + webPrint width use karta hai.
+- `cloud/src/print-bridge.ts`: `WebPrintDocument.webPrint?` (`:53`); `job()` extra (`:85-98`); receipt / preview / drawer jobs par `webPrint: getWebPrintSettings()` (`:121`, `:169`); naya case `printing:printWebTest` (`:172-188`) → `buildWebTestReceiptHtml(webPrint, shopName)`.
+- `src/main/services/printing.ts` `getWebPrintSettings()` (`:127`) — admin settings read + `resolveWebPrintSettings`, fallback `resolveReceiptPaper()`.
+- `src/main/ipc.ts` (`:905` fallback, `:921` snapshot `webPrint`), `src/shared/types.ts` (`:2259` `PrinterSettingsSnapshot.webPrint`, `:2590` `printWebTest`), `src/preload/preload.ts` (`:256` `printing.printWebTest`), `cloud/src/types/desktop-print.d.ts` (`WebPrintSettings`).
+- **Ek hi function dono ke liye:** standard thermal receipt aur designer templates dono web par `prepareWebPrintHtml` + `applyWebPrintPageSize` se guzarte hain — koi alag designer path nahi.
+
+### 2.4 Measured results (real headless Chrome → `page.pdf({ preferCSSPageSize: true })` → pdf.js)
+
+| Scenario | Paper | Measured body | Expected page H | PDF W × H | Pages | First text top | Header/footer artifacts |
+|---|---|---|---|---|---|---|---|
+| 80mm roll — 1 item | 80mm | 113.39mm | 120mm (113.39 + 6 feed → ceil) | 80.09 × 119.97mm | 1 | 0.79mm ("Cafe Roast") | none |
+| 80mm roll — 3 items | 80mm | 132.58mm | 139mm | 80.09 × 139.02mm | 1 | 0.79mm | none |
+| 80mm roll — 40 items | 80mm | 487.60mm | 494mm | 80.09 × 493.86mm | 1 | 0.79mm | none |
+| 80mm roll — wrapping long name | 80mm | 145.98mm | 152mm | 80.09 × 152.06mm | 1 | 0.79mm | none |
+| 80mm roll — Urdu item names | 80mm | 132.58mm | 139mm | 80.09 × 139.02mm | 1 | 0.79mm | none |
+| 80mm roll — logo image (120×48 PNG) | 80mm | 145.48mm | 152mm | 80.09 × 152.06mm | 1 | 13.76mm (logo 11.9mm + top pad 1mm; logo khud **1.00mm** par) | none |
+| 80mm roll — 500 items (clamp exceed) | 80mm | 4901.43mm → **clamp 2000mm** | 2000mm | 80.09 × 1999.91mm | **4** | 0.79mm | none |
+| 58mm roll — 3 items | 58mm | 142.22mm | 149mm | 57.83 × 148.84mm | 1 | 0.79mm | none |
+| 72mm roll — 3 items | 72mm | 132.58mm | 139mm | 71.97 × 139.02mm | 1 | 0.79mm | none |
+| Fixed sheet A5 — 3 items | 148mm | 132.58mm | 210mm (A5) | 148.17 × 209.89mm | 1 | 0.79mm (top-anchored) | none |
+| Test print — 10 cm ruler | 80mm | 133.76mm | 140mm | 80.09 × 140.04mm | 1 | 1.06mm | none |
+
+- Har scenario mein injected rule valid two-length hai (e.g. `@page { size: 80mm 139mm; margin: 0mm; }`), `document.title === ""`, aur roll page par aakhri line page bottom se feed + 6mm ke andar khatam hoti hai.
+- Proof: `E:\temp\proof\webprint_*.pdf` + `webprint_*.png` (11 scenarios), `webprint_chrome_report.json`, `webprint_chrome_test.log`.
+
+---
+
+## ITEM 3 — Tests (naye + existing)
+
+### 3.1 Naye tests
+
+| Script | npm | Result | Proof |
+|---|---|---|---|
+| `scripts/test_webPrintDocument.cjs` | `test:webPrintDocument` (`package.json:19`) | **89/89 PASS** — `mmFromPx` (NaN, 0, negative, huge, rounding), `computeReceiptHeightMm` (NaN, 0, negative, huge, feed clamp, rounding), `buildPrintPageStyle` (valid two-length, margin 0, fallbacks), `resolveWebPrintSettings` (58/72/80, feed, sheet, defaults), `prepareWebPrintHtml` (neutral title, reset CSS, wrapper width, top-anchored), **regression guard** (`visibility:hidden`, `min-height:100vh`, `align-items:flex-end`, `margin-top:auto` + negative control), `buildWebTestReceiptHtml` (100mm ruler, ticks, "10 cm", width bar, escaping), Settings web panel + i18n keys + channel wiring | `E:\temp\proof\webprint_document_test.log` |
+| `scripts/test_webPrintChrome.js` | `test:webPrintChrome` (`package.json:20`) | **162/162 PASS** — real `renderDocument` + `defaultDocumentDesign` receipts → shipped `prepareWebPrintHtml` → hidden 10×600 iframe in headless Chrome → esbuild bundle of the shipped `src/shared/webPrintDocument.ts` + `applyWebPrintPageSize` / `waitForPrintAssets` → `page.pdf({ preferCSSPageSize: true })` → pdf.js measures MediaBox, page count, text positions. Asserts: width = paper ±0.5mm; height = measured + feed ±2mm; 1 & 3 items = exactly 1 page; multi-page sirf 2000mm clamp exceed par (500 items → 4 pages); no URL/date/`1/1` header-footer text; first text top ≤ 8mm aur blank above ≤ top pad + 3mm; content bottom gap ≤ feed + 6mm; 58/72/80mm; A5 top-anchored; ruler test print | `E:\temp\proof\webprint_chrome_test.log`, `webprint_chrome_report.json`, 11 PDFs + 11 PNGs |
+| shim wiring check (Chrome test) | — | 4/4 — `electron-browser.ts` calls `prepareWebPrintHtml(html, meta.webPrint)`, `waitForPrintAssets(doc)`, `applyWebPrintPageSize(doc, meta.webPrint)`, handles `'printing:printWebTest'` | same log |
+
+PDFs + PNGs `E:\temp\proof` mein save aur view kiye gaye (PNG: `3items`, `sheetA5`, `test_ruler`, `logo`, `urdu`, `58mm`, `longname`; PDF: `roll80_1item` read).
+
+### 3.2 Existing suites (is run mein chalaye gaye)
+
+| Suite | Result | Proof |
+|---|---|---|
+| `npm run test:receipt` | **70/70 PASS** | `E:\temp\proof\webprint_test_receipt.log` |
+| `npm run test:receiptdesigner` | **77/77 PASS** | `E:\temp\proof\webprint_test_receiptdesigner.log` |
+| `npm run test:print` | **142/142 PASS**, exit 0 — **2 runs** (run 1 + re-run); documented baseline failure `products.barcode UNIQUE` **is baar reproduce nahi hua** (koi pass claim baseline ke baare mein nahi — sirf dono runs ka actual output logs mein hai; is run ka koi bhi change `products.barcode` ko touch nahi karta) | `E:\temp\proof\webprint_test_print.log`, `webprint_test_print_rerun.log` |
+| `npm run test:printPageSize` | **26/26 PASS** | `E:\temp\proof\webprint_test_printPageSize.log` |
+| `npm run test:webPrintPage` | **16/16 PASS** (real headless Chrome, purana page-size test) | `E:\temp\proof\webprint_test_webPrintPage.log` |
+| `npm run test:i18nParity` | **10/10 PASS** (1292 English / 1292 Urdu keys) | `E:\temp\proof\webprint_test_i18nParity.log` |
+| `npm run test:cloudShim` | **16/16 PASS** (Worker bundle 3,466,029 bytes) | `E:\temp\proof\webprint_test_cloudShim.log` |
+| `npm run test:utf8` | clean (0 mojibake, 0 U+FFFD) | `E:\temp\proof\webprint_test_utf8.log` |
+
+---
+
+## ITEM 4 — Settings → Printing (web): hint, Test print, i18n
+
+- `src/renderer/src/pages/Settings.tsx:1134-1241` — web-only panel (`isWeb &&`, `window.api.app.platform === 'web'`), `data-testid="settings-web-print"`:
+  - hint (`:1138`) `t('printing.webPrint.hint')` — **koi hardcoded text nahi**;
+  - paper width select **58 / 72 / 80mm** (`:1142-1159`) → `saveWebPrint(WEB_PRINT_SETTING_KEYS.width, …)` (`:269-280`, `window.api.admin.settings.set`);
+  - bottom feed input 0–30mm (`:1163-1176`);
+  - "Fixed length paper (sheet)" checkbox (`:1179-1192`) + sheet select A4 / A5 / label (`:1193-1214`);
+  - **Test print** button `data-testid="web-print-test"` (`:1216-1234`) → `window.api.printing.printWebTest()` (`:1224`) + test hint (`:1235-1237`).
+- i18n: `src/renderer/src/i18n/en.json:1125-1142` + `src/renderer/src/i18n/ur.json:1056-1073` — 16 keys dono mein; English hint bilkul required sentence: `"In the print dialog choose the receipt printer, Margins: None, Headers and footers: off, Paper: same as selected here"`.
+- Test print doc `buildWebTestReceiptHtml` (`src/shared/webPrintDocument.ts:320`) real Chrome test mein 1 page, 80.09 × 140.04mm, 100mm ruler + `"10 cm"` label ke saath verified.
+- Pure test (`test:webPrintDocument`) real files padh kar assert karta hai: panel `isWeb &&` ke andar hai, hint key use hoti hai (hardcoded English sentence Settings.tsx mein nahi), dono languages mein har key maujood hai, Test print button `printWebTest()` call karta hai, shim channel route karta hai, print bridge `buildWebTestReceiptHtml` answer karta hai.
+
+---
+
+## ITEM 5 — Final verification, PARTIAL items, owner checklist
+
+### 5.1 Typecheck + build (sab exit 0)
+
+| Command | Result | Proof |
+|---|---|---|
+| `npm run typecheck` (gen:key + forbidden-strings + tsc main + tsc renderer) | **exit 0** | `E:\temp\proof\webprint_typecheck.log` |
+| `npm run build` (check:secrets + build:main + build:renderer + check:secrets:packaged, 599 files) | **exit 0** | `E:\temp\proof\webprint_build.log` |
+| cloud `npm run typecheck` (build:worker + tsc) | **exit 0** | `E:\temp\proof\webprint_cloud_typecheck.log` |
+| cloud `npm run build` (worker bundle + `web-dist/app` + fix-workerd) | **exit 0** | `E:\temp\proof\webprint_cloud_build.log` |
+
+### 5.2 Kya verify NAHI ho saka — **PARTIAL**
+
+1. **Real thermal printer driver behaviour — PARTIAL.** Headless Chrome ka `page.pdf({ preferCSSPageSize: true })` sirf yeh prove karta hai ke document apna page box (80×139mm etc.) theek banata hai, top se anchor karta hai aur usme koi header/footer text nahi. Asli `window.print()` dialog → Windows printer driver → physical paper par blank area, driver ka apna scaling/rotation, auto-cutter ki cut position, aur Chrome ke "Headers and footers" checkbox ka asar — yeh headless browser mein test nahi ho sakte (is PC par koi thermal printer installed bhi nahi). In sab ke liye owner checks neeche hain.
+2. **Chrome print dialog ka paper/printer selection page se force nahi ho sakta.** `@page` sirf document ka page box batata hai; dialog ka selected paper/printer owner choose karta hai (Settings ka hint + Test print ruler isi liye hain).
+3. **Settings panel ka live click-through** browser mein automate nahi hua (web shim ko worker RPC chahiye); panel ki wiring static guard + i18n parity + real ruler print-document test se verify hui.
+4. **`test:print` baseline failure** (`products.barcode UNIQUE`) is run mein reproduce nahi hua — 2 runs 142/142 PASS. Yeh baseline ke baare mein koi fix claim nahi.
+
+### 5.3 Owner checklist (web version)
+
+> **Note:** Web version owner ko **redeploy** karna hoga — yeh run koi push/deploy/version bump nahi karta. `main` par merge ke baad pre-push hook Worker deploy karta hai (ya clean worktree se `npm run deploy`).
+
+1. Chrome ki purani saved print settings clear karein (Chrome restart karein; print dialog mein "More settings" khol kar purani paper/margins/scale/headers settings reset karein).
+2. Settings → Printers → **"Receipt printing on web"**: paper width (58 / 72 / 80mm) wahi select karein jo printer mein roll laga hai; bottom feed (default 6mm) set karein.
+3. **Test print (10 cm ruler)** dabayein; print dialog mein: receipt printer, **Margins: None**, **Headers and footers: off**, **Paper: wahi jo Settings mein selected hai**, Scale 100%. Paper par ruler line ko real ruler se naapein — **10 cm** hona chahiye (agar nahi to scale 100% nahi hai).
+4. Real printer par **58mm, 72mm, 80mm** Test print: receipt ke **upar blank area na ho**, header (date/"receipt") aur footer (URL/"1/1") na aayein.
+5. **Cut position** check karein — bottom feed setting (0–30mm) se adjust karein.
+6. **Urdu item name + logo** wala receipt print karein (logo top par, Urdu theek).
+7. **40-item receipt** print karein — ek hi page par poora aaye, upar blank na ho.
+8. Fixed-sheet mode (A5/A4/label) chun kar check karein — receipt sheet ke **top** se shuru ho.
+
+---
+
 # Rokar POS — Autonomous Audit & Fix Run
 
 **Audit date:** 2026-11-07  

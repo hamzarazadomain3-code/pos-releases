@@ -251,6 +251,9 @@ const bridge: PosBridge = {
     setPaper: (slot: string, paper: string) => ipcRenderer.invoke('printing:setPaper', slot, paper),
     setLabelLayout: (layout: string) => ipcRenderer.invoke('printing:setLabelLayout', layout),
     printTestSheet: (paper?: string) => ipcRenderer.invoke('printing:printTestSheet', paper),
+    // Web only: the browser shim intercepts this channel (`cloud:print`) and
+    // prints a sample receipt with a 10 cm ruler through the web print document.
+    printWebTest: () => ipcRenderer.invoke('printing:printWebTest'),
   },
   receipt: {
     getTemplates: () => ipcRenderer.invoke('receipt:getTemplates'),

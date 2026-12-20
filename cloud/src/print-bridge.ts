@@ -19,11 +19,14 @@ import {
   buildDrawerSummaryHtml,
   fixedPageGeometry,
   getReceiptBottomFeedMm,
+  getWebPrintSettings,
   resolveReceiptPaper,
   type PrintJob,
+  type WebPrintSettings,
 } from '@desktop/print';
-import { buildCalibrationHtml } from '@desktop/printdocs';
+import { buildCalibrationHtml, getPrintSettings } from '@desktop/printdocs';
 import { buildLabelStudioJob, buildCalibrationLabelHtml } from '@desktop/labelstudio';
+import { buildWebTestReceiptHtml } from '../../src/shared/webPrintDocument';
 
 export interface WebPrintDocument {
   ok: boolean;
@@ -41,6 +44,13 @@ export interface WebPrintDocument {
   pageHeightMm?: number;
   /** Trailing feed / cut margin for a receipt roll (mm). */
   bottomFeedMm?: number;
+  /**
+   * Web receipt printing settings (paper width 58/72/80mm, bottom feed,
+   * fixed-sheet mode). Present on RECEIPT documents only: the browser then
+   * builds the dedicated print document (valid two-length @page, measured
+   * height, top-anchored wrapper) instead of the legacy stamp path.
+   */
+  webPrint?: WebPrintSettings;
   /** Non-fatal notes worth surfacing next to the print button. */
   warnings?: string[];
   message?: string;
@@ -72,7 +82,7 @@ const str = (v: unknown): string | undefined =>
 const job = (
   j: PrintJob,
   title: string,
-  extra?: Pick<WebPrintDocument, 'bottomFeedMm'>
+  extra?: Pick<WebPrintDocument, 'bottomFeedMm' | 'webPrint'>
 ): WebPrintDocument => {
   // Labels/sheets carry their exact geometry from the desktop engine; roll
   // receipts return null and are measured from the rendered body in the browser.
@@ -85,6 +95,7 @@ const job = (
     paperWidthMm: fixed?.widthMm,
     pageHeightMm: fixed?.heightMm,
     bottomFeedMm: extra?.bottomFeedMm,
+    webPrint: extra?.webPrint,
     // Always an array: the renderer reads `warnings.length` without a guard.
     warnings: j.warnings ? j.warnings.slice() : [],
   };
@@ -107,6 +118,7 @@ export async function buildPrintDocument(
       case 'printing:previewReceipt':
         return job(buildReceiptJob(num(a[0]), a[1]), 'Receipt', {
           bottomFeedMm: getReceiptBottomFeedMm(),
+          webPrint: getWebPrintSettings(),
         });
 
       case 'printing:printInvoice':
@@ -154,7 +166,28 @@ export async function buildPrintDocument(
           title: 'Cash drawer summary',
           paper: resolveReceiptPaper(),
           bottomFeedMm: getReceiptBottomFeedMm(),
+          webPrint: getWebPrintSettings(),
         };
+
+      case 'printing:printWebTest': {
+        // Web-only "Test print": a sample receipt with a 10 cm ruler line so
+        // the owner can measure the printed scale (Settings → Printing).
+        const webPrint = getWebPrintSettings();
+        let shopName = '';
+        try {
+          shopName = String(getPrintSettings().shop_name ?? '');
+        } catch {
+          shopName = '';
+        }
+        return {
+          ok: true,
+          html: buildWebTestReceiptHtml(webPrint, shopName),
+          title: 'Test print',
+          paper: resolveReceiptPaper(),
+          bottomFeedMm: webPrint.bottomFeedMm,
+          webPrint,
+        };
+      }
 
       case 'printing:printTestSheet': {
         const paper = str(a[0]) ?? 'thermal80';

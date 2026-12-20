@@ -12,6 +12,14 @@
  */
 
 import { computeRollPageSize, type RollPageSize } from './printPageSize';
+import {
+  buildPrintPageStyle,
+  buildWebPrintCss,
+  computeReceiptHeightMm,
+  pageWidthMm,
+  WEB_PRINT_STYLE_ATTR,
+  type WebPrintSettings,
+} from './webPrintDocument';
 
 /** A width declared by a document, e.g. `@page { size: 80mm auto }`. */
 const DECLARED_WIDTH_RE = /@page\s*\{[^}]*\bsize\s*:\s*([\d.]+)mm/i;
@@ -85,4 +93,77 @@ export function appendPageRule(doc: Document, widthMm: number, heightMm: number)
   const style = doc.createElement('style');
   style.textContent = `@page { size: ${widthMm}mm ${heightMm}mm; margin: 0; }`;
   doc.head.appendChild(style);
+}
+
+/**
+ * Wait until the print document's web fonts and images have finished loading
+ * and decoding. Measuring before they settle used to size the page from a
+ * fallback font / a logo that had not decoded yet.
+ */
+export async function waitForPrintAssets(doc: Document): Promise<void> {
+  const waits: Promise<unknown>[] = [];
+  try {
+    const fonts = (doc as Document & { fonts?: { ready?: Promise<unknown> } }).fonts;
+    if (fonts && fonts.ready) waits.push(fonts.ready.catch(() => undefined));
+  } catch {
+    /* no FontFaceSet — nothing to wait for */
+  }
+  try {
+    const images = Array.from(doc.images || []);
+    for (const img of images) {
+      if (typeof img.decode === 'function') {
+        waits.push(img.decode().catch(() => undefined));
+      } else if (!img.complete) {
+        waits.push(
+          new Promise<void>((res) => {
+            img.addEventListener('load', () => res(), { once: true });
+            img.addEventListener('error', () => res(), { once: true });
+            setTimeout(res, 3000);
+          })
+        );
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  if (waits.length) {
+    await Promise.race([
+      Promise.all(waits),
+      new Promise<void>((res) => setTimeout(res, 4000)),
+    ]);
+  }
+  // One beat so style/layout settles after the fonts and images arrived.
+  await new Promise<void>((res) => setTimeout(res, 60));
+}
+
+export interface WebPrintPageSize {
+  widthMm: number;
+  heightMm: number;
+}
+
+/**
+ * Measure the receipt wrapper (body) of a prepared web print document and
+ * write the final `@page { size: Wmm Hmm; margin: 0 }` + reset CSS into the
+ * injected `<style data-rokar-web-print>` element.
+ *
+ * Roll mode: H = measured body px → mm + bottom feed, clamped [40mm, 2000mm].
+ * Fixed-sheet mode: H is the sheet height (never measured) — the receipt stays
+ * pinned to the TOP of the sheet by the injected CSS.
+ */
+export function applyWebPrintPageSize(doc: Document, settings: WebPrintSettings): WebPrintPageSize {
+  const measured = measureBodyContentPx(doc);
+  const heightMm = settings.sheetMode
+    ? settings.sheetHeightMm
+    : computeReceiptHeightMm(measured.heightPx, settings.bottomFeedMm);
+  const widthMm = pageWidthMm(settings);
+  let style = doc.querySelector(`style[${WEB_PRINT_STYLE_ATTR}]`) as HTMLStyleElement | null;
+  if (!style) {
+    style = doc.createElement('style');
+    style.setAttribute(WEB_PRINT_STYLE_ATTR, '1');
+    doc.head.appendChild(style);
+  }
+  style.textContent =
+    `${buildPrintPageStyle({ widthMm, heightMm, margin: settings.marginMm })}\n` +
+    buildWebPrintCss(settings);
+  return { widthMm, heightMm };
 }

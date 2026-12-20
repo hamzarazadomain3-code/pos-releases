@@ -41,6 +41,11 @@ import {
   previewReport,
 } from './xzReports';
 import { normalizeReceiptDesign, RECEIPT_BRAND_LINE, type ReceiptPaper } from '../../shared/receiptDesign';
+import {
+  resolveWebPrintSettings,
+  WEB_PRINT_SETTING_KEYS,
+  type WebPrintSettings,
+} from '../../shared/webPrintDocument';
 import type { PrintSaleOptions, PrintPreviewLabels } from '../../shared/types';
 import { buildLabelBatchHtml, type LabelProduct } from './labelTemplates';
 import { getProduct } from './inventory';
@@ -108,6 +113,32 @@ export function resolveReceiptPaper(): PaperKind {
   const legacy = getPrintSettings().receipt_width;
   if (legacy === '58mm') return 'thermal58';
   return 'thermal80';
+}
+
+/**
+ * The WEB app's receipt printing settings (Settings → Printing → Receipt
+ * printing on web): configured paper width (58/72/80mm), bottom feed (cut
+ * margin, default 6mm) and the fixed-length sheet option (A4/A5/label).
+ *
+ * Read by `printing:getPrinterSettings` for the Settings panel and shipped
+ * with every receipt print document by `cloud/src/print-bridge.ts`. The
+ * desktop print path never reads these — Electron prints via `printService`.
+ */
+export function getWebPrintSettings(): WebPrintSettings {
+  const read = (key: string): string => {
+    try {
+      return getAdminSetting(key) ?? '';
+    } catch {
+      return '';
+    }
+  };
+  return resolveWebPrintSettings({
+    width: read(WEB_PRINT_SETTING_KEYS.width),
+    bottomFeed: read(WEB_PRINT_SETTING_KEYS.bottomFeed),
+    paperMode: read(WEB_PRINT_SETTING_KEYS.paperMode),
+    sheetPaper: read(WEB_PRINT_SETTING_KEYS.sheetPaper),
+    receiptPaper: resolveReceiptPaper(),
+  });
 }
 
 /**

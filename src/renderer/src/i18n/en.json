@@ -1121,6 +1121,24 @@
       "preview": "Preview Receipt",
       "opening": "Opening…",
       "designer": "Receipt Designer"
+    },
+    "webPrint": {
+      "panelTitle": "Receipt printing on web",
+      "hint": "In the print dialog choose the receipt printer, Margins: None, Headers and footers: off, Paper: same as selected here",
+      "width": "Paper width",
+      "width58": "58 mm roll",
+      "width72": "72 mm roll",
+      "width80": "80 mm roll",
+      "bottomFeed": "Bottom feed (cut margin, mm)",
+      "fixedSheet": "Fixed length paper (sheet) — receipt prints at the top",
+      "sheetPaper": "Sheet size",
+      "sheetA4": "A4 (210 × 297 mm)",
+      "sheetA5": "A5 (148 × 210 mm)",
+      "sheetLabel": "Label sheet (100 × 150 mm)",
+      "testPrint": "Test print (10 cm ruler)",
+      "testHint": "Prints a sample receipt with a 10 cm ruler line. Measure it on paper: if the line is not 10 cm, the print scale is not 100%.",
+      "noticeSaved": "Web print setting saved.",
+      "noticeFailed": "Could not save the web print setting."
     }
   },
   "hr": {

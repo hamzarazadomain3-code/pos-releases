@@ -43,12 +43,28 @@ declare module '@desktop/print' {
   export function getReceiptBottomFeedMm(): number;
   /** The paper physically loaded in the receipt printer. */
   export function resolveReceiptPaper(): string;
+  /** Web-only receipt printing settings (paper width / bottom feed / sheet mode). */
+  export interface WebPrintSettings {
+    widthMm: 58 | 72 | 80;
+    bottomFeedMm: number;
+    sheetMode: boolean;
+    sheetPaper: 'a4' | 'a5' | 'label';
+    sheetWidthMm: number;
+    sheetHeightMm: number;
+    marginMm: number;
+    contentMm: number;
+    padMm: number;
+    sideMarginMm: number;
+  }
+  export function getWebPrintSettings(): WebPrintSettings;
   export const LABEL_SPECS: Record<string, unknown>;
 }
 
 declare module '@desktop/printdocs' {
   /** Pure: the paper-size calibration sheet document for a given width. */
   export function buildCalibrationHtml(paperWidthMm: number, printerLabel: string): string;
+  /** The merged shop/receipt/admin print settings (read-only). */
+  export function getPrintSettings(): Record<string, string>;
 }
 
 declare module '@desktop/labelstudio' {
