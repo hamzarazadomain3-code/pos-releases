@@ -171,6 +171,13 @@ PDFs + PNGs `E:\temp\proof` mein save aur view kiye gaye (PNG: `3items`, `sheetA
 7. **40-item receipt** print karein — ek hi page par poora aaye, upar blank na ho.
 8. Fixed-sheet mode (A5/A4/label) chun kar check karein — receipt sheet ke **top** se shuru ho.
 
+### 5.4 Deploy (2026-12-20 — owner ke "kardo" ke baad)
+
+- `fix/web-print` → `main` fast-forward (`a05a5a9..1626852`), `git push origin main` → pre-push hook ne `scripts/deploy-cloud.ps1` chalaya.
+- Cloudflare Worker `rokar-pos` deploy **OK** — **Version ID `1401b24d-f4f9-451c-a661-abdac67b3c36`**; 42 naye/modified assets upload (`web-dist` 64 files); log `E:\temp\proof\webprint_deploy_cloud.log`.
+- Live verify (`E:\temp\proof\webprint_live_verify.txt`, **9/9 PASS**): `https://rokar-pos.bakery-saas.workers.dev/app/` 200 → `main-CvZZYxUk.js`, `jsx-runtime-B4qx0M8U.js`, `Settings-VRoKW9QU.js` live; live bundles mein `printing:printWebTest`, `data-rokar-web-print`, `Receipt printing on web`, `web_print_width_mm`, `10 cm`, `settings-web-print`, `web-print-test` maujood; purana pre-fix bundle `main-D6BF7N3k.js` nahi hai.
+- Real thermal printer par physical checks (upar blank area, header/footer, cut position, Urdu + logo, 40 items, 58/72/80mm Test print) ab bhi owner ke paas hain — ITEM 5.3 checklist.
+
 ---
 
 # Rokar POS — Autonomous Audit & Fix Run
